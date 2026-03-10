@@ -33,7 +33,7 @@ const DAY_TYPE_INACTIVE: Record<DayType, string> = {
   vacation: 'border-success/30 text-success hover:bg-success/10',
 };
 
-export function DayTypeSelector({ value, onChange, isSaturday }: DayTypeSelectorProps) {
+export function DayTypeSelector({ value, onChange, isSaturday, disabled }: DayTypeSelectorProps) {
   const dayTypes: DayType[] = isSaturday 
     ? ['saturday', 'holiday', 'medical']
     : ['work', 'holiday', 'medical', 'vacation'];
