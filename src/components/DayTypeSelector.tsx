@@ -6,6 +6,7 @@ interface DayTypeSelectorProps {
   value: DayType;
   onChange: (value: DayType) => void;
   isSaturday?: boolean;
+  disabled?: boolean;
 }
 
 const DAY_TYPE_ICONS: Record<DayType, React.ReactNode> = {
@@ -32,7 +33,7 @@ const DAY_TYPE_INACTIVE: Record<DayType, string> = {
   vacation: 'border-success/30 text-success hover:bg-success/10',
 };
 
-export function DayTypeSelector({ value, onChange, isSaturday }: DayTypeSelectorProps) {
+export function DayTypeSelector({ value, onChange, isSaturday, disabled }: DayTypeSelectorProps) {
   const dayTypes: DayType[] = isSaturday 
     ? ['saturday', 'holiday', 'medical']
     : ['work', 'holiday', 'medical', 'vacation'];
@@ -43,7 +44,8 @@ export function DayTypeSelector({ value, onChange, isSaturday }: DayTypeSelector
         <button
           key={type}
           type="button"
-          onClick={() => onChange(type)}
+          onClick={() => !disabled && onChange(type)}
+          disabled={disabled}
           className={cn(
             'inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all duration-200',
             value === type 

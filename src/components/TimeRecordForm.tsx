@@ -7,7 +7,7 @@ import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
 import { DayType, TimeRecord } from '@/types/timeRecord';
 import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime, getTodayDate } from '@/utils/timeUtils';
-import { Calendar, Save, Trash2, AlertCircle } from 'lucide-react';
+import { Calendar, Save, Trash2, AlertCircle, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -17,6 +17,7 @@ interface TimeRecordFormProps {
   onSave: (record: Omit<TimeRecord, 'id' | 'totalMinutes'>) => void;
   onUpdate: (id: string, updates: Partial<TimeRecord>) => void;
   onDelete: (id: string) => void;
+  isAdmin?: boolean;
 }
 
 export function TimeRecordForm({ 
@@ -24,10 +25,12 @@ export function TimeRecordForm({
   existingRecord, 
   onSave, 
   onUpdate, 
-  onDelete 
+  onDelete,
+  isAdmin = false,
 }: TimeRecordFormProps) {
   const isSaturdayDay = isSaturday(selectedDate);
   const isSundayDay = isSunday(selectedDate);
+  const isLocked = !!existingRecord && !isAdmin;
   
   const [dayType, setDayType] = useState<DayType>(
     existingRecord?.dayType || (isSaturdayDay ? 'saturday' : 'work')
@@ -66,6 +69,11 @@ export function TimeRecordForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (isLocked) {
+      toast.error('Registro já salvo. Apenas administradores podem editar.');
+      return;
+    }
+
     const record = {
       date: selectedDate,
       dayType,
@@ -87,6 +95,10 @@ export function TimeRecordForm({
 
   const handleDelete = () => {
     if (existingRecord) {
+      if (!isAdmin) {
+        toast.error('Apenas administradores podem excluir registros.');
+        return;
+      }
       onDelete(existingRecord.id);
       toast.success('Registro excluído!');
     }
@@ -113,11 +125,16 @@ export function TimeRecordForm({
           <div className="p-2 rounded-lg bg-primary/10">
             <Calendar className="h-5 w-5 text-primary" />
           </div>
-          <div>
+          <div className="flex items-center gap-2">
             <span className="capitalize">{formatDate(selectedDate)}</span>
             {selectedDate === getTodayDate() && (
-              <span className="ml-2 text-xs font-normal px-2 py-1 rounded-full bg-success/10 text-success">
+              <span className="text-xs font-normal px-2 py-1 rounded-full bg-success/10 text-success">
                 Hoje
+              </span>
+            )}
+            {isLocked && (
+              <span className="text-xs font-normal px-2 py-1 rounded-full bg-destructive/10 text-destructive flex items-center gap-1">
+                <Lock className="h-3 w-3" /> Bloqueado
               </span>
             )}
           </div>
@@ -132,6 +149,7 @@ export function TimeRecordForm({
               value={dayType} 
               onChange={setDayType}
               isSaturday={isSaturdayDay}
+              disabled={isLocked}
             />
           </div>
 
@@ -141,32 +159,12 @@ export function TimeRecordForm({
                 "grid gap-4",
                 showSecondPeriod ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"
               )}>
-                <TimeInput
-                  label="Entrada 1"
-                  value={entry1}
-                  onChange={setEntry1}
-                  required
-                />
-                <TimeInput
-                  label="Saída 1"
-                  value={exit1}
-                  onChange={setExit1}
-                  required
-                />
+                <TimeInput label="Entrada 1" value={entry1} onChange={setEntry1} required disabled={isLocked} />
+                <TimeInput label="Saída 1" value={exit1} onChange={setExit1} required disabled={isLocked} />
                 {showSecondPeriod && (
                   <>
-                    <TimeInput
-                      label="Entrada 2"
-                      value={entry2}
-                      onChange={setEntry2}
-                      required
-                    />
-                    <TimeInput
-                      label="Saída 2"
-                      value={exit2}
-                      onChange={setExit2}
-                      required
-                    />
+                    <TimeInput label="Entrada 2" value={entry2} onChange={setEntry2} required disabled={isLocked} />
+                    <TimeInput label="Saída 2" value={exit2} onChange={setExit2} required disabled={isLocked} />
                   </>
                 )}
               </div>
@@ -210,15 +208,23 @@ export function TimeRecordForm({
               placeholder="Adicione uma observação se necessário..."
               className="resize-none"
               rows={2}
+              disabled={isLocked}
             />
           </div>
 
           <div className="flex gap-3 pt-2">
-            <Button type="submit" className="flex-1 h-11 gap-2">
-              <Save className="h-4 w-4" />
-              {existingRecord ? 'Atualizar' : 'Salvar'} Registro
-            </Button>
-            {existingRecord && (
+            {!isLocked ? (
+              <Button type="submit" className="flex-1 h-11 gap-2">
+                <Save className="h-4 w-4" />
+                {existingRecord ? 'Atualizar' : 'Salvar'} Registro
+              </Button>
+            ) : (
+              <div className="flex-1 h-11 flex items-center justify-center text-sm text-muted-foreground bg-muted rounded-md gap-2">
+                <Lock className="h-4 w-4" />
+                Registro bloqueado para edição
+              </div>
+            )}
+            {existingRecord && isAdmin && (
               <Button 
                 type="button" 
                 variant="destructive" 

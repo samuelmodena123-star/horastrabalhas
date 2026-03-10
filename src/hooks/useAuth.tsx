@@ -11,6 +11,7 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  isAdmin: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
 }
@@ -19,6 +20,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   user: null,
   profile: null,
+  isAdmin: false,
   loading: true,
   signOut: async () => {},
 });
@@ -26,23 +28,27 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.user) {
-        // Fetch profile with setTimeout to avoid deadlock
         setTimeout(async () => {
-          const { data } = await supabase
+          const { data: profileData } = await supabase
             .from('profiles')
             .select('name, sector')
             .eq('user_id', session.user.id)
             .single();
-          setProfile(data);
+          setProfile(profileData);
+
+          const { data: roleData } = await supabase.rpc('is_admin');
+          setIsAdmin(roleData === true);
         }, 0);
       } else {
         setProfile(null);
+        setIsAdmin(false);
       }
       setLoading(false);
     });
@@ -59,10 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
+    setIsAdmin(false);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile, loading, signOut }}>
+    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile, isAdmin, loading, signOut }}>
       {children}
     </AuthContext.Provider>
   );
