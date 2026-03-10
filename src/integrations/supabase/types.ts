@@ -41,14 +41,88 @@ export type Database = {
         }
         Relationships: []
       }
+      time_records: {
+        Row: {
+          created_at: string
+          date: string
+          day_type: string
+          entry1: string | null
+          entry2: string | null
+          exit1: string | null
+          exit2: string | null
+          id: string
+          observation: string | null
+          total_minutes: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          day_type?: string
+          entry1?: string | null
+          entry2?: string | null
+          exit1?: string | null
+          exit2?: string | null
+          id?: string
+          observation?: string | null
+          total_minutes?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          day_type?: string
+          entry1?: string | null
+          entry2?: string | null
+          exit1?: string | null
+          exit2?: string | null
+          id?: string
+          observation?: string | null
+          total_minutes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
+      app_role: "admin" | "user"
       app_sector: "assistente_administrativo" | "analista_fiscal"
     }
     CompositeTypes: {
@@ -177,6 +251,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "user"],
       app_sector: ["assistente_administrativo", "analista_fiscal"],
     },
   },
