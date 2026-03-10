@@ -44,7 +44,8 @@ export function DayTypeSelector({ value, onChange, isSaturday, disabled }: DayTy
         <button
           key={type}
           type="button"
-          onClick={() => onChange(type)}
+          onClick={() => !disabled && onChange(type)}
+          disabled={disabled}
           className={cn(
             'inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all duration-200',
             value === type 
