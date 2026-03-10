@@ -6,6 +6,7 @@ interface DayTypeSelectorProps {
   value: DayType;
   onChange: (value: DayType) => void;
   isSaturday?: boolean;
+  disabled?: boolean;
 }
 
 const DAY_TYPE_ICONS: Record<DayType, React.ReactNode> = {
