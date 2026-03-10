@@ -7,9 +7,11 @@ import { RecordsList } from '@/components/RecordsList';
 import { MonthSelector } from '@/components/MonthSelector';
 import { MonthlySummary } from '@/components/MonthlySummary';
 import { useTimeRecords } from '@/hooks/useTimeRecords';
+import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ListChecks } from 'lucide-react';
+import { AdminPanel } from '@/components/AdminPanel';
 
 const Index = () => {
   const today = getTodayDate();
@@ -19,31 +21,50 @@ const Index = () => {
     return { year: now.getFullYear(), month: now.getMonth() };
   });
 
+  const { user, isAdmin } = useAuth();
+
   const {
+    records,
+    loading,
     addRecord,
     updateRecord,
     deleteRecord,
-    getRecordByDate,
+    getRecordByDateForCurrentUser,
     getRecordsForMonth,
     getWeeklyTotal,
     getMonthlyTotal,
   } = useTimeRecords();
 
-  const existingRecord = getRecordByDate(selectedDate);
-  const weeklyTotal = getWeeklyTotal(selectedDate);
-  const monthRecords = getRecordsForMonth(viewMonth.year, viewMonth.month);
-  const monthlyTotal = getMonthlyTotal(viewMonth.year, viewMonth.month);
+  const existingRecord = getRecordByDateForCurrentUser(selectedDate);
+  const weeklyTotal = getWeeklyTotal(selectedDate, user?.id);
+  const monthRecords = getRecordsForMonth(viewMonth.year, viewMonth.month, user?.id);
+  const monthlyTotal = getMonthlyTotal(viewMonth.year, viewMonth.month, user?.id);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex items-center justify-center py-20 text-muted-foreground">Carregando...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {/* Weekly Progress */}
+        {isAdmin && (
+          <AdminPanel
+            records={records}
+            onUpdate={updateRecord}
+            onDelete={deleteRecord}
+          />
+        )}
+
         <WeeklyProgress currentMinutes={weeklyTotal} />
 
         <div className="grid lg:grid-cols-2 gap-6">
-          {/* Left Column - Form */}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-muted-foreground mb-2">
@@ -58,10 +79,10 @@ const Index = () => {
               onSave={addRecord}
               onUpdate={updateRecord}
               onDelete={deleteRecord}
+              isAdmin={isAdmin}
             />
           </div>
 
-          {/* Right Column - Records List */}
           <div className="space-y-4">
             <Card className="shadow-card">
               <CardHeader className="pb-4">
