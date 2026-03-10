@@ -1,4 +1,4 @@
-import { Clock, LogOut, User } from 'lucide-react';
+import { Clock, LogOut, User, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,7 @@ const sectorLabels: Record<string, string> = {
 };
 
 export function Header() {
-  const { profile, signOut } = useAuth();
+  const { profile, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -36,12 +36,18 @@ export function Header() {
             <div className="flex items-center gap-3">
               <div className="hidden sm:flex flex-col items-end gap-1">
                 <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  {isAdmin && <Shield className="h-3.5 w-3.5 text-primary" />}
                   <User className="h-3.5 w-3.5" />
                   {profile.name}
                 </div>
-                <Badge variant="secondary" className="text-xs">
-                  {sectorLabels[profile.sector] || profile.sector}
-                </Badge>
+                <div className="flex items-center gap-1">
+                  {isAdmin && (
+                    <Badge variant="default" className="text-xs">Admin</Badge>
+                  )}
+                  <Badge variant="secondary" className="text-xs">
+                    {sectorLabels[profile.sector] || profile.sector}
+                  </Badge>
+                </div>
               </div>
               <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sair">
                 <LogOut className="h-4 w-4" />
