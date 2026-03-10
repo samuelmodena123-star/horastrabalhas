@@ -50,9 +50,11 @@ export function AdminPanel({ records, onUpdate, onDelete }: AdminPanelProps) {
   const startDate = `${viewMonth.year}-${String(viewMonth.month + 1).padStart(2, '0')}-01`;
   const endDate = new Date(viewMonth.year, viewMonth.month + 1, 0).toISOString().split('T')[0];
 
+  const employeeFilter = selectedEmployee === 'all' ? '' : selectedEmployee;
+
   const filteredRecords = records.filter(r => {
     const inMonth = r.date >= startDate && r.date <= endDate;
-    const matchesUser = !selectedEmployee || (r as any).userId === selectedEmployee;
+    const matchesUser = !employeeFilter || (r as any).userId === employeeFilter;
     return inMonth && matchesUser;
   }).sort((a, b) => a.date.localeCompare(b.date));
 
