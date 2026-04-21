@@ -12,30 +12,50 @@ export function formatMinutesToTime(minutes: number): string {
   return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
 }
 
+/**
+ * Jornada padrão: 8h diárias de trabalho efetivo, com intervalo padrão de 2h.
+ * Presença esperada (entrada1 → saída2) = 10h.
+ * Intervalo mínimo descontado = 1h. Se o colaborador tirar apenas 1h de intervalo
+ * em vez de 2h, ele trabalha 9h e gera +1h de saldo positivo.
+ */
+export const DEFAULT_BREAK_MINUTES = 2 * 60; // 2h padrão
+export const MIN_BREAK_MINUTES = 60; // 1h mínimo
+
 export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
   const { entry1, exit1, entry2, exit2, dayType } = record;
-  
+
   if (dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation') {
     return 0;
   }
 
-  let total = 0;
+  // Sábado: jornada única (sem intervalo)
+  if (dayType === 'saturday') {
+    if (entry1 && exit1) {
+      return Math.max(0, parseTime(exit1) - parseTime(entry1));
+    }
+    return 0;
+  }
 
+  // Dia útil: trabalho efetivo = presença total − intervalo declarado (mínimo 1h)
+  if (entry1 && exit1 && entry2 && exit2) {
+    const presence = parseTime(exit2) - parseTime(entry1);
+    const declaredBreak = parseTime(entry2) - parseTime(exit1);
+    const effectiveBreak = Math.max(MIN_BREAK_MINUTES, declaredBreak);
+    return Math.max(0, presence - effectiveBreak);
+  }
+
+  // Apenas um período registrado (parcial)
   if (entry1 && exit1) {
-    total += parseTime(exit1) - parseTime(entry1);
+    return Math.max(0, parseTime(exit1) - parseTime(entry1));
   }
 
-  if (dayType !== 'saturday' && entry2 && exit2) {
-    total += parseTime(exit2) - parseTime(entry2);
-  }
-
-  return Math.max(0, total);
+  return 0;
 }
 
 export function getExpectedMinutesForDay(dayType: DayType): number {
   switch (dayType) {
     case 'work':
-      return 8 * 60 + 48; // 8h48min (44h / 5 dias)
+      return 8 * 60; // 8h diárias
     case 'saturday':
       return 4 * 60; // 4h aos sábados
     case 'holiday':
