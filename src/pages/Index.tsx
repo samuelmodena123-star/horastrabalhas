@@ -20,7 +20,7 @@ const Index = () => {
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, profile } = useAuth();
 
   const {
     records,
