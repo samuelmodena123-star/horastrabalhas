@@ -61,57 +61,80 @@ const Index = () => {
           />
         )}
 
-        <WeeklyProgress currentMinutes={weeklyTotal} />
+        <Tabs defaultValue="register" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 max-w-md">
+            <TabsTrigger value="register" className="gap-2">
+              <ClipboardList className="h-4 w-4" />
+              Registrar
+            </TabsTrigger>
+            <TabsTrigger value="mirror" className="gap-2">
+              <FileText className="h-4 w-4" />
+              Espelho de Ponto
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="grid lg:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-2">
-                Selecionar Data
-              </label>
-              <DatePicker date={selectedDate} onSelect={setSelectedDate} />
-            </div>
+          <TabsContent value="register" className="space-y-6 mt-0">
+            <WeeklyProgress currentMinutes={weeklyTotal} />
 
-            <TimeRecordForm
-              selectedDate={selectedDate}
-              existingRecord={existingRecord}
-              onSave={addRecord}
-              onUpdate={updateRecord}
-              onDelete={deleteRecord}
-              isAdmin={isAdmin}
-            />
-          </div>
-
-          <div className="space-y-4">
-            <Card className="shadow-card">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-accent/10">
-                      <ListChecks className="h-5 w-5 text-accent" />
-                    </div>
-                    <span>Registros do Período</span>
-                  </CardTitle>
+            <div className="grid lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                    Selecionar Data
+                  </label>
+                  <DatePicker date={selectedDate} onSelect={setSelectedDate} />
                 </div>
-                <PayrollPeriodSelector
-                  year={viewMonth.year}
-                  month={viewMonth.month}
-                  onChange={(year, month) => setViewMonth({ year, month })}
+
+                <TimeRecordForm
+                  selectedDate={selectedDate}
+                  existingRecord={existingRecord}
+                  onSave={addRecord}
+                  onUpdate={updateRecord}
+                  onDelete={deleteRecord}
+                  isAdmin={isAdmin}
                 />
-              </CardHeader>
-              <CardContent>
-                <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} />
-                <div className="mt-6">
-                  <RecordsList
-                    records={monthRecords}
-                    onSelectDate={setSelectedDate}
-                    selectedDate={selectedDate}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+              </div>
+
+              <div className="space-y-4">
+                <Card className="shadow-card">
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-accent/10">
+                          <ListChecks className="h-5 w-5 text-accent" />
+                        </div>
+                        <span>Registros do Período</span>
+                      </CardTitle>
+                    </div>
+                    <PayrollPeriodSelector
+                      year={viewMonth.year}
+                      month={viewMonth.month}
+                      onChange={(year, month) => setViewMonth({ year, month })}
+                    />
+                  </CardHeader>
+                  <CardContent>
+                    <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} />
+                    <div className="mt-6">
+                      <RecordsList
+                        records={monthRecords}
+                        onSelectDate={setSelectedDate}
+                        selectedDate={selectedDate}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="mirror" className="mt-0">
+            <TimeMirror
+              records={records.filter(r => (r as any).userId === user?.id)}
+              initialPeriod={viewMonth}
+              employeeName={user?.email || undefined}
+            />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
