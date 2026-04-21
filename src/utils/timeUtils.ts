@@ -101,3 +101,54 @@ export function generateId(): string {
 export function getTodayDate(): string {
   return new Date().toISOString().split('T')[0];
 }
+
+/**
+ * Período de fechamento da folha: do dia 21 do mês "anterior" ao dia 20 do mês de referência.
+ * Ex.: período "Março/2026" = 21/02/2026 a 20/03/2026.
+ * Recebe ano e mês (0-indexed) do mês de referência (mês de fechamento).
+ */
+export function getPayrollPeriod(year: number, month: number): { start: string; end: string } {
+  const startDate = new Date(year, month - 1, 21);
+  const endDate = new Date(year, month, 20);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { start: fmt(startDate), end: fmt(endDate) };
+}
+
+/**
+ * Retorna o período de folha (ano/mês de fechamento) ao qual uma data pertence.
+ * Datas do dia 21 em diante pertencem ao fechamento do mês seguinte.
+ */
+export function getPayrollPeriodForDate(dateString: string): { year: number; month: number } {
+  const date = new Date(dateString + 'T00:00:00');
+  const day = date.getDate();
+  let year = date.getFullYear();
+  let month = date.getMonth();
+  if (day >= 21) {
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+  }
+  return { year, month };
+}
+
+/**
+ * Conta dias úteis (seg-sex) e sábados dentro de um intervalo (inclusive).
+ */
+export function countBusinessDaysInRange(start: string, end: string): { workDays: number; saturdays: number } {
+  const startDate = new Date(start + 'T00:00:00');
+  const endDate = new Date(end + 'T00:00:00');
+  let workDays = 0;
+  let saturdays = 0;
+  const current = new Date(startDate);
+  while (current <= endDate) {
+    const dow = current.getDay();
+    if (dow >= 1 && dow <= 5) workDays++;
+    else if (dow === 6) saturdays++;
+    current.setDate(current.getDate() + 1);
+  }
+  return { workDays, saturdays };
+}
+

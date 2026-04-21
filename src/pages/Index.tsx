@@ -4,11 +4,11 @@ import { DatePicker } from '@/components/DatePicker';
 import { TimeRecordForm } from '@/components/TimeRecordForm';
 import { WeeklyProgress } from '@/components/WeeklyProgress';
 import { RecordsList } from '@/components/RecordsList';
-import { MonthSelector } from '@/components/MonthSelector';
+import { PayrollPeriodSelector } from '@/components/PayrollPeriodSelector';
 import { MonthlySummary } from '@/components/MonthlySummary';
 import { useTimeRecords } from '@/hooks/useTimeRecords';
 import { useAuth } from '@/hooks/useAuth';
-import { getTodayDate } from '@/utils/timeUtils';
+import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ListChecks } from 'lucide-react';
 import { AdminPanel } from '@/components/AdminPanel';
@@ -16,10 +16,7 @@ import { AdminPanel } from '@/components/AdminPanel';
 const Index = () => {
   const today = getTodayDate();
   const [selectedDate, setSelectedDate] = useState(today);
-  const [viewMonth, setViewMonth] = useState(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
-  });
+  const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { user, isAdmin } = useAuth();
 
@@ -91,10 +88,10 @@ const Index = () => {
                     <div className="p-2 rounded-lg bg-accent/10">
                       <ListChecks className="h-5 w-5 text-accent" />
                     </div>
-                    <span>Registros do Mês</span>
+                    <span>Registros do Período</span>
                   </CardTitle>
                 </div>
-                <MonthSelector
+                <PayrollPeriodSelector
                   year={viewMonth.year}
                   month={viewMonth.month}
                   onChange={(year, month) => setViewMonth({ year, month })}

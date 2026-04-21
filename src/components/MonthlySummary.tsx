@@ -22,7 +22,7 @@ export function MonthlySummary({ records, totalMinutes }: MonthlySummaryProps) {
             <Clock className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">Total do Mês</p>
+            <p className="text-sm text-muted-foreground">Total do Período</p>
             <p className="text-xl font-bold text-foreground">
               {formatMinutesToTime(totalMinutes)}
             </p>

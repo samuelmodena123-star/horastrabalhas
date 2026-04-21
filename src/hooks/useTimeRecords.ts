@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TimeRecord, DayType } from '@/types/timeRecord';
-import { calculateWorkedMinutes, getWeekBounds } from '@/utils/timeUtils';
+import { calculateWorkedMinutes, getWeekBounds, getPayrollPeriod } from '@/utils/timeUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -126,10 +126,10 @@ export function useTimeRecords() {
   }, [records, user]);
 
   const getRecordsForMonth = useCallback((year: number, month: number, userId?: string): TimeRecord[] => {
-    const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
-    const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
+    // "Mês" agora representa período de folha: do dia 21 do mês anterior ao dia 20 do mês de referência.
+    const { start, end } = getPayrollPeriod(year, month);
     return records
-      .filter(r => r.date >= startDate && r.date <= endDate && (!userId || (r as any).userId === userId))
+      .filter(r => r.date >= start && r.date <= end && (!userId || (r as any).userId === userId))
       .sort((a, b) => a.date.localeCompare(b.date));
   }, [records]);
 
