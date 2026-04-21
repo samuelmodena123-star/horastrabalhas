@@ -31,7 +31,7 @@ export function WeeklyProgress({ currentMinutes, targetMinutes = WEEKLY_TARGET }
           </div>
           <div>
             <h3 className="font-semibold text-foreground">Jornada Semanal</h3>
-            <p className="text-sm text-muted-foreground">Meta: 44h semanais</p>
+            <p className="text-sm text-muted-foreground">Meta: 44h semanais (8h/dia + 4h sáb)</p>
           </div>
         </div>
         {isComplete ? (
