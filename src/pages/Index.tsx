@@ -131,7 +131,7 @@ const Index = () => {
             <TimeMirror
               records={records.filter(r => (r as any).userId === user?.id)}
               initialPeriod={viewMonth}
-              employeeName={user?.email || undefined}
+              employeeName={profile?.name || user?.email || undefined}
             />
           </TabsContent>
         </Tabs>
