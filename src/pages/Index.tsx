@@ -53,16 +53,8 @@ const Index = () => {
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {isAdmin && (
-          <AdminPanel
-            records={records}
-            onUpdate={updateRecord}
-            onDelete={deleteRecord}
-          />
-        )}
-
         <Tabs defaultValue="register" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-3 max-w-2xl' : 'grid-cols-2 max-w-md'}`}>
             <TabsTrigger value="register" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Registrar
@@ -71,6 +63,12 @@ const Index = () => {
               <FileText className="h-4 w-4" />
               Espelho de Ponto
             </TabsTrigger>
+            {isAdmin && (
+              <TabsTrigger value="admin" className="gap-2">
+                <Shield className="h-4 w-4" />
+                Administração
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="register" className="space-y-6 mt-0">
@@ -134,6 +132,16 @@ const Index = () => {
               employeeName={profile?.name || user?.email || undefined}
             />
           </TabsContent>
+
+          {isAdmin && (
+            <TabsContent value="admin" className="mt-0">
+              <AdminPanel
+                records={records}
+                onUpdate={updateRecord}
+                onDelete={deleteRecord}
+              />
+            </TabsContent>
+          )}
         </Tabs>
       </main>
     </div>
