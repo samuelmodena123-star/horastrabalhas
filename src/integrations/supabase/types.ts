@@ -41,6 +41,84 @@ export type Database = {
         }
         Relationships: []
       }
+      rewards: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          points: number
+          reference_month: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          points?: number
+          reference_month?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          points?: number
+          reference_month?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          points: number
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          points?: number
+          status?: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          points?: number
+          status?: Database["public"]["Enums"]["task_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       time_records: {
         Row: {
           created_at: string
@@ -124,6 +202,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "user"
       app_sector: "assistente_administrativo" | "analista_fiscal"
+      task_status: "pendente" | "em_andamento" | "concluida" | "aprovada"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -253,6 +332,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "user"],
       app_sector: ["assistente_administrativo", "analista_fiscal"],
+      task_status: ["pendente", "em_andamento", "concluida", "aprovada"],
     },
   },
 } as const
