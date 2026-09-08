@@ -12,10 +12,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ListChecks, ClipboardList, FileText, Shield } from 'lucide-react';
+import { ListChecks, ClipboardList, FileText, Shield, Trophy } from 'lucide-react';
 import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const Index = () => {
   const today = getTodayDate();
