@@ -12,8 +12,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ListChecks, ClipboardList, FileText, Shield } from 'lucide-react';
+import { ListChecks, ClipboardList, FileText, Shield, Trophy } from 'lucide-react';
 import { AdminPanel } from '@/components/AdminPanel';
+import { TasksPanel } from '@/components/TasksPanel';
 
 const Index = () => {
   const today = getTodayDate();
@@ -54,7 +55,7 @@ const Index = () => {
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
         <Tabs defaultValue="register" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-3 max-w-2xl' : 'grid-cols-2 max-w-md'}`}>
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-4 max-w-3xl' : 'grid-cols-3 max-w-xl'}`}>
             <TabsTrigger value="register" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Registrar
@@ -62,6 +63,10 @@ const Index = () => {
             <TabsTrigger value="mirror" className="gap-2">
               <FileText className="h-4 w-4" />
               Espelho de Ponto
+            </TabsTrigger>
+            <TabsTrigger value="tasks" className="gap-2">
+              <Trophy className="h-4 w-4" />
+              Tarefas
             </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="admin" className="gap-2">
@@ -132,6 +137,12 @@ const Index = () => {
               employeeName={profile?.name || user?.email || undefined}
             />
           </TabsContent>
+
+          <TabsContent value="tasks" className="mt-0">
+            <TasksPanel />
+          </TabsContent>
+
+
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
