@@ -55,7 +55,7 @@ const Index = () => {
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
         <Tabs defaultValue="register" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-3 max-w-2xl' : 'grid-cols-2 max-w-md'}`}>
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-4 max-w-3xl' : 'grid-cols-3 max-w-xl'}`}>
             <TabsTrigger value="register" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Registrar
@@ -63,6 +63,10 @@ const Index = () => {
             <TabsTrigger value="mirror" className="gap-2">
               <FileText className="h-4 w-4" />
               Espelho de Ponto
+            </TabsTrigger>
+            <TabsTrigger value="tasks" className="gap-2">
+              <Trophy className="h-4 w-4" />
+              Tarefas
             </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="admin" className="gap-2">
