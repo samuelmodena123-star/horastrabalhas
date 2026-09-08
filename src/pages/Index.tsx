@@ -138,6 +138,12 @@ const Index = () => {
             />
           </TabsContent>
 
+          <TabsContent value="tasks" className="mt-0">
+            <TasksPanel />
+          </TabsContent>
+
+
+
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
               <AdminPanel
