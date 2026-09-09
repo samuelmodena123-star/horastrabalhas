@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
+import { toast } from 'sonner';
+import { Search, Pencil, Shield, ShieldOff, UserCheck, UserX } from 'lucide-react';
+
+interface Props {
+  employees: Employee[];
+  reload: () => void;
+}
+
+export function EmployeesManager({ employees, reload }: Props) {
+  const { user } = useAuth();
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<Employee | null>(null);
+
+  const filtered = employees.filter(e =>
+    e.name.toLowerCase().includes(search.toLowerCase()) ||
+    (SECTOR_LABELS[e.sector] || e.sector).toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ name: editing.name.trim(), sector: editing.sector as any, active: editing.active })
+      .eq('user_id', editing.user_id);
+    if (error) return toast.error(error.message);
+    toast.success('Cadastro atualizado');
+    setEditing(null);
+    reload();
+  };
+
+  const toggleActive = async (emp: Employee) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ active: !emp.active })
+      .eq('user_id', emp.user_id);
+    if (error) return toast.error(error.message);
+    toast.success(emp.active ? 'Colaborador desativado' : 'Colaborador reativado');
+    reload();
+  };
+
+  const toggleAdmin = async (emp: Employee) => {
+    if (emp.user_id === user?.id) return toast.error('Você não pode alterar seu próprio perfil de acesso');
+    if (emp.isAdmin) {
+      const { error } = await supabase
+        .from('user_roles').delete().eq('user_id', emp.user_id).eq('role', 'admin');
+      if (error) return toast.error(error.message);
+      toast.success(`${emp.name} agora é usuário comum`);
+    } else {
+      const { error } = await supabase
+        .from('user_roles').insert({ user_id: emp.user_id, role: 'admin' });
+      if (error) return toast.error(error.message);
+      toast.success(`${emp.name} agora é administrador`);
+    }
+    reload();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Buscar colaborador..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="pl-9"
+        />
+      </div>
+
+      <div className="space-y-2">
+        {filtered.length === 0 && (
+          <p className="text-center text-muted-foreground py-6 text-sm">Nenhum colaborador encontrado.</p>
+        )}
+        {filtered.map(emp => (
+          <div
+            key={emp.user_id}
+            className={`flex items-center justify-between gap-3 p-3 rounded-lg border bg-card ${
+              emp.active ? '' : 'opacity-60'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="font-medium truncate flex items-center gap-2">
+                {emp.name}
+                {emp.isAdmin && <Badge variant="default" className="text-xs">Admin</Badge>}
+                {!emp.active && <Badge variant="outline" className="text-xs">Inativo</Badge>}
+              </div>
+              <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => setEditing({ ...emp })}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost" size="icon" className="h-8 w-8"
+                title={emp.isAdmin ? 'Remover administrador' : 'Tornar administrador'}
+                onClick={() => toggleAdmin(emp)}
+              >
+                {emp.isAdmin ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+              </Button>
+              <Button
+                variant="ghost" size="icon" className="h-8 w-8"
+                title={emp.active ? 'Desativar acesso' : 'Reativar acesso'}
+                onClick={() => toggleActive(emp)}
+              >
+                {emp.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-success" />}
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Editar colaborador</DialogTitle></DialogHeader>
+          {editing && (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Nome</Label>
+                <Input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Setor</Label>
+                <Select value={editing.sector} onValueChange={v => setEditing({ ...editing, sector: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="assistente_administrativo">Assistente Administrativo</SelectItem>
+                    <SelectItem value="analista_fiscal">Analista Fiscal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <Label className="text-sm">Acesso ativo</Label>
+                <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button onClick={saveEdit}>Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
