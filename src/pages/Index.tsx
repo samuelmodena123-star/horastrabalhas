@@ -70,6 +70,10 @@ const Index = () => {
               <Trophy className="h-4 w-4" />
               Tarefas
             </TabsTrigger>
+            <TabsTrigger value="ranking" className="gap-2">
+              <Medal className="h-4 w-4" />
+              Ranking
+            </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="admin" className="gap-2">
                 <Shield className="h-4 w-4" />
