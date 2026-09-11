@@ -12,9 +12,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ListChecks, ClipboardList, FileText, Shield, Trophy } from 'lucide-react';
+import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal } from 'lucide-react';
 import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
+import { RankingPanel } from '@/components/RankingPanel';
 
 const Index = () => {
   const today = getTodayDate();
@@ -33,6 +34,7 @@ const Index = () => {
     getRecordsForMonth,
     getWeeklyTotal,
     getMonthlyTotal,
+    fetchRecords,
   } = useTimeRecords();
 
   const existingRecord = getRecordByDateForCurrentUser(selectedDate);
@@ -55,7 +57,7 @@ const Index = () => {
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
         <Tabs defaultValue="register" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-4 max-w-3xl' : 'grid-cols-3 max-w-xl'}`}>
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-5 max-w-4xl' : 'grid-cols-2 sm:grid-cols-4 max-w-2xl'}`}>
             <TabsTrigger value="register" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Registrar
@@ -67,6 +69,10 @@ const Index = () => {
             <TabsTrigger value="tasks" className="gap-2">
               <Trophy className="h-4 w-4" />
               Tarefas
+            </TabsTrigger>
+            <TabsTrigger value="ranking" className="gap-2">
+              <Medal className="h-4 w-4" />
+              Ranking
             </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="admin" className="gap-2">
@@ -142,7 +148,9 @@ const Index = () => {
             <TasksPanel />
           </TabsContent>
 
-
+          <TabsContent value="ranking" className="mt-0">
+            <RankingPanel records={records} />
+          </TabsContent>
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
@@ -150,6 +158,7 @@ const Index = () => {
                 records={records}
                 onUpdate={updateRecord}
                 onDelete={deleteRecord}
+                onReload={fetchRecords}
               />
             </TabsContent>
           )}
