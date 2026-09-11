@@ -34,6 +34,7 @@ const Index = () => {
     getRecordsForMonth,
     getWeeklyTotal,
     getMonthlyTotal,
+    fetchRecords,
   } = useTimeRecords();
 
   const existingRecord = getRecordByDateForCurrentUser(selectedDate);
