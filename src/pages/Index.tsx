@@ -148,7 +148,9 @@ const Index = () => {
             <TasksPanel />
           </TabsContent>
 
-
+          <TabsContent value="ranking" className="mt-0">
+            <RankingPanel records={records} />
+          </TabsContent>
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
@@ -156,6 +158,7 @@ const Index = () => {
                 records={records}
                 onUpdate={updateRecord}
                 onDelete={deleteRecord}
+                onReload={fetchRecords}
               />
             </TabsContent>
           )}
