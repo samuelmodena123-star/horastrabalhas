@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          audience: Database["public"]["Enums"]["announcement_audience"]
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          message: string
+          pinned: boolean
+          starts_at: string
+          target_sector: Database["public"]["Enums"]["app_sector"] | null
+          target_user: string | null
+          title: string
+          type: Database["public"]["Enums"]["announcement_type"]
+          updated_at: string
+        }
+        Insert: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          message: string
+          pinned?: boolean
+          starts_at?: string
+          target_sector?: Database["public"]["Enums"]["app_sector"] | null
+          target_user?: string | null
+          title: string
+          type?: Database["public"]["Enums"]["announcement_type"]
+          updated_at?: string
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          message?: string
+          pinned?: boolean
+          starts_at?: string
+          target_sector?: Database["public"]["Enums"]["app_sector"] | null
+          target_user?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["announcement_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active: boolean
@@ -203,6 +251,13 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
+      announcement_audience: "todos" | "setor" | "pessoa"
+      announcement_type:
+        | "aviso"
+        | "comunicado"
+        | "aniversario"
+        | "folga"
+        | "urgente"
       app_role: "admin" | "user"
       app_sector: "assistente_administrativo" | "analista_fiscal"
       task_status: "pendente" | "em_andamento" | "concluida" | "aprovada"
@@ -333,6 +388,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      announcement_audience: ["todos", "setor", "pessoa"],
+      announcement_type: [
+        "aviso",
+        "comunicado",
+        "aniversario",
+        "folga",
+        "urgente",
+      ],
       app_role: ["admin", "user"],
       app_sector: ["assistente_administrativo", "analista_fiscal"],
       task_status: ["pendente", "em_andamento", "concluida", "aprovada"],
