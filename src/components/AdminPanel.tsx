@@ -33,7 +33,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="employees" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
@@ -43,10 +43,14 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
               <Award className="h-4 w-4" /> Premiações
             </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-1.5 text-xs sm:text-sm">
+              <Megaphone className="h-4 w-4" /> Mensagens
+            </TabsTrigger>
             <TabsTrigger value="reports" className="gap-1.5 text-xs sm:text-sm">
               <BarChart3 className="h-4 w-4" /> Relatórios
             </TabsTrigger>
           </TabsList>
+
 
           <TabsContent value="employees" className="mt-0">
             <EmployeesManager employees={employees} reload={reload} />
