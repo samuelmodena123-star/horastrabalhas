@@ -7,7 +7,8 @@ import { EmployeesManager } from './admin/EmployeesManager';
 import { RecordsManager } from './admin/RecordsManager';
 import { RewardsManager } from './admin/RewardsManager';
 import { ReportsPanel } from './admin/ReportsPanel';
-import { Shield, Users, ClipboardList, Award, BarChart3 } from 'lucide-react';
+import { AnnouncementsManager } from './admin/AnnouncementsManager';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -32,7 +33,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="employees" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
@@ -42,10 +43,14 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
               <Award className="h-4 w-4" /> Premiações
             </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-1.5 text-xs sm:text-sm">
+              <Megaphone className="h-4 w-4" /> Mensagens
+            </TabsTrigger>
             <TabsTrigger value="reports" className="gap-1.5 text-xs sm:text-sm">
               <BarChart3 className="h-4 w-4" /> Relatórios
             </TabsTrigger>
           </TabsList>
+
 
           <TabsContent value="employees" className="mt-0">
             <EmployeesManager employees={employees} reload={reload} />
@@ -61,6 +66,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsContent>
           <TabsContent value="rewards" className="mt-0">
             <RewardsManager employees={employees} />
+          </TabsContent>
+          <TabsContent value="messages" className="mt-0">
+            <AnnouncementsManager employees={employees} />
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
             <ReportsPanel employees={employees} records={records} />
