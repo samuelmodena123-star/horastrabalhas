@@ -73,6 +73,38 @@ export function Dashboard({ records }: Props) {
   const doneTasks = myTasks.filter(t => t.status === 'concluida' || t.status === 'aprovada');
   const taskPoints = doneTasks.reduce((s, t) => s + (t.points || 0), 0);
 
+  const scopedTasks = isAdmin ? tasks : myTasks;
+  const taskSummary = {
+    pendente: scopedTasks.filter(t => t.status === 'pendente').length,
+    em_andamento: scopedTasks.filter(t => t.status === 'em_andamento').length,
+    concluida: scopedTasks.filter(t => t.status === 'concluida').length,
+    aprovada: scopedTasks.filter(t => t.status === 'aprovada').length,
+  };
+  const lateTasks = scopedTasks.filter(
+    t => t.due_date && t.due_date < today && (t.status === 'pendente' || t.status === 'em_andamento'),
+  ).length;
+
+  const teamRanking = useMemo(() => {
+    const names = new Map(employees.map(e => [e.user_id, e.name]));
+    const ids = Array.from(new Set(records.map(r => (r as any).userId as string).filter(Boolean)));
+    const list = ids.length > 0 ? ids : user ? [user.id] : [];
+    return list
+      .map(id => {
+        const evaluation = evaluatePeriod(
+          records.filter(r => (r as any).userId === id),
+          start,
+          end,
+          today,
+        );
+        return {
+          userId: id,
+          name: names.get(id) || (id === user?.id ? profile?.name || 'Você' : 'Colaborador'),
+          ...evaluation,
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [records, employees, start, end, today, user, profile]);
+
   const positive = result.balanceMinutes >= 0;
 
   return (
