@@ -45,6 +45,7 @@ interface Props {
 export function Dashboard({ records }: Props) {
   const { user, profile, isAdmin } = useAuth();
   const { announcements } = useAnnouncements();
+  const { employees } = useEmployees();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
 
   const today = getTodayDate();
