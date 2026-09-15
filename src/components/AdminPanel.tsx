@@ -67,6 +67,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           <TabsContent value="rewards" className="mt-0">
             <RewardsManager employees={employees} />
           </TabsContent>
+          <TabsContent value="messages" className="mt-0">
+            <AnnouncementsManager employees={employees} />
+          </TabsContent>
           <TabsContent value="reports" className="mt-0">
             <ReportsPanel employees={employees} records={records} />
           </TabsContent>
