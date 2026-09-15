@@ -87,6 +87,10 @@ const Index = () => {
             )}
           </TabsList>
 
+          <TabsContent value="dashboard" className="space-y-6 mt-0">
+            <Dashboard records={records} />
+          </TabsContent>
+
           <TabsContent value="register" className="space-y-6 mt-0">
             <WeeklyProgress currentMinutes={weeklyTotal} />
 
