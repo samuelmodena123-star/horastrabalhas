@@ -7,7 +7,8 @@ import { EmployeesManager } from './admin/EmployeesManager';
 import { RecordsManager } from './admin/RecordsManager';
 import { RewardsManager } from './admin/RewardsManager';
 import { ReportsPanel } from './admin/ReportsPanel';
-import { Shield, Users, ClipboardList, Award, BarChart3 } from 'lucide-react';
+import { AnnouncementsManager } from './admin/AnnouncementsManager';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
