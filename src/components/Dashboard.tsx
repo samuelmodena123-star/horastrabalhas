@@ -159,6 +159,78 @@ export function Dashboard({ records }: Props) {
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
               <div className="p-2 rounded-lg bg-primary/10">
+                <Medal className="h-5 w-5 text-primary" />
+              </div>
+              Resumo do ranking
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {teamRanking.length === 0 && (
+              <p className="text-sm text-muted-foreground py-4 text-center">Sem dados no período.</p>
+            )}
+            {teamRanking.slice(0, 5).map((r, i) => (
+              <div
+                key={r.userId}
+                className={`flex items-center justify-between gap-3 rounded-lg border p-3 ${r.userId === user?.id ? 'border-primary/40 bg-primary/5' : 'border-border/60'}`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-sm font-semibold text-muted-foreground w-5">{i + 1}º</span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{r.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.score} pts · {r.lateDays} atraso(s) ·{' '}
+                      {r.balanceMinutes >= 0 ? '+' : '-'}{formatMinutesToTime(Math.abs(r.balanceMinutes))}
+                    </p>
+                  </div>
+                </div>
+                <div className={`h-8 w-8 rounded-lg border flex items-center justify-center text-sm font-bold shrink-0 ${GRADE_COLORS[r.grade]}`}>
+                  {r.grade}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-card">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-lg">
+              <div className="p-2 rounded-lg bg-warning/10">
+                <Trophy className="h-5 w-5 text-warning" />
+              </div>
+              Resumo das tarefas
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Pendentes', value: taskSummary.pendente },
+                { label: 'Em andamento', value: taskSummary.em_andamento },
+                { label: 'Concluídas', value: taskSummary.concluida },
+                { label: 'Aprovadas', value: taskSummary.aprovada },
+              ].map(s => (
+                <div key={s.label} className="rounded-lg border border-border/60 p-3 text-center">
+                  <p className="text-2xl font-bold">{s.value}</p>
+                  <p className="text-xs text-muted-foreground">{s.label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Tarefas atrasadas</span>
+              <Badge variant={lateTasks > 0 ? 'destructive' : 'secondary'}>{lateTasks}</Badge>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Seus pontos em tarefas</span>
+              <Badge variant="secondary">{taskPoints} pts</Badge>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="shadow-card">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-lg">
+              <div className="p-2 rounded-lg bg-primary/10">
                 <Megaphone className="h-5 w-5 text-primary" />
               </div>
               Mural de avisos
