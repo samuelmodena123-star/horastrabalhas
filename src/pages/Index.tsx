@@ -57,8 +57,12 @@ const Index = () => {
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
-        <Tabs defaultValue="register" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-5 max-w-4xl' : 'grid-cols-2 sm:grid-cols-4 max-w-2xl'}`}>
+        <Tabs defaultValue="dashboard" className="space-y-6">
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-6 max-w-5xl' : 'grid-cols-2 sm:grid-cols-5 max-w-3xl'}`}>
+            <TabsTrigger value="dashboard" className="gap-2">
+              <LayoutDashboard className="h-4 w-4" />
+              Início
+            </TabsTrigger>
             <TabsTrigger value="register" className="gap-2">
               <ClipboardList className="h-4 w-4" />
               Registrar
