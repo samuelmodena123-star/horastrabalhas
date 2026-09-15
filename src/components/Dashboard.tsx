@@ -18,6 +18,7 @@ import {
   ANNOUNCEMENT_COLORS,
   ANNOUNCEMENT_LABELS,
 } from '@/hooks/useAnnouncements';
+import { useEmployees } from '@/hooks/useEmployees';
 import {
   AlarmClock,
   CalendarClock,
