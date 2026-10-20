@@ -5,13 +5,14 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { TimeRecord } from '@/types/timeRecord';
-import { evaluatePeriod, GRADE_COLORS, GRADE_LABELS, STANDARD_ENTRY } from '@/utils/rankingUtils';
+import { evaluatePeriod, getRankingInsights, GRADE_COLORS, GRADE_LABELS, STANDARD_ENTRY } from '@/utils/rankingUtils';
 import {
   formatMinutesToTime,
   formatShortDate,
   getPayrollPeriod,
   getPayrollPeriodForDate,
   getTodayDate,
+  getPayrollClosingDay,
 } from '@/utils/timeUtils';
 import {
   useAnnouncements,
@@ -27,6 +28,7 @@ import {
   TrendingDown,
   TrendingUp,
   Trophy,
+  Lightbulb,
 } from 'lucide-react';
 
 interface TaskRow {
@@ -66,9 +68,10 @@ export function Dashboard({ records }: Props) {
   );
 
   const result = useMemo(
-    () => evaluatePeriod(myRecords, start, end, today),
-    [myRecords, start, end, today],
+    () => evaluatePeriod(myRecords, start, end, today, { saturdayCompensation: profile?.saturday_compensation }),
+    [myRecords, start, end, today, profile],
   );
+  const insights = useMemo(() => getRankingInsights(result), [result]);
 
   const myTasks = tasks.filter(t => t.assigned_to === user?.id);
   const openTasks = myTasks.filter(t => t.status === 'pendente' || t.status === 'em_andamento');
@@ -88,6 +91,7 @@ export function Dashboard({ records }: Props) {
 
   const teamRanking = useMemo(() => {
     const names = new Map(employees.map(e => [e.user_id, e.name]));
+    const comp = new Map(employees.map(e => [e.user_id, e.saturdayCompensation]));
     const ids = Array.from(new Set(records.map(r => (r as any).userId as string).filter(Boolean)));
     const list = ids.length > 0 ? ids : user ? [user.id] : [];
     return list
@@ -97,6 +101,7 @@ export function Dashboard({ records }: Props) {
           start,
           end,
           today,
+          { saturdayCompensation: comp.get(id) },
         );
         return {
           userId: id,
@@ -116,7 +121,7 @@ export function Dashboard({ records }: Props) {
           Olá, {profile?.name?.split(' ')[0] || 'colaborador'}!
         </h2>
         <p className="text-sm text-muted-foreground">
-          Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento dia 20
+          Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento dia {getPayrollClosingDay()}
         </p>
       </div>
 
@@ -187,6 +192,34 @@ export function Dashboard({ records }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="shadow-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-3 text-lg">
+            <div className="p-2 rounded-lg bg-warning/10">
+              <Lightbulb className="h-5 w-5 text-warning" />
+            </div>
+            Por que minha nota está assim?
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {insights.map((i, idx) => (
+            <div
+              key={idx}
+              className={`rounded-lg border px-3 py-2 text-sm ${
+                i.level === 'bad' ? 'bg-destructive/10 border-destructive/30 text-destructive'
+                : i.level === 'warn' ? 'bg-warning/10 border-warning/30 text-warning'
+                : 'bg-success/10 border-success/30 text-success'
+              }`}
+            >
+              {i.text}
+            </div>
+          ))}
+          {profile?.saturday_compensation && (
+            <p className="text-xs text-muted-foreground">Você compensa o sábado durante a semana (8h48 por dia, 1h de intervalo).</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="shadow-card">

@@ -1,3 +1,4 @@
+import { Textarea } from '@/components/ui/textarea';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +41,7 @@ const emptyDraft = {
   entry2: '',
   exit2: '',
   observation: '',
+  justification: '',
 };
 
 export function RecordsManager({ employees, records, onUpdate, onDelete, onReload }: Props) {
@@ -78,6 +80,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
       entry2: editing.entry2,
       exit2: editing.exit2,
       observation: editing.observation,
+      justification: editing.justification || '',
     });
     toast.success('Registro atualizado');
     setEditing(null);
@@ -96,6 +99,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
       exit2: draft.exit2 || null,
       total_minutes: total,
       observation: draft.observation || null,
+      justification: draft.justification || null,
     });
     if (error) {
       toast.error('Não foi possível lançar o registro');
@@ -291,6 +295,10 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                 <Label className="text-xs">Observação</Label>
                 <Input value={editing.observation || ''} onChange={e => setEditing({ ...editing, observation: e.target.value })} placeholder="Opcional" />
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Justificativa (falta / saída antecipada / atraso)</Label>
+                <Textarea value={editing.justification || ''} onChange={e => setEditing({ ...editing, justification: e.target.value })} placeholder="Somente o administrador pode justificar. Dias justificados não perdem pontos." />
+              </div>
             </div>
           )}
           <DialogFooter>
@@ -341,6 +349,10 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
             <div className="space-y-1.5">
               <Label className="text-xs">Observação</Label>
               <Input value={draft.observation} onChange={e => setDraft({ ...draft, observation: e.target.value })} placeholder="Opcional" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Justificativa (falta / saída antecipada / atraso)</Label>
+              <Textarea value={draft.justification} onChange={e => setDraft({ ...draft, justification: e.target.value })} placeholder="Para falta, lance o dia sem horários e justifique aqui." />
             </div>
           </div>
           <DialogFooter>

@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, CalendarRange } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPayrollPeriod } from '@/utils/timeUtils';
+import { getPayrollPeriod, getPayrollClosingDay } from '@/utils/timeUtils';
 
 interface PayrollPeriodSelectorProps {
   year: number;
@@ -26,7 +26,7 @@ export function PayrollPeriodSelector({ year, month, onChange }: PayrollPeriodSe
     const now = new Date();
     let m = now.getMonth();
     let y = now.getFullYear();
-    if (now.getDate() >= 21) {
+    if (now.getDate() > getPayrollClosingDay()) {
       m += 1;
       if (m > 11) { m = 0; y += 1; }
     }

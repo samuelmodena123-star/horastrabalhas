@@ -10,6 +10,8 @@ export interface TimeRecord {
   exit2?: string;
   totalMinutes: number;
   observation?: string;
+  justification?: string;
+  userId?: string;
 }
 
 export interface WeeklySummary {

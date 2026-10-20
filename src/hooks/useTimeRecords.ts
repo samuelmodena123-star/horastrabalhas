@@ -32,6 +32,7 @@ export function useTimeRecords() {
         exit2: r.exit2 || undefined,
         totalMinutes: r.total_minutes,
         observation: r.observation || undefined,
+        justification: (r as any).justification || undefined,
         userId: r.user_id,
       })));
     }
@@ -78,6 +79,7 @@ export function useTimeRecords() {
     if (updates.entry2 !== undefined) dbUpdates.entry2 = updates.entry2 || null;
     if (updates.exit2 !== undefined) dbUpdates.exit2 = updates.exit2 || null;
     if (updates.observation !== undefined) dbUpdates.observation = updates.observation || null;
+    if (updates.justification !== undefined) dbUpdates.justification = updates.justification || null;
     if (updates.date !== undefined) dbUpdates.date = updates.date;
 
     // Recalculate total

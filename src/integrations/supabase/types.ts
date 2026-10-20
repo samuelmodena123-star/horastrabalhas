@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -62,12 +62,31 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          id: number
+          payroll_closing_day: number
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          payroll_closing_day?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          payroll_closing_day?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active: boolean
           created_at: string
           id: string
           name: string
+          saturday_compensation: boolean
           sector: Database["public"]["Enums"]["app_sector"]
           updated_at: string
           user_id: string
@@ -77,6 +96,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          saturday_compensation?: boolean
           sector: Database["public"]["Enums"]["app_sector"]
           updated_at?: string
           user_id: string
@@ -86,6 +106,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          saturday_compensation?: boolean
           sector?: Database["public"]["Enums"]["app_sector"]
           updated_at?: string
           user_id?: string
@@ -180,6 +201,7 @@ export type Database = {
           exit1: string | null
           exit2: string | null
           id: string
+          justification: string | null
           observation: string | null
           total_minutes: number
           updated_at: string
@@ -194,6 +216,7 @@ export type Database = {
           exit1?: string | null
           exit2?: string | null
           id?: string
+          justification?: string | null
           observation?: string | null
           total_minutes?: number
           updated_at?: string
@@ -208,6 +231,7 @@ export type Database = {
           exit1?: string | null
           exit2?: string | null
           id?: string
+          justification?: string | null
           observation?: string | null
           total_minutes?: number
           updated_at?: string
