@@ -52,12 +52,18 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
   return 0;
 }
 
-export function getExpectedMinutesForDay(dayType: DayType): number {
+/**
+ * Compensação de sábado: o colaborador tira apenas 1h de intervalo na semana
+ * (8h48 por dia útil) e folga aos sábados — mantendo as 44h semanais.
+ */
+export const COMPENSATED_WORKDAY_MINUTES = 8 * 60 + 48;
+
+export function getExpectedMinutesForDay(dayType: DayType, compensation = false): number {
   switch (dayType) {
     case 'work':
-      return 8 * 60; // 8h diárias
+      return compensation ? COMPENSATED_WORKDAY_MINUTES : 8 * 60; // 8h diárias
     case 'saturday':
-      return 4 * 60; // 4h aos sábados
+      return compensation ? 0 : 4 * 60; // 4h aos sábados
     case 'holiday':
     case 'medical':
     case 'vacation':
@@ -127,9 +133,17 @@ export function getTodayDate(): string {
  * Ex.: período "Março/2026" = 21/02/2026 a 20/03/2026.
  * Recebe ano e mês (0-indexed) do mês de referência (mês de fechamento).
  */
+let payrollClosingDay = 20;
+export function setPayrollClosingDay(day: number) {
+  payrollClosingDay = Math.min(28, Math.max(1, Math.round(day || 20)));
+}
+export function getPayrollClosingDay(): number {
+  return payrollClosingDay;
+}
+
 export function getPayrollPeriod(year: number, month: number): { start: string; end: string } {
-  const startDate = new Date(year, month - 1, 21);
-  const endDate = new Date(year, month, 20);
+  const startDate = new Date(year, month - 1, payrollClosingDay + 1);
+  const endDate = new Date(year, month, payrollClosingDay);
   const fmt = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return { start: fmt(startDate), end: fmt(endDate) };
@@ -144,7 +158,7 @@ export function getPayrollPeriodForDate(dateString: string): { year: number; mon
   const day = date.getDate();
   let year = date.getFullYear();
   let month = date.getMonth();
-  if (day >= 21) {
+  if (day > payrollClosingDay) {
     month += 1;
     if (month > 11) {
       month = 0;
