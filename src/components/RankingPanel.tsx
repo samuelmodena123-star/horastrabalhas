@@ -68,7 +68,7 @@ export function RankingPanel({ records }: { records: TimeRecord[] }) {
         const own = records.filter(r => (r as any).userId === e.user_id);
         return {
           ...e,
-          result: evaluatePeriod(own, start, end, today),
+          result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
           rewardPoints: rewardPoints[e.user_id] || 0,
         };
       })
