@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, CalendarRange } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPayrollPeriod } from '@/utils/timeUtils';
+import { getPayrollPeriod, getPayrollClosingDay } from '@/utils/timeUtils';
 
 interface PayrollPeriodSelectorProps {
   year: number;
