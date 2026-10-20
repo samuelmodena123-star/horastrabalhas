@@ -35,7 +35,7 @@ export function EmployeesManager({ employees, reload }: Props) {
     if (!editing) return;
     const { error } = await supabase
       .from('profiles')
-      .update({ name: editing.name.trim(), sector: editing.sector as any, active: editing.active })
+      .update({ name: editing.name.trim(), sector: editing.sector as any, active: editing.active, saturday_compensation: editing.saturdayCompensation })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(error.message);
     toast.success('Cadastro atualizado');
@@ -97,6 +97,7 @@ export function EmployeesManager({ employees, reload }: Props) {
                 {emp.name}
                 {emp.isAdmin && <Badge variant="default" className="text-xs">Admin</Badge>}
                 {!emp.active && <Badge variant="outline" className="text-xs">Inativo</Badge>}
+                {emp.saturdayCompensation && <Badge variant="secondary" className="text-xs">Compensa sábado</Badge>}
               </div>
               <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
             </div>
@@ -145,6 +146,13 @@ export function EmployeesManager({ employees, reload }: Props) {
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <Label className="text-sm">Acesso ativo</Label>
                 <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div>
+                  <Label className="text-sm">Compensar sábado na semana</Label>
+                  <p className="text-xs text-muted-foreground">1h de intervalo (8h48/dia) e folga aos sábados.</p>
+                </div>
+                <Switch checked={editing.saturdayCompensation} onCheckedChange={v => setEditing({ ...editing, saturdayCompensation: v })} />
               </div>
             </div>
           )}
