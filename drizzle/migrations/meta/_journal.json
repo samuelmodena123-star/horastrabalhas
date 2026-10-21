@@ -8,6 +8,13 @@
       "when": 1792501959351,
       "tag": "0000_payroll_settings_justification_compensation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792564584842,
+      "tag": "0001_penalties_and_medical_certificates",
+      "breakpoints": true
     }
   ]
 }
