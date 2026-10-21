@@ -1,0 +1,176 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Employee } from '@/hooks/useEmployees';
+import { getTodayDate } from '@/utils/timeUtils';
+import { fmtDateBR } from '@/utils/mirrorUtils';
+import { toast } from 'sonner';
+import { Stethoscope, Upload, Eye, Check, X } from 'lucide-react';
+
+interface Cert {
+  id: string; user_id: string; start_date: string; end_date: string;
+  file_path: string; note: string | null; status: string; created_at: string;
+}
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  pendente: { label: 'Aguardando baixa', cls: 'bg-warning/15 text-warning border-warning/30' },
+  aprovado: { label: 'Baixado', cls: 'bg-success/15 text-success border-success/30' },
+  rejeitado: { label: 'Recusado', cls: 'bg-destructive/15 text-destructive border-destructive/30' },
+};
+
+function daysBetween(a: string, b: string): string[] {
+  const out: string[] = [];
+  const c = new Date(a + 'T00:00:00'); const e = new Date(b + 'T00:00:00');
+  while (c <= e && out.length < 60) {
+    out.push(`${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`);
+    c.setDate(c.getDate() + 1);
+  }
+  return out;
+}
+
+interface Props {
+  /** Modo administrador: vê todos, dá baixa e anexa para qualquer colaborador. */
+  admin?: boolean;
+  employees?: Employee[];
+  onApproved?: () => void;
+}
+
+export function MedicalCertificates({ admin, employees = [], onApproved }: Props) {
+  const { user } = useAuth();
+  const [list, setList] = useState<Cert[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [form, setForm] = useState({ user_id: '', start: getTodayDate(), end: getTodayDate(), note: '' });
+  const [busy, setBusy] = useState(false);
+  const names = new Map(employees.map(e => [e.user_id, e.name]));
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    let q = supabase.from('medical_certificates').select('*').order('created_at', { ascending: false });
+    if (!admin) q = q.eq('user_id', user.id);
+    const { data } = await q;
+    setList((data || []) as Cert[]);
+  }, [user, admin]);
+  useEffect(() => { load(); }, [load]);
+
+  const send = async () => {
+    const target = admin ? form.user_id : user?.id;
+    if (!target) return toast.error('Escolha o colaborador');
+    if (!file) return toast.error('Anexe o arquivo do atestado');
+    if (form.end < form.start) return toast.error('A data final deve ser depois da inicial');
+    setBusy(true);
+    const ext = file.name.split('.').pop() || 'pdf';
+    const path = `${target}/${Date.now()}.${ext}`;
+    const up = await supabase.storage.from('atestados').upload(path, file);
+    if (up.error) { setBusy(false); return toast.error('Falha ao enviar o arquivo'); }
+    const { data, error } = await supabase.from('medical_certificates').insert({
+      user_id: target, start_date: form.start, end_date: form.end, file_path: path,
+      note: form.note || null, created_by: user?.id,
+    }).select().single();
+    setBusy(false);
+    if (error) return toast.error('Não foi possível registrar o atestado');
+    toast.success(admin ? 'Atestado anexado' : 'Atestado enviado. Aguarde a baixa do administrador.');
+    setFile(null);
+    setForm({ ...form, note: '' });
+    if (admin && data) await approve(data as Cert);
+    load();
+  };
+
+  const view = async (c: Cert) => {
+    const { data, error } = await supabase.storage.from('atestados').createSignedUrl(c.file_path, 300);
+    if (error || !data) return toast.error('Não foi possível abrir o arquivo');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  };
+
+  const approve = async (c: Cert) => {
+    const days = daysBetween(c.start_date, c.end_date).filter(d => new Date(d + 'T00:00:00').getDay() !== 0);
+    const { data: existing } = await supabase.from('time_records').select('id, date')
+      .eq('user_id', c.user_id).gte('date', c.start_date).lte('date', c.end_date);
+    const byDate = new Map((existing || []).map(r => [r.date, r.id]));
+    const note = `Atestado médico${c.note ? `: ${c.note}` : ''}`;
+    for (const d of days) {
+      const values = { day_type: 'medical', entry1: null, exit1: null, entry2: null, exit2: null, total_minutes: 0, justification: note };
+      const id = byDate.get(d);
+      const res = id
+        ? await supabase.from('time_records').update(values).eq('id', id)
+        : await supabase.from('time_records').insert({ ...values, user_id: c.user_id, date: d });
+      if (res.error) return toast.error(`Erro ao lançar o dia ${fmtDateBR(d)}`);
+    }
+    await supabase.from('medical_certificates').update({ status: 'aprovado', reviewed_by: user?.id, reviewed_at: new Date().toISOString() }).eq('id', c.id);
+    toast.success(`${days.length} dia(s) lançados como atestado`);
+    load();
+    onApproved?.();
+  };
+
+  const reject = async (c: Cert) => {
+    await supabase.from('medical_certificates').update({ status: 'rejeitado', reviewed_by: user?.id, reviewed_at: new Date().toISOString() }).eq('id', c.id);
+    load();
+  };
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-3 text-lg">
+          <div className="p-2 rounded-lg bg-destructive/10"><Stethoscope className="h-5 w-5 text-destructive" /></div>
+          {admin ? 'Atestados dos colaboradores' : 'Meus atestados'}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
+          <div className="grid sm:grid-cols-2 gap-3">
+            {admin && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label className="text-xs">Colaborador</Label>
+                <Select value={form.user_id} onValueChange={v => setForm({ ...form, user_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                  <SelectContent>{employees.map(e => <SelectItem key={e.user_id} value={e.user_id}>{e.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5"><Label className="text-xs">De</Label>
+              <Input type="date" value={form.start} onChange={e => setForm({ ...form, start: e.target.value, end: form.end < e.target.value ? e.target.value : form.end })} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Até</Label>
+              <Input type="date" value={form.end} onChange={e => setForm({ ...form, end: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Arquivo (foto ou PDF, até 10 MB)</Label>
+              <Input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></div>
+            <div className="space-y-1.5"><Label className="text-xs">Observação</Label>
+              <Input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="Opcional" /></div>
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={send} disabled={busy} className="gap-1.5"><Upload className="h-4 w-4" /> {admin ? 'Anexar e dar baixa' : 'Enviar atestado'}</Button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {list.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">Nenhum atestado enviado.</p>}
+          {list.map(c => (
+            <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 flex-wrap">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {admin && <span className="font-medium">{names.get(c.user_id) || 'Colaborador'}</span>}
+                  <span className="text-sm">{fmtDateBR(c.start_date)}{c.end_date !== c.start_date && ` a ${fmtDateBR(c.end_date)}`}</span>
+                  <Badge variant="outline" className={`text-xs ${STATUS[c.status]?.cls || ''}`}>{STATUS[c.status]?.label || c.status}</Badge>
+                </div>
+                {c.note && <p className="text-xs text-muted-foreground">{c.note}</p>}
+              </div>
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="sm" className="gap-1" onClick={() => view(c)}><Eye className="h-4 w-4" /> Ver</Button>
+                {admin && c.status === 'pendente' && (
+                  <>
+                    <Button size="sm" className="gap-1" onClick={() => approve(c)}><Check className="h-4 w-4" /> Dar baixa</Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => reject(c)} title="Recusar"><X className="h-4 w-4 text-destructive" /></Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

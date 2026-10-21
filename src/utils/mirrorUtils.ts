@@ -28,8 +28,8 @@ export function buildMirrorRows(
     const record = records.find(r => r.date === date);
     let expected = 0;
     if (record) {
-      expected = record.dayType === 'work' || record.dayType === 'saturday'
-        ? getExpectedMinutesForDay(weekday === 6 ? 'saturday' : record.dayType, compensation)
+      expected = record.dayType === 'work' || record.dayType === 'saturday' || record.dayType === 'compensation'
+        ? (weekday === 0 ? 0 : getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation))
         : 0;
     } else if (weekday >= 1 && weekday <= 5) expected = getExpectedMinutesForDay('work', compensation);
     else if (weekday === 6) expected = getExpectedMinutesForDay('saturday', compensation);

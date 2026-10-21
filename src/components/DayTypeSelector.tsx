@@ -1,6 +1,6 @@
 import { DayType, DAY_TYPE_LABELS } from '@/types/timeRecord';
 import { cn } from '@/lib/utils';
-import { Briefcase, Sun, Heart, Stethoscope, Palmtree } from 'lucide-react';
+import { Briefcase, Sun, Heart, Stethoscope, Palmtree, Repeat } from 'lucide-react';
 
 interface DayTypeSelectorProps {
   value: DayType;
@@ -15,6 +15,7 @@ const DAY_TYPE_ICONS: Record<DayType, React.ReactNode> = {
   holiday: <Heart className="h-4 w-4" />,
   medical: <Stethoscope className="h-4 w-4" />,
   vacation: <Palmtree className="h-4 w-4" />,
+  compensation: <Repeat className="h-4 w-4" />,
 };
 
 const DAY_TYPE_STYLES: Record<DayType, string> = {
@@ -23,6 +24,7 @@ const DAY_TYPE_STYLES: Record<DayType, string> = {
   holiday: 'border-accent bg-accent text-accent-foreground',
   medical: 'border-destructive bg-destructive text-destructive-foreground',
   vacation: 'border-success bg-success text-success-foreground',
+  compensation: 'border-secondary-foreground bg-secondary text-secondary-foreground',
 };
 
 const DAY_TYPE_INACTIVE: Record<DayType, string> = {
@@ -31,12 +33,13 @@ const DAY_TYPE_INACTIVE: Record<DayType, string> = {
   holiday: 'border-accent/30 text-accent hover:bg-accent/10',
   medical: 'border-destructive/30 text-destructive hover:bg-destructive/10',
   vacation: 'border-success/30 text-success hover:bg-success/10',
+  compensation: 'border-border text-foreground hover:bg-secondary',
 };
 
 export function DayTypeSelector({ value, onChange, isSaturday, disabled }: DayTypeSelectorProps) {
   const dayTypes: DayType[] = isSaturday 
-    ? ['saturday', 'holiday', 'medical']
-    : ['work', 'holiday', 'medical', 'vacation'];
+    ? ['saturday', 'holiday', 'medical', 'compensation']
+    : ['work', 'holiday', 'medical', 'vacation', 'compensation'];
 
   return (
     <div className="flex flex-wrap gap-2">

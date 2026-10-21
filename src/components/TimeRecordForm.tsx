@@ -182,7 +182,7 @@ export function TimeRecordForm({
             </div>
           )}
 
-          {(dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation') && (
+          {(dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation' || dayType === 'compensation') && (
             <div className="p-4 rounded-lg bg-muted/50 flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
               <div>
@@ -190,6 +190,7 @@ export function TimeRecordForm({
                   {dayType === 'holiday' && 'Feriado'}
                   {dayType === 'medical' && 'Atestado Médico'}
                   {dayType === 'vacation' && 'Férias'}
+                  {dayType === 'compensation' && 'Compensação: folga usando seu saldo de horas'}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Não é necessário registrar horários para este tipo de dia.
