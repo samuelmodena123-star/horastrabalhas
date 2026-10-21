@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
+import { ThemeToggle } from './ThemeToggle';
 
 const sectorLabels: Record<string, string> = {
   assistente_administrativo: 'Assistente Administrativo',
@@ -32,6 +33,8 @@ export function Header() {
             </div>
           </div>
 
+          <div className="flex items-center gap-2">
+          <ThemeToggle />
           {profile && (
             <div className="flex items-center gap-3">
               <div className="hidden sm:flex flex-col items-end gap-1">
@@ -54,6 +57,7 @@ export function Header() {
               </Button>
             </div>
           )}
+          </div>
         </div>
       </div>
     </header>
