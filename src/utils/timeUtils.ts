@@ -24,7 +24,7 @@ export const MIN_BREAK_MINUTES = 60; // 1h mínimo
 export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
   const { entry1, exit1, entry2, exit2, dayType } = record;
 
-  if (dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation') {
+  if (dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation' || dayType === 'compensation') {
     return 0;
   }
 

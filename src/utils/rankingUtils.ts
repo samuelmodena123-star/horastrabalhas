@@ -113,7 +113,7 @@ export function evaluatePeriod(
     hoursScore = Math.max(0, 100 - (penaltyBase / expectedMinutes) * 100);
   }
 
-  const workedDaysRecords = inRange.filter(r => r.dayType === 'work' || r.dayType === 'saturday');
+  const workedDaysRecords = inRange.filter(r => r.dayType === 'work' || r.dayType === 'saturday' || r.dayType === 'compensation');
   const justifiedDays = workedDaysRecords.filter(r => !!r.justification?.trim()).length;
   const registeredDays = workedDaysRecords.length;
   const missingDays = Math.max(0, expectedDays - registeredDays);

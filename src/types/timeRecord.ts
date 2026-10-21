@@ -1,4 +1,4 @@
-export type DayType = 'work' | 'saturday' | 'holiday' | 'medical' | 'vacation';
+export type DayType = 'work' | 'saturday' | 'holiday' | 'medical' | 'vacation' | 'compensation';
 
 export interface TimeRecord {
   id: string;
@@ -28,6 +28,7 @@ export const DAY_TYPE_LABELS: Record<DayType, string> = {
   holiday: 'Feriado',
   medical: 'Atestado',
   vacation: 'Férias',
+  compensation: 'Compensação',
 };
 
 export const DAY_TYPE_COLORS: Record<DayType, string> = {
@@ -36,4 +37,5 @@ export const DAY_TYPE_COLORS: Record<DayType, string> = {
   holiday: 'bg-accent/10 text-accent',
   medical: 'bg-destructive/10 text-destructive',
   vacation: 'bg-success/10 text-success',
+  compensation: 'bg-secondary text-secondary-foreground',
 };
