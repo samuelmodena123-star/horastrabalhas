@@ -30,6 +30,7 @@ interface Employee {
   name: string;
   sector: string;
   active?: boolean;
+  saturday_compensation?: boolean;
 }
 
 interface Row extends Employee {
@@ -46,7 +47,7 @@ export function RankingPanel({ records }: { records: TimeRecord[] }) {
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   useEffect(() => {
-    supabase.from('profiles').select('user_id, name, sector, active').then(({ data }) => {
+    supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation').then(({ data }) => {
       if (data) setEmployees(data as Employee[]);
     });
     supabase.from('rewards').select('user_id, points').then(({ data }) => {
@@ -68,7 +69,7 @@ export function RankingPanel({ records }: { records: TimeRecord[] }) {
         const own = records.filter(r => (r as any).userId === e.user_id);
         return {
           ...e,
-          result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
+          result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturday_compensation }),
           rewardPoints: rewardPoints[e.user_id] || 0,
         };
       })
