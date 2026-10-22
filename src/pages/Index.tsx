@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
 import { DatePicker } from '@/components/DatePicker';
 import { TimeRecordForm } from '@/components/TimeRecordForm';
@@ -17,6 +17,8 @@ import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { Dashboard } from '@/components/Dashboard';
+import { MedicalCertificates } from '@/components/MedicalCertificates';
+import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 
 const Index = () => {
   const today = getTodayDate();
@@ -24,6 +26,10 @@ const Index = () => {
   const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { user, isAdmin, profile } = useAuth();
+  const { revision } = usePayrollSettings();
+  useEffect(() => {
+    setViewMonth(getPayrollPeriodForDate(getTodayDate()));
+  }, [revision]);
 
   const {
     records,
@@ -88,7 +94,7 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="dashboard" className="space-y-6 mt-0">
-            <Dashboard records={records} />
+            <Dashboard key={revision} records={records} />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">
@@ -143,10 +149,12 @@ const Index = () => {
                 </Card>
               </div>
             </div>
+            <MedicalCertificates />
           </TabsContent>
 
           <TabsContent value="mirror" className="mt-0">
             <TimeMirror
+              key={revision}
               records={records.filter(r => (r as any).userId === user?.id)}
               initialPeriod={viewMonth}
               employeeName={profile?.name || user?.email || undefined}
@@ -158,7 +166,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="ranking" className="mt-0">
-            <RankingPanel records={records} />
+            <RankingPanel key={revision} records={records} />
           </TabsContent>
 
           {isAdmin && (

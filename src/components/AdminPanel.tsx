@@ -8,7 +8,11 @@ import { RecordsManager } from './admin/RecordsManager';
 import { RewardsManager } from './admin/RewardsManager';
 import { ReportsPanel } from './admin/ReportsPanel';
 import { AnnouncementsManager } from './admin/AnnouncementsManager';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone } from 'lucide-react';
+import { PenaltiesManager } from './admin/PenaltiesManager';
+import { SettingsManager } from './admin/SettingsManager';
+import { MedicalCertificates } from './MedicalCertificates';
+import { usePayrollSettings } from '@/hooks/usePayrollSettings';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -19,6 +23,7 @@ interface AdminPanelProps {
 
 export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanelProps) {
   const { employees, reload } = useEmployees();
+  const { revision } = usePayrollSettings();
 
   return (
     <Card className="shadow-card border-primary/20">
@@ -33,7 +38,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="employees" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
@@ -49,6 +54,15 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <TabsTrigger value="reports" className="gap-1.5 text-xs sm:text-sm">
               <BarChart3 className="h-4 w-4" /> Relatórios
             </TabsTrigger>
+            <TabsTrigger value="penalties" className="gap-1.5 text-xs sm:text-sm">
+              <Gavel className="h-4 w-4" /> Punições
+            </TabsTrigger>
+            <TabsTrigger value="certificates" className="gap-1.5 text-xs sm:text-sm">
+              <Stethoscope className="h-4 w-4" /> Atestados
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="gap-1.5 text-xs sm:text-sm">
+              <Settings className="h-4 w-4" /> Configurações
+            </TabsTrigger>
           </TabsList>
 
 
@@ -57,6 +71,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsContent>
           <TabsContent value="records" className="mt-0">
             <RecordsManager
+              key={revision}
               employees={employees}
               records={records}
               onUpdate={onUpdate}
@@ -71,7 +86,16 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <AnnouncementsManager employees={employees} />
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
-            <ReportsPanel employees={employees} records={records} />
+            <ReportsPanel key={revision} employees={employees} records={records} />
+          </TabsContent>
+          <TabsContent value="penalties" className="mt-0">
+            <PenaltiesManager employees={employees} />
+          </TabsContent>
+          <TabsContent value="certificates" className="mt-0">
+            <MedicalCertificates admin employees={employees} onApproved={onReload} embedded />
+          </TabsContent>
+          <TabsContent value="settings" className="mt-0">
+            <SettingsManager />
           </TabsContent>
         </Tabs>
       </CardContent>

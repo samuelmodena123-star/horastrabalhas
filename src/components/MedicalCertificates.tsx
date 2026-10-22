@@ -39,9 +39,10 @@ interface Props {
   admin?: boolean;
   employees?: Employee[];
   onApproved?: () => void;
+  embedded?: boolean;
 }
 
-export function MedicalCertificates({ admin, employees = [], onApproved }: Props) {
+export function MedicalCertificates({ admin, employees = [], onApproved, embedded }: Props) {
   const { user } = useAuth();
   const [list, setList] = useState<Cert[]>([]);
   const [file, setFile] = useState<File | null>(null);
@@ -112,8 +113,9 @@ export function MedicalCertificates({ admin, employees = [], onApproved }: Props
     load();
   };
 
+  const Container = embedded ? 'section' : Card;
   return (
-    <Card className="shadow-card">
+    <Container className={embedded ? 'space-y-4' : 'shadow-card'}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-3 text-lg">
           <div className="p-2 rounded-lg bg-destructive/10"><Stethoscope className="h-5 w-5 text-destructive" /></div>
@@ -171,6 +173,6 @@ export function MedicalCertificates({ admin, employees = [], onApproved }: Props
           ))}
         </div>
       </CardContent>
-    </Card>
+    </Container>
   );
 }

@@ -1,0 +1,59 @@
+import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PayrollSettingsProvider, usePayrollSettings } from './usePayrollSettings';
+import { getPayrollClosingDay, getPayrollPeriod, setPayrollClosingDay } from '@/utils/timeUtils';
+
+const db = vi.hoisted(() => ({ single: vi.fn(), update: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { from: () => ({
+    select: () => ({ eq: () => ({ single: db.single }) }),
+    update: (values: unknown) => {
+      db.update(values);
+      return { eq: () => ({ select: () => ({ single: db.single }) }) };
+    },
+  }) },
+}));
+
+function Probe() {
+  const { closingDay, saveClosingDay } = usePayrollSettings();
+  return <>
+    <output data-testid="period">{closingDay}:{getPayrollPeriod(2026, 9).start}:{getPayrollPeriod(2026, 9).end}</output>
+    <button onClick={() => void saveClosingDay(21)}>Save</button>
+  </>;
+}
+
+beforeEach(() => { vi.clearAllMocks(); setPayrollClosingDay(20); });
+afterEach(cleanup);
+
+describe('saved payroll settings', () => {
+  it('waits for saved settings before mounting period-dependent screens', async () => {
+    let resolve: (value: unknown) => void = () => {};
+    db.single.mockReturnValue(new Promise(r => { resolve = r; }));
+    render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    expect(screen.queryByTestId('period')).toBeNull();
+    resolve({ data: { payroll_closing_day: 21 }, error: null });
+    expect(await screen.findByTestId('period')).toHaveTextContent('21:2026-09-22:2026-10-21');
+  });
+
+  it('updates calculations after saving and restores the saved value after reopening', async () => {
+    db.single.mockResolvedValueOnce({ data: { payroll_closing_day: 20 }, error: null })
+      .mockResolvedValue({ data: { payroll_closing_day: 21 }, error: null });
+    const view = render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    await screen.findByTestId('period');
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(getPayrollClosingDay()).toBe(21));
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ payroll_closing_day: 21 }));
+    expect(screen.getByTestId('period')).toHaveTextContent('21:2026-09-22:2026-10-21');
+    view.unmount();
+    setPayrollClosingDay(20);
+    render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    expect(await screen.findByTestId('period')).toHaveTextContent('21:2026-09-22:2026-10-21');
+  });
+
+  it('does not use a default period silently when loading fails', async () => {
+    db.single.mockResolvedValue({ data: null, error: new Error('offline') });
+    render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    await screen.findByRole('button', { name: 'Tentar novamente' });
+    expect(screen.queryByTestId('period')).toBeNull();
+  });
+});
