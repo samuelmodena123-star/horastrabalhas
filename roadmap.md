@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Pedido atual: integrar Punições, Atestados e Configurações na Administração, Meus atestados no Registrar e carregar fechamento salvo antes das telas
+
 - [x] Abas internas da Administração, Ranking, Dashboard
 - [x] Índices de desempenho no banco
 - [x] Justificativa (só admin), penalidade por atrasos repetidos, insights no Início, compensação de sábado
