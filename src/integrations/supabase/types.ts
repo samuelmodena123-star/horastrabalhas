@@ -66,17 +66,23 @@ export type Database = {
         Row: {
           id: number
           payroll_closing_day: number
+          saturday_minutes: number
           updated_at: string
+          weekly_minutes: number
         }
         Insert: {
           id?: number
           payroll_closing_day?: number
+          saturday_minutes?: number
           updated_at?: string
+          weekly_minutes?: number
         }
         Update: {
           id?: number
           payroll_closing_day?: number
+          saturday_minutes?: number
           updated_at?: string
+          weekly_minutes?: number
         }
         Relationships: []
       }

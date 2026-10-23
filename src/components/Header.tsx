@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
+import { getWorkSchedule } from '@/utils/timeUtils';
 
 const sectorLabels: Record<string, string> = {
   assistente_administrativo: 'Assistente Administrativo',
@@ -29,7 +30,7 @@ export function Header() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-foreground">Controle de Ponto</h1>
-              <p className="text-sm text-muted-foreground">Jornada de 44h semanais</p>
+              <p className="text-sm text-muted-foreground">Jornada de {Math.round(getWorkSchedule().weeklyMinutes / 6) / 10}h semanais</p>
             </div>
           </div>
 

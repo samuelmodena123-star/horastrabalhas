@@ -1,0 +1,2 @@
+ALTER TABLE public.app_settings ADD COLUMN IF NOT EXISTS weekly_minutes integer NOT NULL DEFAULT 2640 CHECK (weekly_minutes BETWEEN 60 AND 4200);
+ALTER TABLE public.app_settings ADD COLUMN IF NOT EXISTS saturday_minutes integer NOT NULL DEFAULT 240 CHECK (saturday_minutes BETWEEN 0 AND 720);

@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { TimeRecord } from '@/types/timeRecord';
 import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
+import { supabase } from '@/integrations/supabase/client';
 import {
-  formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate,
+  formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate, getPayrollClosingDay,
 } from '@/utils/timeUtils';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
+import { exportMirrorPdf, exportMirrorExcel, MirrorPerson } from '@/utils/exportReports';
+import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
-import { Download, BarChart3 } from 'lucide-react';
+import { FileText, FileSpreadsheet, Download } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Props {
   employees: Employee[];
@@ -19,107 +22,130 @@ export function ReportsPanel({ employees, records }: Props) {
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
   const { start, end } = getPayrollPeriod(period.year, period.month);
   const today = getTodayDate();
+  const [tasks, setTasks] = useState<{ assigned_to: string | null; status: string; points: number }[]>([]);
 
-  const rows = useMemo(() => employees.map(e => {
-    const own = records.filter(r => (r as any).userId === e.user_id);
-    return { ...e, result: evaluatePeriod(own, start, end, today) };
-  }).sort((a, b) => b.result.score - a.result.score), [employees, records, start, end, today]);
+  useEffect(() => {
+    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks((data || []) as any));
+  }, []);
 
-  const bySector = useMemo(() => {
-    const map: Record<string, { worked: number; expected: number; people: number }> = {};
-    rows.forEach(r => {
-      const key = r.sector;
-      map[key] = map[key] || { worked: 0, expected: 0, people: 0 };
-      map[key].worked += r.result.workedMinutes;
-      map[key].expected += r.result.expectedMinutes;
-      map[key].people += 1;
-    });
-    return map;
-  }, [rows]);
+  const rows = useMemo(() => employees.filter(e => e.active).map(e => {
+    const own = records.filter(r => r.userId === e.user_id);
+    const mine = tasks.filter(t => t.assigned_to === e.user_id);
+    const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');
+    return {
+      ...e, own,
+      result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
+      tasks: { open: mine.length - done.length, done: done.length, points: done.reduce((s, t) => s + (t.points || 0), 0) },
+    };
+  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today]);
 
-  const exportCsv = () => {
-    const header = ['Nome', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', 'Nota', 'Classificacao', 'Dias sem registro', 'Atrasos'];
-    const lines = rows.map(r => [
-      r.name,
-      SECTOR_LABELS[r.sector] || r.sector,
-      formatMinutesToTime(r.result.workedMinutes),
-      formatMinutesToTime(r.result.expectedMinutes),
-      `${r.result.balanceMinutes >= 0 ? '+' : '-'}${formatMinutesToTime(Math.abs(r.result.balanceMinutes))}`,
-      String(r.result.score),
-      r.result.grade,
-      String(r.result.missingDays),
-      String(r.result.lateDays),
-    ]);
-    const csv = [header, ...lines].map(l => l.map(v => `"${v}"`).join(';')).join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `relatorio-ponto-${start}-a-${end}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const totals = useMemo(() => rows.reduce((acc, r) => ({
+    worked: acc.worked + r.result.workedMinutes,
+    expected: acc.expected + r.result.expectedMinutes,
+    late: acc.late + r.result.lateDays,
+    missing: acc.missing + r.result.missingDays,
+  }), { worked: 0, expected: 0, late: 0, missing: 0 }), [rows]);
+
+  const summary = (): string[][] => [
+    ['#', 'Colaborador', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', 'Nota', 'Atrasos', 'Faltas', 'Tarefas'],
+    ...rows.map((r, i) => [
+      String(i + 1), r.name, SECTOR_LABELS[r.sector] || r.sector,
+      formatMinutesToTime(r.result.workedMinutes), formatMinutesToTime(r.result.expectedMinutes),
+      fmtBalance(r.result.balanceMinutes), `${r.result.grade} · ${r.result.score}`,
+      String(r.result.lateDays), String(r.result.missingDays), `${r.tasks.done}/${r.tasks.open + r.tasks.done}`,
+    ]),
+  ];
+
+  const people = (): MirrorPerson[] => rows.map(r => ({
+    name: r.name, sector: SECTOR_LABELS[r.sector] || r.sector, records: r.own,
+    compensation: r.saturdayCompensation, ranking: r.result, tasks: r.tasks,
+  }));
+
+  const ctx = { start, end, today };
+  const closing = `dia ${getPayrollClosingDay()}`;
+  const file = `relatorio-geral-${start}-a-${end}`;
+  const run = (fn: () => void) => {
+    if (rows.length === 0) return toast.error('Sem colaboradores no período');
+    try { fn(); } catch { toast.error('Não foi possível gerar o arquivo'); }
   };
 
+  const balance = totals.worked - totals.expected;
+  const stats = [
+    { label: 'Trabalhado', value: formatMinutesToTime(totals.worked) },
+    { label: 'Esperado', value: formatMinutesToTime(totals.expected) },
+    { label: 'Saldo', value: fmtBalance(balance), cls: balance >= 0 ? 'text-success' : 'text-destructive' },
+    { label: 'Atrasos / faltas', value: `${totals.late} / ${totals.missing}` },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border bg-muted/30 p-3 flex items-center justify-between gap-3 flex-wrap">
-        <PayrollPeriodSelector
-          year={period.year}
-          month={period.month}
-          onChange={(year, month) => setPeriod({ year, month })}
-        />
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={exportCsv}>
-          <Download className="h-4 w-4" /> Exportar CSV
-        </Button>
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold tracking-tight">Relatório geral</h3>
+          <p className="text-xs text-muted-foreground">{fmtDateBR(start)} – {fmtDateBR(end)} · {rows.length} colaboradores</p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <PayrollPeriodSelector year={period.year} month={period.month} onChange={(year, month) => setPeriod({ year, month })} />
+        </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
-        {Object.entries(bySector).map(([sector, s]) => (
-          <div key={sector} className="rounded-lg border bg-card p-3">
-            <div className="text-xs text-muted-foreground flex items-center gap-1">
-              <BarChart3 className="h-3 w-3" /> {SECTOR_LABELS[sector] || sector} · {s.people} pessoas
-            </div>
-            <div className="text-sm font-semibold mt-1">
-              {formatMinutesToTime(s.worked)} / {formatMinutesToTime(s.expected)}
-            </div>
-            <div className={`text-xs ${s.worked - s.expected >= 0 ? 'text-success' : 'text-destructive'}`}>
-              {s.worked - s.expected >= 0 ? '+' : '-'}{formatMinutesToTime(Math.abs(s.worked - s.expected))}
-            </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 rounded-lg border">
+        {stats.map(s => (
+          <div key={s.label} className="p-4">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{s.label}</div>
+            <div className={`text-xl font-semibold tabular-nums mt-1 ${s.cls || ''}`}>{s.value}</div>
           </div>
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" className="gap-1.5" onClick={() => run(() => exportMirrorPdf([], ctx, closing, `${file}-resumo`, summary()))}>
+          <FileText className="h-4 w-4" /> PDF resumo
+        </Button>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorPdf(people(), ctx, closing, file, summary()))}>
+          <Download className="h-4 w-4" /> PDF completo (com espelhos)
+        </Button>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorExcel(people(), ctx, closing, file, summary()))}>
+          <FileSpreadsheet className="h-4 w-4" /> Excel
+        </Button>
+      </div>
+
+      <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
-            <tr>
-              <th className="text-left p-2">Colaborador</th>
-              <th className="text-left p-2">Setor</th>
-              <th className="text-right p-2">Trabalhado</th>
-              <th className="text-right p-2">Esperado</th>
-              <th className="text-right p-2">Saldo</th>
-              <th className="text-center p-2">Nota</th>
+          <thead>
+            <tr className="border-b text-[11px] uppercase tracking-wider text-muted-foreground">
+              <th className="text-left font-medium py-2 pr-2 w-8">#</th>
+              <th className="text-left font-medium py-2 px-2">Colaborador</th>
+              <th className="text-right font-medium py-2 px-2">Trabalhado</th>
+              <th className="text-right font-medium py-2 px-2">Saldo</th>
+              <th className="text-center font-medium py-2 px-2">Atrasos</th>
+              <th className="text-center font-medium py-2 px-2">Tarefas</th>
+              <th className="text-right font-medium py-2 pl-2">Nota</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
-              <tr key={r.user_id} className="border-t">
-                <td className="p-2 font-medium">{r.name}</td>
-                <td className="p-2 text-xs text-muted-foreground">{SECTOR_LABELS[r.sector] || r.sector}</td>
-                <td className="p-2 text-right">{formatMinutesToTime(r.result.workedMinutes)}</td>
-                <td className="p-2 text-right">{formatMinutesToTime(r.result.expectedMinutes)}</td>
-                <td className={`p-2 text-right ${r.result.balanceMinutes >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  {r.result.balanceMinutes >= 0 ? '+' : '-'}{formatMinutesToTime(Math.abs(r.result.balanceMinutes))}
+            {rows.map((r, i) => (
+              <tr key={r.user_id} className="border-b last:border-0 hover:bg-muted/40 transition-colors">
+                <td className="py-3 pr-2 text-muted-foreground tabular-nums">{i + 1}</td>
+                <td className="py-3 px-2">
+                  <div className="font-medium">{r.name}</div>
+                  <div className="text-xs text-muted-foreground">{SECTOR_LABELS[r.sector] || r.sector}</div>
                 </td>
-                <td className="p-2 text-center">
-                  <Badge variant="outline" className={`text-xs ${GRADE_COLORS[r.result.grade]}`}>
-                    {r.result.grade} · {r.result.score}
-                  </Badge>
+                <td className="py-3 px-2 text-right tabular-nums">{formatMinutesToTime(r.result.workedMinutes)}</td>
+                <td className={`py-3 px-2 text-right tabular-nums ${r.result.balanceMinutes >= 0 ? 'text-success' : 'text-destructive'}`}>
+                  {fmtBalance(r.result.balanceMinutes)}
+                </td>
+                <td className="py-3 px-2 text-center tabular-nums">{r.result.lateDays}</td>
+                <td className="py-3 px-2 text-center tabular-nums">{r.tasks.done}/{r.tasks.open + r.tasks.done}</td>
+                <td className="py-3 pl-2 text-right">
+                  <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${GRADE_COLORS[r.result.grade]}`}>
+                    {r.result.grade} <span className="font-normal opacity-70">{r.result.score}</span>
+                  </span>
                 </td>
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="p-6 text-center text-muted-foreground text-sm">Sem dados no período.</td></tr>
+              <tr><td colSpan={7} className="py-10 text-center text-muted-foreground text-sm">Sem dados no período.</td></tr>
             )}
           </tbody>
         </table>
