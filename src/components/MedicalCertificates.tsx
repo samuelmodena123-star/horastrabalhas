@@ -11,7 +11,7 @@ import { Employee } from '@/hooks/useEmployees';
 import { getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
-import { Stethoscope, Upload, Eye, Check, X } from 'lucide-react';
+import { Stethoscope, Upload, Eye, Check, X, Trash2 } from 'lucide-react';
 
 interface Cert {
   id: string; user_id: string; start_date: string; end_date: string;
@@ -113,6 +113,25 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
     load();
   };
 
+  const remove = async (c: Cert) => {
+    const msg = c.status === 'aprovado'
+      ? 'Remover este atestado? Os dias lançados como atestado também serão apagados do ponto.'
+      : 'Remover este atestado?';
+    if (!window.confirm(msg)) return;
+    if (c.status === 'aprovado') {
+      const { error: recErr } = await supabase.from('time_records').delete()
+        .eq('user_id', c.user_id).eq('day_type', 'medical')
+        .gte('date', c.start_date).lte('date', c.end_date);
+      if (recErr) return toast.error('Não foi possível apagar os dias do ponto');
+    }
+    const { error } = await supabase.from('medical_certificates').delete().eq('id', c.id);
+    if (error) return toast.error('Não foi possível remover o atestado');
+    await supabase.storage.from('atestados').remove([c.file_path]);
+    toast.success('Atestado removido');
+    load();
+    onApproved?.();
+  };
+
   const Container = embedded ? 'section' : Card;
   return (
     <Container className={embedded ? 'space-y-4' : 'shadow-card'}>
@@ -167,6 +186,11 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
                     <Button size="sm" className="gap-1" onClick={() => approve(c)}><Check className="h-4 w-4" /> Dar baixa</Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => reject(c)} title="Recusar"><X className="h-4 w-4 text-destructive" /></Button>
                   </>
+                )}
+                {admin && (
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(c)} title="Remover atestado" aria-label="Remover atestado">
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
                 )}
               </div>
             </div>
