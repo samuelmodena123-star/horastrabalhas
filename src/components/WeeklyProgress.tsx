@@ -1,5 +1,5 @@
 import { Progress } from '@/components/ui/progress';
-import { formatMinutesToTime } from '@/utils/timeUtils';
+import { formatMinutesToTime, getWorkSchedule, getExpectedMinutesForDay } from '@/utils/timeUtils';
 import { Clock, TrendingUp, TrendingDown, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -8,9 +8,8 @@ interface WeeklyProgressProps {
   targetMinutes?: number;
 }
 
-const WEEKLY_TARGET = 44 * 60; // 44 horas em minutos
-
-export function WeeklyProgress({ currentMinutes, targetMinutes = WEEKLY_TARGET }: WeeklyProgressProps) {
+export function WeeklyProgress({ currentMinutes, targetMinutes = getWorkSchedule().weeklyMinutes }: WeeklyProgressProps) {
+  const { saturdayMinutes } = getWorkSchedule();
   const percentage = Math.min(100, (currentMinutes / targetMinutes) * 100);
   const remaining = targetMinutes - currentMinutes;
   const isComplete = currentMinutes >= targetMinutes;
@@ -31,7 +30,7 @@ export function WeeklyProgress({ currentMinutes, targetMinutes = WEEKLY_TARGET }
           </div>
           <div>
             <h3 className="font-semibold text-foreground">Jornada Semanal</h3>
-            <p className="text-sm text-muted-foreground">Meta: 44h semanais (8h/dia + 4h sáb)</p>
+            <p className="text-sm text-muted-foreground">Meta: {formatMinutesToTime(targetMinutes)} semanais ({formatMinutesToTime(getExpectedMinutesForDay('work'))}/dia + {formatMinutesToTime(saturdayMinutes)} sáb)</p>
           </div>
         </div>
         {isComplete ? (
