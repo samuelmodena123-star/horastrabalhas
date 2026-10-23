@@ -53,21 +53,26 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
 }
 
 /**
- * Compensação de sábado: o colaborador tira apenas 1h de intervalo na semana
- * (8h48 por dia útil) e folga aos sábados — mantendo as 44h semanais.
+ * Escala configurável pelo admin: carga semanal e horas de sábado.
+ * Dia útil = (semanal − sábado) / 5. Com compensação de sábado: semanal / 5 e sábado livre.
  */
+let weeklyMinutes = 44 * 60;
+let saturdayMinutes = 4 * 60;
+export function setWorkSchedule(weekly: number, saturday: number) {
+  weeklyMinutes = Math.max(60, Math.round(weekly || 2640));
+  saturdayMinutes = Math.min(weeklyMinutes, Math.max(0, Math.round(saturday ?? 240)));
+}
+export function getWorkSchedule() {
+  return { weeklyMinutes, saturdayMinutes };
+}
 export const COMPENSATED_WORKDAY_MINUTES = 8 * 60 + 48;
 
 export function getExpectedMinutesForDay(dayType: DayType, compensation = false): number {
   switch (dayType) {
     case 'work':
-      return compensation ? COMPENSATED_WORKDAY_MINUTES : 8 * 60; // 8h diárias
+      return Math.round(compensation ? weeklyMinutes / 5 : (weeklyMinutes - saturdayMinutes) / 5);
     case 'saturday':
-      return compensation ? 0 : 4 * 60; // 4h aos sábados
-    case 'holiday':
-    case 'medical':
-    case 'vacation':
-      return 0;
+      return compensation ? 0 : saturdayMinutes;
     default:
       return 0;
   }

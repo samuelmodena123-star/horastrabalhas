@@ -1,18 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getPayrollClosingDay, setPayrollClosingDay } from '@/utils/timeUtils';
+import { getPayrollClosingDay, setPayrollClosingDay, getWorkSchedule, setWorkSchedule } from '@/utils/timeUtils';
 import { Button } from '@/components/ui/button';
 
 interface PayrollSettingsContextValue {
   closingDay: number;
+  weeklyMinutes: number;
+  saturdayMinutes: number;
   revision: number;
   saveClosingDay: (day: number) => Promise<void>;
+  saveSchedule: (weekly: number, saturday: number) => Promise<void>;
 }
 
 const PayrollSettingsContext = createContext<PayrollSettingsContextValue | null>(null);
 
 export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [closingDay, setClosingDay] = useState(getPayrollClosingDay);
+  const [schedule, setSchedule] = useState(getWorkSchedule);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -22,10 +26,12 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setError(false);
     try {
       const { data, error: queryError } = await supabase.from('app_settings')
-        .select('payroll_closing_day').eq('id', 1).single();
+        .select('payroll_closing_day, weekly_minutes, saturday_minutes').eq('id', 1).single();
       if (queryError || !data) throw queryError || new Error('Configuração não encontrada');
       setPayrollClosingDay(data.payroll_closing_day);
       setClosingDay(getPayrollClosingDay());
+      setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
+      setSchedule(getWorkSchedule());
     } catch {
       setError(true);
     } finally {
@@ -46,6 +52,17 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setRevision(value => value + 1);
   }, []);
 
+  const saveSchedule = useCallback(async (weekly: number, saturday: number) => {
+    if (weekly < 60 || weekly > 4200 || saturday < 0 || saturday > weekly) throw new Error('Valores inválidos');
+    const { data, error: queryError } = await supabase.from('app_settings')
+      .update({ weekly_minutes: weekly, saturday_minutes: saturday, updated_at: new Date().toISOString() })
+      .eq('id', 1).select('weekly_minutes, saturday_minutes').single();
+    if (queryError || !data) throw queryError || new Error('Não foi possível salvar');
+    setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
+    setSchedule(getWorkSchedule());
+    setRevision(value => value + 1);
+  }, []);
+
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando configurações...</div>;
   if (error) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
@@ -54,7 +71,11 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     </div>
   );
 
-  return <PayrollSettingsContext.Provider value={{ closingDay, revision, saveClosingDay }}>{children}</PayrollSettingsContext.Provider>;
+  return (
+    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule }}>
+      {children}
+    </PayrollSettingsContext.Provider>
+  );
 }
 
 export function usePayrollSettings() {
