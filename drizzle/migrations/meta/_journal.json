@@ -15,6 +15,13 @@
       "when": 1792564584842,
       "tag": "0001_penalties_and_medical_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792784821898,
+      "tag": "0002_weekly_schedule_settings",
+      "breakpoints": true
     }
   ]
 }
