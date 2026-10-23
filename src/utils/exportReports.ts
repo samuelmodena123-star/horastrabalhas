@@ -52,7 +52,7 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
     head: [MIRROR_HEADER],
     body: rows.map(mirrorRowToCells),
     styles: { fontSize: 7, cellPadding: 1.2 },
-    headStyles: { fillColor: [40, 70, 120] },
+    headStyles: { fillColor: [245, 245, 245], textColor: [60, 60, 60], fontStyle: 'bold' }, theme: 'plain', alternateRowStyles: { fillColor: [250, 250, 250] }, bodyStyles: { textColor: [40, 40, 40] },
     columnStyles: { 8: { cellWidth: 55 } },
   });
   const finalY = (doc as any).lastAutoTable.finalY + 18;
@@ -71,7 +71,7 @@ export function exportMirrorPdf(people: MirrorPerson[], ctx: Ctx, closing: strin
     doc.text(`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`, 14, 21);
     autoTable(doc, {
       startY: 26, head: [summary[0]], body: summary.slice(1),
-      styles: { fontSize: 7, cellPadding: 1.2 }, headStyles: { fillColor: [40, 70, 120] },
+      styles: { fontSize: 7, cellPadding: 1.2 }, headStyles: { fillColor: [245, 245, 245], textColor: [60, 60, 60], fontStyle: 'bold' }, theme: 'plain', alternateRowStyles: { fillColor: [250, 250, 250] }, bodyStyles: { textColor: [40, 40, 40] },
     });
   }
   people.forEach((p, i) => {
