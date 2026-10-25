@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { calculatePayrollHours } from '@/utils/payrollHours';
 import { TimeRecord } from '@/types/timeRecord';
 import { formatMinutesToTime } from '@/utils/timeUtils';
 import { RankingResult, GRADE_LABELS, getRankingInsights } from '@/utils/rankingUtils';
@@ -23,10 +24,13 @@ const safe = (s: string) => s.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
 
 function summaryLines(p: MirrorPerson, ctx: Ctx): string[] {
   const t = mirrorTotals(buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation));
+  const h = calculatePayrollHours(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
   const lines = [
     `Colaborador: ${p.name}   Setor: ${p.sector}${p.compensation ? '   (Compensa sábado)' : ''}`,
     `Trabalhado: ${formatMinutesToTime(t.worked)}   Esperado: ${formatMinutesToTime(t.expected)}   Saldo: ${fmtBalance(t.balance)}`,
   ];
+  lines.push(`Normais: ${formatMinutesToTime(h.normal)}   DSR previsto: ${formatMinutesToTime(h.rest)}   Extras: ${formatMinutesToTime(h.overtime)}`);
+  lines.push(`Feriado trabalhado (adicional 100%): ${formatMinutesToTime(h.holiday100)}`);
   if (p.ranking) {
     lines.push(`Ranking: ${p.ranking.grade} (${GRADE_LABELS[p.ranking.grade]}) · ${p.ranking.score} pts · ${p.ranking.lateDays} atraso(s) · ${p.ranking.missingDays} dia(s) sem registro`);
   }
@@ -63,7 +67,7 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
 }
 
 export function exportMirrorPdf(people: MirrorPerson[], ctx: Ctx, closing: string, fileName: string, summary?: string[][]) {
-  const doc = new jsPDF();
+  const doc = new jsPDF({ orientation: summary ? 'landscape' : 'portrait' });
   if (summary) {
     doc.setFontSize(14);
     doc.text('Relatório geral de colaboradores', 14, 15);

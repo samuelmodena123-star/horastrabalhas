@@ -8,8 +8,8 @@ interface MonthlySummaryProps {
 }
 
 export function MonthlySummary({ records, totalMinutes }: MonthlySummaryProps) {
-  const workDays = records.filter(r => r.dayType === 'work' || r.dayType === 'saturday').length;
-  const holidays = records.filter(r => r.dayType === 'holiday').length;
+  const workDays = records.filter(r => r.dayType === 'work' || r.dayType === 'saturday' || r.dayType === 'holiday_work').length;
+  const holidays = records.filter(r => r.dayType === 'holiday' || r.dayType === 'holiday_work').length;
   const medicalDays = records.filter(r => r.dayType === 'medical').length;
   
   const averageMinutes = workDays > 0 ? Math.round(totalMinutes / workDays) : 0;

@@ -7,6 +7,8 @@ import {
   getPayrollPeriod,
   getExpectedMinutesForDay,
 } from '@/utils/timeUtils';
+import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
+import { calculatePayrollHours } from '@/utils/payrollHours';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import {
   FileText, CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock,
@@ -21,6 +23,7 @@ interface TimeMirrorProps {
   records: TimeRecord[];
   initialPeriod: { year: number; month: number };
   employeeName?: string;
+  compensation?: boolean;
 }
 
 interface DayRow {
@@ -33,53 +36,15 @@ interface DayRow {
   isFuture: boolean;
 }
 
-export function TimeMirror({ records, initialPeriod, employeeName }: TimeMirrorProps) {
+export function TimeMirror({ records, initialPeriod, employeeName, compensation = false }: TimeMirrorProps) {
   const [period, setPeriod] = useState(initialPeriod);
   const { start, end } = getPayrollPeriod(period.year, period.month);
   const todayIso = new Date().toISOString().split('T')[0];
 
-  const closingDate = `${period.year}-${String(period.month + 1).padStart(2, '0')}-20`;
-
-  const rows: DayRow[] = useMemo(() => {
-    const list: DayRow[] = [];
-    const startD = new Date(start + 'T00:00:00');
-    const endD = new Date(end + 'T00:00:00');
-    const cursor = new Date(startD);
-
-    while (cursor <= endD) {
-      const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-      const weekday = cursor.getDay();
-      const record = records.find(r => r.date === iso);
-
-      // Carga esperada baseada no tipo de dia (registro) ou no dia da semana
-      let expected = 0;
-      if (record) {
-        expected = getExpectedMinutesForDay(record.dayType);
-      } else if (weekday >= 1 && weekday <= 5) {
-        expected = getExpectedMinutesForDay('work');
-      } else if (weekday === 6) {
-        expected = getExpectedMinutesForDay('saturday');
-      }
-
-      const worked = record?.totalMinutes || 0;
-      const isFuture = iso > todayIso;
-      // Saldo só conta para dias passados/atuais
-      const balance = isFuture ? 0 : worked - expected;
-
-      list.push({ date: iso, weekday, record, expected, worked, balance, isFuture });
-      cursor.setDate(cursor.getDate() + 1);
-    }
-    return list;
-  }, [start, end, records, todayIso]);
-
-  const totals = useMemo(() => {
-    const worked = rows.reduce((s, r) => s + r.worked, 0);
-    const expected = rows
-      .filter(r => !r.isFuture)
-      .reduce((s, r) => s + r.expected, 0);
-    const balance = worked - expected;
-    return { worked, expected, balance };
-  }, [rows]);
+  const closingDate = end;
+  const rows = useMemo(() => buildMirrorRows(records, start, end, todayIso, compensation), [records, start, end, todayIso, compensation]);
+  const totals = useMemo(() => mirrorTotals(rows), [rows]);
+  const hours = useMemo(() => calculatePayrollHours(records, start, end, todayIso, compensation), [records, start, end, todayIso, compensation]);
 
   const formatBalance = (mins: number) => {
     if (mins === 0) return '00:00';
@@ -148,6 +113,19 @@ export function TimeMirror({ records, initialPeriod, employeeName }: TimeMirrorP
               {formatBalance(totals.balance)}
             </div>
           </div>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t pt-4">
+          {[
+            ['Horas normais', hours.normal],
+            ['DSR previsto · escala', hours.rest],
+            ['Horas extras', hours.overtime],
+            ['Feriado trabalhado · adicional 100%', hours.holiday100],
+          ].map(([label, minutes]) => (
+            <div key={label} className="min-w-0">
+              <div className="text-xs text-muted-foreground">{label}</div>
+              <div className="text-lg font-semibold tabular-nums">{formatMinutesToTime(Number(minutes))}</div>
+            </div>
+          ))}
         </div>
       </CardHeader>
 
@@ -239,8 +217,13 @@ export function TimeMirror({ records, initialPeriod, employeeName }: TimeMirrorP
                   {row.isFuture ? <Lock className="h-3 w-3 ml-auto opacity-50" /> : formatBalance(row.balance)}
                 </div>
 
+                {row.record?.justification && (
+                  <div className="col-span-12 text-xs text-muted-foreground pl-10 break-words">
+                    Justificativa: {row.record.justification}
+                  </div>
+                )}
                 {row.record?.observation && (
-                  <div className="col-span-12 text-xs text-muted-foreground italic pl-10 -mt-1">
+                  <div className="col-span-12 text-xs text-muted-foreground italic pl-10 -mt-1 break-words">
                     "{row.record.observation}"
                   </div>
                 )}

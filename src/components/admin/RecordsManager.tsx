@@ -79,7 +79,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
       exit1: editing.exit1,
       entry2: editing.entry2,
       exit2: editing.exit2,
-      observation: editing.observation,
+      observation: editing.observation || '',
       justification: editing.justification || '',
     });
     toast.success('Registro atualizado');
@@ -233,9 +233,10 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                     {record.entry2 && ` | ${record.entry2} - ${record.exit2 || '--'}`}
                     {' · '}<span className="font-semibold text-foreground">{formatMinutesToTime(record.totalMinutes)}</span>
                   </div>
+                  {record.observation && <p className="text-xs text-muted-foreground mt-1 break-words">Observação: {record.observation}</p>}
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditing({ ...record })}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ponto de ${record.date}`} onClick={() => setEditing({ ...record })}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
@@ -292,8 +293,8 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Observação</Label>
-                <Input value={editing.observation || ''} onChange={e => setEditing({ ...editing, observation: e.target.value })} placeholder="Opcional" />
+                <Label className="text-xs">Observação do administrador</Label>
+                <Input value={editing.observation || ''} onChange={e => setEditing({ ...editing, observation: e.target.value })} placeholder="Observação sobre este ponto" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Justificativa (falta / saída antecipada / atraso)</Label>
@@ -347,7 +348,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Observação</Label>
+              <Label className="text-xs">Observação do administrador</Label>
               <Input value={draft.observation} onChange={e => setDraft({ ...draft, observation: e.target.value })} placeholder="Opcional" />
             </div>
             <div className="space-y-1.5">

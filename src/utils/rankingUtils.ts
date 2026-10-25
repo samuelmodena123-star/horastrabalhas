@@ -89,7 +89,7 @@ export function evaluatePeriod(
   const saturdays = comp ? 0 : rawSaturdays;
 
   const isExcused = (r: TimeRecord) =>
-    r.dayType === 'holiday' || r.dayType === 'medical' || r.dayType === 'vacation';
+    r.dayType === 'holiday' || r.dayType === 'holiday_work' || r.dayType === 'medical' || r.dayType === 'vacation';
   const excusedRecords = inRange.filter(r => isExcused(r) && !(comp && isSat(r.date)));
 
   const expectedDays = Math.max(0, workDays + saturdays - excusedRecords.length);
@@ -108,7 +108,8 @@ export function evaluatePeriod(
 
   let hoursScore = 100;
   if (expectedMinutes > 0) {
-    const diff = workedMinutes - expectedMinutes;
+    const holidayWorked = inRange.filter(r => r.dayType === 'holiday_work').reduce((s, r) => s + r.totalMinutes, 0);
+    const diff = workedMinutes - holidayWorked - expectedMinutes;
     const penaltyBase = diff < 0 ? Math.abs(diff) : Math.abs(diff) * 0.5;
     hoursScore = Math.max(0, 100 - (penaltyBase / expectedMinutes) * 100);
   }

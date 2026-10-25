@@ -158,6 +158,7 @@ const Index = () => {
               records={records.filter(r => (r as any).userId === user?.id)}
               initialPeriod={viewMonth}
               employeeName={profile?.name || user?.email || undefined}
+              compensation={profile?.saturday_compensation || false}
             />
           </TabsContent>
 

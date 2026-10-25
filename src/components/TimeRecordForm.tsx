@@ -63,8 +63,8 @@ export function TimeRecordForm({
     entry1, exit1, entry2, exit2, dayType
   });
 
-  const needsTimeInputs = dayType === 'work' || dayType === 'saturday';
-  const showSecondPeriod = dayType === 'work';
+  const needsTimeInputs = dayType === 'work' || dayType === 'saturday' || dayType === 'holiday_work';
+  const showSecondPeriod = dayType === 'work' || (dayType === 'holiday_work' && !isSaturdayDay);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +104,7 @@ export function TimeRecordForm({
     }
   };
 
-  if (isSundayDay) {
+  if (isSundayDay && !isAdmin) {
     return (
       <Card className="shadow-card animate-fade-in">
         <CardContent className="py-12 text-center">

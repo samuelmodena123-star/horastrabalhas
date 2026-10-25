@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate, getPayrollClosingDay,
 } from '@/utils/timeUtils';
+import { calculatePayrollHours } from '@/utils/payrollHours';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
 import { exportMirrorPdf, exportMirrorExcel, MirrorPerson } from '@/utils/exportReports';
 import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
@@ -34,6 +35,7 @@ export function ReportsPanel({ employees, records }: Props) {
     const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');
     return {
       ...e, own,
+      hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation),
       result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
       tasks: { open: mine.length - done.length, done: done.length, points: done.reduce((s, t) => s + (t.points || 0), 0) },
     };
@@ -47,12 +49,13 @@ export function ReportsPanel({ employees, records }: Props) {
   }), { worked: 0, expected: 0, late: 0, missing: 0 }), [rows]);
 
   const summary = (): string[][] => [
-    ['#', 'Colaborador', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', 'Nota', 'Atrasos', 'Faltas', 'Tarefas'],
+    ['#', 'Colaborador', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', 'Nota', 'Atrasos', 'Faltas', 'Tarefas', 'Normais', 'DSR previsto', 'Extras', 'Feriado 100%'],
     ...rows.map((r, i) => [
       String(i + 1), r.name, SECTOR_LABELS[r.sector] || r.sector,
       formatMinutesToTime(r.result.workedMinutes), formatMinutesToTime(r.result.expectedMinutes),
       fmtBalance(r.result.balanceMinutes), `${r.result.grade} · ${r.result.score}`,
       String(r.result.lateDays), String(r.result.missingDays), `${r.tasks.done}/${r.tasks.open + r.tasks.done}`,
+      ...[r.hours.normal, r.hours.rest, r.hours.overtime, r.hours.holiday100].map(formatMinutesToTime),
     ]),
   ];
 
@@ -81,7 +84,7 @@ export function ReportsPanel({ employees, records }: Props) {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div className="space-y-1">
-          <h3 className="text-lg font-semibold tracking-tight">Relatório geral</h3>
+          <h3 className="text-lg font-semibold tracking-normal">Relatório geral</h3>
           <p className="text-xs text-muted-foreground">{fmtDateBR(start)} – {fmtDateBR(end)} · {rows.length} colaboradores</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -117,6 +120,10 @@ export function ReportsPanel({ employees, records }: Props) {
               <th className="text-left font-medium py-2 pr-2 w-8">#</th>
               <th className="text-left font-medium py-2 px-2">Colaborador</th>
               <th className="text-right font-medium py-2 px-2">Trabalhado</th>
+              <th className="text-right font-medium py-2 px-2">Normais</th>
+              <th className="text-right font-medium py-2 px-2">DSR previsto</th>
+              <th className="text-right font-medium py-2 px-2">Extras</th>
+              <th className="text-right font-medium py-2 px-2">Feriado 100%</th>
               <th className="text-right font-medium py-2 px-2">Saldo</th>
               <th className="text-center font-medium py-2 px-2">Atrasos</th>
               <th className="text-center font-medium py-2 px-2">Tarefas</th>
@@ -132,6 +139,9 @@ export function ReportsPanel({ employees, records }: Props) {
                   <div className="text-xs text-muted-foreground">{SECTOR_LABELS[r.sector] || r.sector}</div>
                 </td>
                 <td className="py-3 px-2 text-right tabular-nums">{formatMinutesToTime(r.result.workedMinutes)}</td>
+                {[r.hours.normal, r.hours.rest, r.hours.overtime, r.hours.holiday100].map((minutes, index) => (
+                  <td key={index} className="py-3 px-2 text-right tabular-nums">{formatMinutesToTime(minutes)}</td>
+                ))}
                 <td className={`py-3 px-2 text-right tabular-nums ${r.result.balanceMinutes >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {fmtBalance(r.result.balanceMinutes)}
                 </td>
@@ -145,7 +155,7 @@ export function ReportsPanel({ employees, records }: Props) {
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={7} className="py-10 text-center text-muted-foreground text-sm">Sem dados no período.</td></tr>
+              <tr><td colSpan={11} className="py-10 text-center text-muted-foreground text-sm">Sem dados no período.</td></tr>
             )}
           </tbody>
         </table>
