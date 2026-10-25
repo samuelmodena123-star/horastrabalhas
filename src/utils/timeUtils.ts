@@ -29,7 +29,7 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
   }
 
   // Sábado: jornada única (sem intervalo)
-  if (dayType === 'saturday') {
+  if (dayType === 'saturday' || (dayType === 'holiday_work' && !(entry2 && exit2))) {
     if (entry1 && exit1) {
       return Math.max(0, parseTime(exit1) - parseTime(entry1));
     }
