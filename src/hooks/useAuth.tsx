@@ -6,6 +6,8 @@ interface Profile {
   name: string;
   sector: string;
   saturday_compensation?: boolean;
+  approval_status?: string;
+  active?: boolean;
 }
 
 interface AuthContextType {
@@ -39,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(async () => {
           const { data: profileData } = await supabase
             .from('profiles')
-            .select('name, sector, saturday_compensation')
+            .select('name, sector, saturday_compensation, approval_status, active')
             .eq('user_id', session.user.id)
             .single();
           setProfile(profileData);

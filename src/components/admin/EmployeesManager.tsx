@@ -26,10 +26,19 @@ export function EmployeesManager({ employees, reload }: Props) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Employee | null>(null);
 
+  const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
   const filtered = employees.filter(e =>
+    (e.approvalStatus === 'aprovado' || e.isAdmin) && (
     e.name.toLowerCase().includes(search.toLowerCase()) ||
-    (SECTOR_LABELS[e.sector] || e.sector).toLowerCase().includes(search.toLowerCase()),
+    (SECTOR_LABELS[e.sector] || e.sector).toLowerCase().includes(search.toLowerCase())),
   );
+
+  const setApproval = async (emp: Employee, status: 'aprovado' | 'rejeitado') => {
+    const { error } = await supabase.from('profiles').update({ approval_status: status }).eq('user_id', emp.user_id);
+    if (error) return toast.error(error.message);
+    toast.success(status === 'aprovado' ? `${emp.name} aprovado` : `Cadastro de ${emp.name} recusado`);
+    reload();
+  };
 
   const saveEdit = async () => {
     if (!editing) return;
@@ -80,6 +89,24 @@ export function EmployeesManager({ employees, reload }: Props) {
           className="pl-9"
         />
       </div>
+
+      {pending.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
+          <p className="text-sm font-medium text-foreground">Aguardando aprovação ({pending.length})</p>
+          {pending.map(emp => (
+            <div key={emp.user_id} className="flex items-center justify-between gap-3 p-2 rounded-md bg-card border">
+              <div className="min-w-0">
+                <div className="font-medium truncate">{emp.name}</div>
+                <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => setApproval(emp, 'aprovado')}><UserCheck className="h-4 w-4" /> Aprovar</Button>
+                <Button size="sm" variant="outline" onClick={() => setApproval(emp, 'rejeitado')}><UserX className="h-4 w-4" /> Recusar</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-2">
         {filtered.length === 0 && (

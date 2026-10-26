@@ -8,6 +8,7 @@ export interface Employee {
   active: boolean;
   isAdmin: boolean;
   saturdayCompensation: boolean;
+  approvalStatus: string;
 }
 
 export const SECTOR_LABELS: Record<string, string> = {
@@ -21,7 +22,7 @@ export function useEmployees() {
 
   const load = useCallback(async () => {
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation').order('name'),
+      supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation, approval_status').order('name'),
       supabase.from('user_roles').select('user_id, role'),
     ]);
     const admins = new Set((r.data || []).filter((x: any) => x.role === 'admin').map((x: any) => x.user_id));
@@ -33,6 +34,7 @@ export function useEmployees() {
         active: e.active !== false,
         isAdmin: admins.has(e.user_id),
         saturdayCompensation: !!e.saturday_compensation,
+        approvalStatus: e.approval_status || 'pendente',
       })),
     );
     setLoading(false);
