@@ -13,9 +13,25 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { session, loading } = useAuth();
+  const { session, loading, profile, isAdmin, signOut } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando...</div>;
   if (!session) return <Navigate to="/auth" replace />;
+  if (!isAdmin && profile && (profile.approval_status !== 'aprovado' || profile.active === false)) {
+    const rejected = profile.approval_status === 'rejeitado' || profile.active === false;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <div className="max-w-md text-center space-y-4 rounded-xl border bg-card p-8 shadow-card">
+          <h1 className="text-xl font-bold text-foreground">{rejected ? 'Acesso não liberado' : 'Cadastro em análise'}</h1>
+          <p className="text-muted-foreground text-sm">
+            {rejected
+              ? 'Seu cadastro não foi aprovado ou está desativado. Fale com o administrador.'
+              : 'Seu cadastro foi recebido. Assim que o administrador aprovar, você poderá registrar seu ponto.'}
+          </p>
+          <button className="text-sm text-primary underline" onClick={() => signOut()}>Sair</button>
+        </div>
+      </div>
+    );
+  }
   return <PayrollSettingsProvider>{children}</PayrollSettingsProvider>;
 }
 

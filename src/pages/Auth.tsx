@@ -42,7 +42,7 @@ const Auth = () => {
         });
 
         if (error) throw error;
-        toast.success('Cadastro realizado! Verifique seu e-mail para confirmar.');
+        toast.success('Cadastro enviado! Confirme seu e-mail e aguarde a aprovação do administrador.');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
