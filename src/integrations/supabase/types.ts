@@ -164,6 +164,7 @@ export type Database = {
       profiles: {
         Row: {
           active: boolean
+          approval_status: string
           created_at: string
           id: string
           name: string
@@ -174,6 +175,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          approval_status?: string
           created_at?: string
           id?: string
           name: string
@@ -184,6 +186,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          approval_status?: string
           created_at?: string
           id?: string
           name?: string
@@ -354,6 +357,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_approved: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       announcement_audience: "todos" | "setor" | "pessoa"
