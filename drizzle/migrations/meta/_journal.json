@@ -29,6 +29,13 @@
       "when": 1793019764935,
       "tag": "0003_employee_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793035949260,
+      "tag": "0004_restrict_tasks_rewards_settings_reads",
+      "breakpoints": true
     }
   ]
 }
