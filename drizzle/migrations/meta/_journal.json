@@ -36,6 +36,13 @@
       "when": 1793035949260,
       "tag": "0004_restrict_tasks_rewards_settings_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797533781982,
+      "tag": "0005_allow_month_end_payroll_closing",
+      "breakpoints": true
     }
   ]
 }

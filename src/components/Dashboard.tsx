@@ -12,7 +12,6 @@ import {
   getPayrollPeriod,
   getPayrollPeriodForDate,
   getTodayDate,
-  getPayrollClosingDay,
 } from '@/utils/timeUtils';
 import {
   useAnnouncements,
@@ -121,7 +120,7 @@ export function Dashboard({ records }: Props) {
           Olá, {profile?.name?.split(' ')[0] || 'colaborador'}!
         </h2>
         <p className="text-sm text-muted-foreground">
-          Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento dia {getPayrollClosingDay()}
+          Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento em {formatShortDate(end)}
         </p>
       </div>
 

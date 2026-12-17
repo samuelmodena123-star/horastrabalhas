@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fechamento automático mensal, com fevereiro no dia 28: períodos, configurações, espelho e relatório verificados; persistência após recarregar confirmada.
+
 - [ ] Pedido atual: horas normais, DSR pela escala, extras e feriado trabalhado com adicional de 100%; observações administrativas nos pontos.
 
 - [x] Pedido atual: integrar Punições, Atestados e Configurações na Administração, Meus atestados no Registrar e carregar fechamento salvo antes das telas

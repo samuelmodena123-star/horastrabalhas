@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, CalendarRange } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getPayrollPeriod, getPayrollClosingDay } from '@/utils/timeUtils';
+import { getPayrollPeriod, getPayrollPeriodForDate } from '@/utils/timeUtils';
 
 interface PayrollPeriodSelectorProps {
   year: number;
@@ -24,13 +24,9 @@ export function PayrollPeriodSelector({ year, month, onChange }: PayrollPeriodSe
   };
   const goCurrent = () => {
     const now = new Date();
-    let m = now.getMonth();
-    let y = now.getFullYear();
-    if (now.getDate() > getPayrollClosingDay()) {
-      m += 1;
-      if (m > 11) { m = 0; y += 1; }
-    }
-    onChange(y, m);
+    const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const current = getPayrollPeriodForDate(iso);
+    onChange(current.year, current.month);
   };
 
   const fmtShort = (iso: string) =>
@@ -39,7 +35,7 @@ export function PayrollPeriodSelector({ year, month, onChange }: PayrollPeriodSe
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="icon" onClick={goPrev} className="h-9 w-9">
+        <Button variant="ghost" size="icon" aria-label="Período anterior" onClick={goPrev} className="h-9 w-9">
           <ChevronLeft className="h-5 w-5" />
         </Button>
         <button
@@ -48,7 +44,7 @@ export function PayrollPeriodSelector({ year, month, onChange }: PayrollPeriodSe
         >
           {format(refDate, "MMMM 'de' yyyy", { locale: ptBR })}
         </button>
-        <Button variant="ghost" size="icon" onClick={goNext} className="h-9 w-9">
+        <Button variant="ghost" size="icon" aria-label="Próximo período" onClick={goNext} className="h-9 w-9">
           <ChevronRight className="h-5 w-5" />
         </Button>
       </div>

@@ -19,6 +19,7 @@ function Probe() {
   return <>
     <output data-testid="period">{closingDay}:{getPayrollPeriod(2026, 9).start}:{getPayrollPeriod(2026, 9).end}</output>
     <button onClick={() => void saveClosingDay(21)}>Save</button>
+    <button onClick={() => void saveClosingDay(31)}>Automatic</button>
   </>;
 }
 
@@ -26,6 +27,20 @@ beforeEach(() => { vi.clearAllMocks(); setPayrollClosingDay(20); });
 afterEach(cleanup);
 
 describe('saved payroll settings', () => {
+  it('saves automatic closing and restores the monthly period after reopening', async () => {
+    db.single.mockResolvedValueOnce({ data: { payroll_closing_day: 20 }, error: null })
+      .mockResolvedValue({ data: { payroll_closing_day: 31 }, error: null });
+    const view = render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    await screen.findByTestId('period');
+    fireEvent.click(screen.getByText('Automatic'));
+    await waitFor(() => expect(screen.getByTestId('period')).toHaveTextContent('31:2026-10-01:2026-10-31'));
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ payroll_closing_day: 31 }));
+    view.unmount();
+    setPayrollClosingDay(20);
+    render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    expect(await screen.findByTestId('period')).toHaveTextContent('31:2026-10-01:2026-10-31');
+    expect(getPayrollPeriod(2026, 1)).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+  });
   it('waits for saved settings before mounting period-dependent screens', async () => {
     let resolve: (value: unknown) => void = () => {};
     db.single.mockReturnValue(new Promise(r => { resolve = r; }));

@@ -4,7 +4,7 @@ import { TimeRecord } from '@/types/timeRecord';
 import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate, getPayrollClosingDay,
+  formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate,
 } from '@/utils/timeUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
@@ -65,7 +65,7 @@ export function ReportsPanel({ employees, records }: Props) {
   }));
 
   const ctx = { start, end, today };
-  const closing = `dia ${getPayrollClosingDay()}`;
+  const closing = fmtDateBR(end);
   const file = `relatorio-geral-${start}-a-${end}`;
   const run = (fn: () => void) => {
     if (rows.length === 0) return toast.error('Sem colaboradores no período');

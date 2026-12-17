@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getPayrollClosingDay, setPayrollClosingDay, getWorkSchedule, setWorkSchedule } from '@/utils/timeUtils';
+import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule } from '@/utils/timeUtils';
 import { Button } from '@/components/ui/button';
 
 interface PayrollSettingsContextValue {
@@ -15,7 +15,7 @@ interface PayrollSettingsContextValue {
 const PayrollSettingsContext = createContext<PayrollSettingsContextValue | null>(null);
 
 export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
-  const [closingDay, setClosingDay] = useState(getPayrollClosingDay);
+  const [closingDay, setClosingDay] = useState(getPayrollClosingSetting);
   const [schedule, setSchedule] = useState(getWorkSchedule);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -29,7 +29,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
         .select('payroll_closing_day, weekly_minutes, saturday_minutes').eq('id', 1).single();
       if (queryError || !data) throw queryError || new Error('Configuração não encontrada');
       setPayrollClosingDay(data.payroll_closing_day);
-      setClosingDay(getPayrollClosingDay());
+      setClosingDay(getPayrollClosingSetting());
       setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
       setSchedule(getWorkSchedule());
     } catch {
@@ -42,13 +42,13 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void load(); }, [load]);
 
   const saveClosingDay = useCallback(async (day: number) => {
-    if (!Number.isInteger(day) || day < 1 || day > 28) throw new Error('Escolha um dia entre 1 e 28');
+    if (!Number.isInteger(day) || (day !== MONTH_END_CLOSING && (day < 1 || day > 28))) throw new Error('Fechamento inválido');
     const { data, error: queryError } = await supabase.from('app_settings')
       .update({ payroll_closing_day: day, updated_at: new Date().toISOString() })
       .eq('id', 1).select('payroll_closing_day').single();
     if (queryError || !data) throw queryError || new Error('Não foi possível salvar');
     setPayrollClosingDay(data.payroll_closing_day);
-    setClosingDay(getPayrollClosingDay());
+    setClosingDay(getPayrollClosingSetting());
     setRevision(value => value + 1);
   }, []);
 
