@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -6,25 +6,78 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Clock, LogIn, UserPlus } from 'lucide-react';
+import { Clock, KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 
-type AuthMode = 'login' | 'register';
+type AuthMode = 'login' | 'register' | 'reset';
 
 const Auth = () => {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(() =>
+    new URLSearchParams(window.location.search).get('recovery') === 'true' ? 'reset' : 'login'
+  );
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [sector, setSector] = useState<string>('');
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') setMode('reset');
+    });
+
+    if (new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery') {
+      setMode('reset');
+    }
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      toast.error('Informe seu e-mail para recuperar a senha');
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth?recovery=true`,
+    });
+    setLoading(false);
+
+    if (error) {
+      toast.error(error.message || 'Não foi possível enviar a recuperação de senha');
+      return;
+    }
+
+    toast.success('Se este e-mail estiver cadastrado, você receberá o link para redefinir a senha.');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
+      if (mode === 'reset') {
+        if (password !== confirmPassword) {
+          toast.error('As senhas não coincidem');
+          return;
+        }
+
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+
+        await supabase.auth.signOut();
+        setPassword('');
+        setConfirmPassword('');
+        setMode('login');
+        navigate('/auth', { replace: true });
+        toast.success('Senha redefinida! Entre com a nova senha.');
+        return;
+      }
+
       if (mode === 'register') {
         if (!name.trim() || !sector) {
           toast.error('Preencha todos os campos');
@@ -66,7 +119,11 @@ const Auth = () => {
           <div>
             <CardTitle className="text-2xl">Controle de Ponto</CardTitle>
             <CardDescription>
-              {mode === 'login' ? 'Faça login para continuar' : 'Crie sua conta'}
+              {mode === 'login'
+                ? 'Faça login para continuar'
+                : mode === 'register'
+                  ? 'Crie sua conta'
+                  : 'Defina uma nova senha para sua conta'}
             </CardDescription>
           </div>
         </CardHeader>
@@ -102,21 +159,23 @@ const Auth = () => {
               </>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@email.com"
-                required
-                maxLength={255}
-              />
-            </div>
+            {mode !== 'reset' && (
+              <div className="space-y-2">
+                <Label htmlFor="email">E-mail</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  required
+                  maxLength={255}
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="password">{mode === 'reset' ? 'Nova senha' : 'Senha'}</Label>
               <Input
                 id="password"
                 type="password"
@@ -125,25 +184,60 @@ const Auth = () => {
                 placeholder="Mínimo 6 caracteres"
                 required
                 minLength={6}
+                autoComplete={mode === 'reset' ? 'new-password' : 'current-password'}
               />
             </div>
+
+            {mode === 'reset' && (
+              <div className="space-y-2">
+                <Label htmlFor="confirm-password">Confirme a nova senha</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repita a nova senha"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+              </div>
+            )}
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? (
                 'Processando...'
               ) : mode === 'login' ? (
                 <><LogIn className="h-4 w-4" /> Entrar</>
-              ) : (
+              ) : mode === 'register' ? (
                 <><UserPlus className="h-4 w-4" /> Cadastrar</>
+              ) : (
+                <><KeyRound className="h-4 w-4" /> Salvar nova senha</>
               )}
             </Button>
           </form>
+
+          {mode === 'login' && (
+            <div className="mt-4 text-center">
+              <button
+                type="button"
+                className="text-sm text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
+                onClick={handleForgotPassword}
+                disabled={loading}
+              >
+                Esqueci minha senha
+              </button>
+            </div>
+          )}
 
           <div className="mt-6 text-center">
             <button
               type="button"
               className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+              onClick={() => {
+                setMode(mode === 'login' ? 'register' : 'login');
+                if (mode === 'reset') navigate('/auth', { replace: true });
+              }}
             >
               {mode === 'login'
                 ? 'Não tem conta? Cadastre-se'
