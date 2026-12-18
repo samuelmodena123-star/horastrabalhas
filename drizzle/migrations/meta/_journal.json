@@ -64,6 +64,13 @@
       "when": 1797733161394,
       "tag": "0008_allow_jpeg_announcement_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797734703567,
+      "tag": "0009_restrict_employee_day_type_and_tasks",
+      "breakpoints": true
     }
   ]
 }

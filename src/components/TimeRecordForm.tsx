@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
-import { DayType, TimeRecord } from '@/types/timeRecord';
+import { DayType, TimeRecord, DAY_TYPE_LABELS } from '@/types/timeRecord';
 import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime, getExpectedMinutesForDay } from '@/utils/timeUtils';
 import { Calendar, Save, Trash2, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -85,7 +85,10 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
       </CardHeader>
       <CardContent>
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
-          <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
+          {/* Só o admin escolhe o tipo do dia (atestado, feriado...). O banco também bloqueia isso para funcionários. */}
+          {isAdmin
+            ? <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving} /></div>
+            : <p className="text-sm text-muted-foreground">Tipo do dia: <strong className="text-foreground">{DAY_TYPE_LABELS[dayType]}</strong>{dayType === 'work' || dayType === 'saturday' ? ' · atestado, feriado ou férias são lançados pelo administrador.' : ''}</p>}
           {fields.length > 0 ? <>
             <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
               <p>{next ? <>Próxima batida: <strong>{labels[next]}</strong></> : 'Todas as batidas do dia foram registradas.'}</p>
