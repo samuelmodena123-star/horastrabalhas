@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { DatePicker } from '@/components/DatePicker';
 import { TimeRecordForm } from '@/components/TimeRecordForm';
@@ -28,6 +29,15 @@ const Index = () => {
   const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { user, isAdmin, profile } = useAuth();
+  // A aba aberta fica na URL (?aba=ranking). Assim ela sobrevive a um recarregamento
+  // da página e dá para mandar o link de uma aba específica.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ['dashboard', 'register', 'mirror', 'tasks', 'ranking', ...(isAdmin ? ['admin'] : [])];
+  const requestedTab = searchParams.get('aba');
+  const activeTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : 'dashboard';
+  const changeTab = (tab: string) => {
+    setSearchParams(tab === 'dashboard' ? {} : { aba: tab }, { replace: true });
+  };
   const { revision } = usePayrollSettings();
   useEffect(() => {
     setViewMonth(getPayrollPeriodForDate(getTodayDate()));
@@ -65,7 +75,7 @@ const Index = () => {
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
-        <Tabs defaultValue="dashboard" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={changeTab} className="space-y-6">
           <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-6 max-w-5xl' : 'grid-cols-2 sm:grid-cols-5 max-w-3xl'}`}>
             <TabsTrigger value="dashboard" className="gap-2">
               <LayoutDashboard className="h-4 w-4" />
