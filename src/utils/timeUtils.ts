@@ -1,4 +1,5 @@
 import { DayType, TimeRecord } from '@/types/timeRecord';
+import { getPunchToday } from './punchRules';
 
 export function parseTime(time: string): number {
   if (!time) return 0;
@@ -130,7 +131,7 @@ export function generateId(): string {
 }
 
 export function getTodayDate(): string {
-  return new Date().toISOString().split('T')[0];
+  return getPunchToday();
 }
 
 /** 31 representa fechamento automático; 1–28 mantém suporte ao fechamento fixo. */

@@ -15,11 +15,13 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 function Probe() {
-  const { closingDay, saveClosingDay } = usePayrollSettings();
+  const { closingDay, saveClosingDay, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
   return <>
     <output data-testid="period">{closingDay}:{getPayrollPeriod(2026, 9).start}:{getPayrollPeriod(2026, 9).end}</output>
     <button onClick={() => void saveClosingDay(21)}>Save</button>
     <button onClick={() => void saveClosingDay(31)}>Automatic</button>
+    <output data-testid="tolerance">{punchEditToleranceMinutes}</output>
+    <button onClick={() => void savePunchTolerance(0)}>Disable correction</button>
   </>;
 }
 
@@ -27,6 +29,18 @@ beforeEach(() => { vi.clearAllMocks(); setPayrollClosingDay(20); });
 afterEach(cleanup);
 
 describe('saved payroll settings', () => {
+  it('saves administrator tolerance and restores zero after reopening', async () => {
+    db.single.mockResolvedValueOnce({ data: { payroll_closing_day: 31, punch_edit_tolerance_minutes: 15 }, error: null })
+      .mockResolvedValue({ data: { payroll_closing_day: 31, punch_edit_tolerance_minutes: 0 }, error: null });
+    const view = render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    expect(await screen.findByTestId('tolerance')).toHaveTextContent('15');
+    fireEvent.click(screen.getByText('Disable correction'));
+    await waitFor(() => expect(screen.getByTestId('tolerance')).toHaveTextContent('0'));
+    expect(db.update).toHaveBeenCalledWith({ punch_edit_tolerance_minutes: 0 });
+    view.unmount();
+    render(<PayrollSettingsProvider><Probe /></PayrollSettingsProvider>);
+    expect(await screen.findByTestId('tolerance')).toHaveTextContent('0');
+  });
   it('saves automatic closing and restores the monthly period after reopening', async () => {
     db.single.mockResolvedValueOnce({ data: { payroll_closing_day: 20 }, error: null })
       .mockResolvedValue({ data: { payroll_closing_day: 31 }, error: null });

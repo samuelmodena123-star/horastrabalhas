@@ -92,7 +92,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
               {!isAdmin && <p className="text-xs text-muted-foreground">Correção por {punchEditToleranceMinutes} minutos após salvar cada batida. Depois, apenas o administrador. Horário: UTC−4.</p>}
             </div>
             <div className={cn('grid gap-4', fields.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2')}>
-              {fields.map(field => <div key={field} className="space-y-1"><TimeInput label={labels[field]} value={values[field] || ''} onChange={value => setValues(previous => ({ ...previous, [field]: value })) disabled={saving || !editable(field)} />
+              {fields.map(field => <div key={field} className="space-y-1"><TimeInput label={labels[field]} value={values[field] || ''} onChange={value => setValues(previous => ({ ...previous, [field]: value }))} disabled={saving || !editable(field)} />
                 {existingRecord?.[field] && <p className={cn('text-xs', editable(field) ? 'text-primary' : 'text-muted-foreground')}>{editable(field) ? 'Correção liberada' : 'Horário protegido'}</p>}
               </div>)}
             </div>
