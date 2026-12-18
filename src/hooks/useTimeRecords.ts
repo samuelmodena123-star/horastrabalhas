@@ -31,6 +31,7 @@ export function useTimeRecords() {
         entry2: r.entry2 || undefined,
         exit2: r.exit2 || undefined,
         totalMinutes: r.total_minutes,
+        punchRecordedAt: r.punch_recorded_at as TimeRecord['punchRecordedAt'],
         observation: r.observation || undefined,
         justification: (r as any).justification || undefined,
         userId: r.user_id,
@@ -64,8 +65,8 @@ export function useTimeRecords() {
 
     if (error) {
       console.error('Error adding record:', error);
-      toast.error('Erro ao salvar registro');
-      return;
+      toast.error(error.message || 'Erro ao salvar registro');
+      return false;
     }
     await fetchRecords();
     return data;
@@ -90,17 +91,17 @@ export function useTimeRecords() {
     }
     dbUpdates.updated_at = new Date().toISOString();
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('time_records')
       .update(dbUpdates)
-      .eq('id', id);
+      .eq('id', id).select('id').single();
 
-    if (error) {
-      console.error('Error updating record:', error);
-      toast.error('Erro ao atualizar registro. Apenas administradores podem editar.');
-      return;
+    if (error || !data) {
+      toast.error(error?.message || 'Registro não atualizado. Verifique sua permissão.');
+      return false;
     }
     await fetchRecords();
+    return true;
   }, [records, fetchRecords]);
 
   const deleteRecord = useCallback(async (id: string) => {

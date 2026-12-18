@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Parte 1: batidas progressivas, registro rápido, tolerância definida pelo administrador e saldo diário; verificar segurança e telas.
+- [ ] Parte 2 (adiada pelo usuário): mural visível com anexos PNG/PDF.
+
 - [x] Fechamento automático mensal, com fevereiro no dia 28: períodos, configurações, espelho e relatório verificados; persistência após recarregar confirmada.
 
 - [ ] Pedido atual: horas normais, DSR pela escala, extras e feriado trabalhado com adicional de 100%; observações administrativas nos pontos.

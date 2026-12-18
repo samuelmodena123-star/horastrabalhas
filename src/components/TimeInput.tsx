@@ -21,6 +21,7 @@ export function TimeInput({ label, value, onChange, disabled, required }: TimeIn
         <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="time"
+          aria-label={label}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}

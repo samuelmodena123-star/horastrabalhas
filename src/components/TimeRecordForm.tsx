@@ -6,237 +6,107 @@ import { Label } from '@/components/ui/label';
 import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
 import { DayType, TimeRecord } from '@/types/timeRecord';
-import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime, getTodayDate } from '@/utils/timeUtils';
-import { Calendar, Save, Trash2, AlertCircle, Lock } from 'lucide-react';
+import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime, getExpectedMinutesForDay } from '@/utils/timeUtils';
+import { Calendar, Save, Trash2, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { usePayrollSettings } from '@/hooks/usePayrollSettings';
+import { canCorrectPunch, getPunchTime, getPunchToday, punchFields, PunchField, validatePunchSequence } from '@/utils/punchRules';
 
 interface TimeRecordFormProps {
   selectedDate: string;
   existingRecord?: TimeRecord;
-  onSave: (record: Omit<TimeRecord, 'id' | 'totalMinutes'>) => void;
-  onUpdate: (id: string, updates: Partial<TimeRecord>) => void;
+  onSave: (record: Omit<TimeRecord, 'id' | 'totalMinutes'>) => unknown;
+  onUpdate: (id: string, updates: Partial<TimeRecord>) => unknown;
   onDelete: (id: string) => void;
   isAdmin?: boolean;
+  compensation?: boolean;
 }
+const labels: Record<PunchField, string> = { entry1: 'Entrada 1', exit1: 'Saída 1', entry2: 'Entrada 2', exit2: 'Saída 2' };
 
-export function TimeRecordForm({ 
-  selectedDate, 
-  existingRecord, 
-  onSave, 
-  onUpdate, 
-  onDelete,
-  isAdmin = false,
-}: TimeRecordFormProps) {
-  const isSaturdayDay = isSaturday(selectedDate);
-  const isSundayDay = isSunday(selectedDate);
-  const isLocked = !!existingRecord && !isAdmin;
-  
-  const [dayType, setDayType] = useState<DayType>(
-    existingRecord?.dayType || (isSaturdayDay ? 'saturday' : 'work')
-  );
-  const [entry1, setEntry1] = useState(existingRecord?.entry1 || '');
-  const [exit1, setExit1] = useState(existingRecord?.exit1 || '');
-  const [entry2, setEntry2] = useState(existingRecord?.entry2 || '');
-  const [exit2, setExit2] = useState(existingRecord?.exit2 || '');
-  const [observation, setObservation] = useState(existingRecord?.observation || '');
-
+export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate, onDelete, isAdmin = false, compensation = false }: TimeRecordFormProps) {
+  const { punchEditToleranceMinutes } = usePayrollSettings();
+  const saturday = isSaturday(selectedDate);
+  const [dayType, setDayType] = useState<DayType>(existingRecord?.dayType || (saturday ? 'saturday' : 'work'));
+  const [values, setValues] = useState<Partial<TimeRecord>>({});
+  const [observation, setObservation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    if (existingRecord) {
-      setDayType(existingRecord.dayType);
-      setEntry1(existingRecord.entry1 || '');
-      setExit1(existingRecord.exit1 || '');
-      setEntry2(existingRecord.entry2 || '');
-      setExit2(existingRecord.exit2 || '');
-      setObservation(existingRecord.observation || '');
-    } else {
-      setDayType(isSaturdayDay ? 'saturday' : 'work');
-      setEntry1('');
-      setExit1('');
-      setEntry2('');
-      setExit2('');
-      setObservation('');
-    }
-  }, [selectedDate, existingRecord, isSaturdayDay]);
+    setDayType(existingRecord?.dayType || (saturday ? 'saturday' : 'work'));
+    setValues({ entry1: existingRecord?.entry1 || '', exit1: existingRecord?.exit1 || '', entry2: existingRecord?.entry2 || '', exit2: existingRecord?.exit2 || '' });
+    setObservation(existingRecord?.observation || '');
+  }, [selectedDate, existingRecord, saturday]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const workedMinutes = calculateWorkedMinutes({
-    entry1, exit1, entry2, exit2, dayType
-  });
+  const fields = punchFields(dayType, saturday);
+  const next = fields.find(field => !existingRecord?.[field]);
+  const today = selectedDate === getPunchToday(new Date(now));
+  const editable = (field: PunchField) => isAdmin || (today && (existingRecord?.[field] ? canCorrectPunch(existingRecord, field, punchEditToleranceMinutes, now) : field === next));
+  const locked = !isAdmin && (!today || (existingRecord && !fields.some(editable)));
+  const worked = calculateWorkedMinutes({ ...values, dayType });
+  const expected = getExpectedMinutesForDay(dayType, compensation);
+  const balance = worked - expected;
+  const complete = fields.length > 0 && fields.every(field => !!values[field]);
+  const hasChanges = fields.some(field => (values[field] || '') !== (existingRecord?.[field] || '')) || (isAdmin && (dayType !== existingRecord?.dayType || observation !== (existingRecord?.observation || '')));
 
-  const needsTimeInputs = dayType === 'work' || dayType === 'saturday' || dayType === 'holiday_work';
-  const showSecondPeriod = dayType === 'work' || (dayType === 'holiday_work' && !isSaturdayDay);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (isLocked) {
-      toast.error('Registro já salvo. Apenas administradores podem editar.');
-      return;
-    }
-
+  const persist = async (punches: Partial<TimeRecord>) => {
+    if (saving || locked) return;
+    const error = validatePunchSequence(punches, fields);
+    if (error) return toast.error(error);
+    if (fields.length && !fields.some(field => punches[field])) return toast.error('Informe a primeira batida.');
     const record = {
-      date: selectedDate,
-      dayType,
-      entry1: needsTimeInputs ? entry1 : undefined,
-      exit1: needsTimeInputs ? exit1 : undefined,
-      entry2: showSecondPeriod ? entry2 : undefined,
-      exit2: showSecondPeriod ? exit2 : undefined,
+      date: selectedDate, dayType,
+      entry1: fields.includes('entry1') ? punches.entry1 || '' : '',
+      exit1: fields.includes('exit1') ? punches.exit1 || '' : '',
+      entry2: fields.includes('entry2') ? punches.entry2 || '' : '',
+      exit2: fields.includes('exit2') ? punches.exit2 || '' : '',
       observation: observation || undefined,
     };
-
-    if (existingRecord) {
-      onUpdate(existingRecord.id, record);
-      toast.success('Registro atualizado com sucesso!');
-    } else {
-      onSave(record);
-      toast.success('Registro salvo com sucesso!');
-    }
+    setSaving(true);
+    try {
+      const result = existingRecord ? await onUpdate(existingRecord.id, record) : await onSave(record);
+      if (result !== false && result !== undefined) toast.success('Batida salva com sucesso!');
+    } catch { toast.error('Não foi possível salvar. Tente novamente.'); }
+    finally { setSaving(false); }
   };
 
-  const handleDelete = () => {
-    if (existingRecord) {
-      if (!isAdmin) {
-        toast.error('Apenas administradores podem excluir registros.');
-        return;
-      }
-      onDelete(existingRecord.id);
-      toast.success('Registro excluído!');
-    }
-  };
-
-  if (isSundayDay && !isAdmin) {
-    return (
-      <Card className="shadow-card animate-fade-in">
-        <CardContent className="py-12 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
-            <Calendar className="h-8 w-8 text-muted-foreground" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground mb-2">Domingo</h3>
-          <p className="text-muted-foreground">Dia de descanso - sem registro de ponto.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (isSunday(selectedDate) && !isAdmin) return (
+    <Card className="shadow-card"><CardContent className="py-12 text-center"><Calendar className="h-8 w-8 mx-auto mb-4 text-muted-foreground" /><h3 className="font-semibold">Domingo</h3><p className="text-muted-foreground">Dia de descanso - sem registro de ponto.</p></CardContent></Card>
+  );
 
   return (
     <Card className="shadow-card animate-fade-in">
       <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Calendar className="h-5 w-5 text-primary" />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="capitalize">{formatDate(selectedDate)}</span>
-            {selectedDate === getTodayDate() && (
-              <span className="text-xs font-normal px-2 py-1 rounded-full bg-success/10 text-success">
-                Hoje
-              </span>
-            )}
-            {isLocked && (
-              <span className="text-xs font-normal px-2 py-1 rounded-full bg-destructive/10 text-destructive flex items-center gap-1">
-                <Lock className="h-3 w-3" /> Bloqueado
-              </span>
-            )}
-          </div>
-        </CardTitle>
+        <CardTitle className="flex items-start gap-3 text-lg"><Calendar className="h-5 w-5 text-primary shrink-0 mt-1" /><div><span className="capitalize">{formatDate(selectedDate)}</span>{today && <span className="ml-2 text-xs font-normal text-success">Hoje</span>}</div></CardTitle>
       </CardHeader>
-      
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-3">
-            <Label className="text-sm font-medium text-muted-foreground">Tipo do Dia</Label>
-            <DayTypeSelector 
-              value={dayType} 
-              onChange={setDayType}
-              isSaturday={isSaturdayDay}
-              disabled={isLocked}
-            />
-          </div>
-
-          {needsTimeInputs && (
-            <div className="space-y-4">
-              <div className={cn(
-                "grid gap-4",
-                showSecondPeriod ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"
-              )}>
-                <TimeInput label="Entrada 1" value={entry1} onChange={setEntry1} required disabled={isLocked} />
-                <TimeInput label="Saída 1" value={exit1} onChange={setExit1} required disabled={isLocked} />
-                {showSecondPeriod && (
-                  <>
-                    <TimeInput label="Entrada 2" value={entry2} onChange={setEntry2} required disabled={isLocked} />
-                    <TimeInput label="Saída 2" value={exit2} onChange={setExit2} required disabled={isLocked} />
-                  </>
-                )}
-              </div>
-
-              {workedMinutes > 0 && (
-                <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Horas trabalhadas:</span>
-                    <span className="text-lg font-bold text-primary">
-                      {formatMinutesToTime(workedMinutes)}
-                    </span>
-                  </div>
-                </div>
-              )}
+        <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
+          <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
+          {fields.length > 0 ? <>
+            <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
+              <p>{next ? <>Próxima batida: <strong>{labels[next]}</strong></> : 'Todas as batidas do dia foram registradas.'}</p>
+              {!isAdmin && <p className="text-xs text-muted-foreground">Correção por {punchEditToleranceMinutes} minutos após salvar cada batida. Depois, apenas o administrador. Horário: UTC−4.</p>}
             </div>
-          )}
-
-          {(dayType === 'holiday' || dayType === 'medical' || dayType === 'vacation' || dayType === 'compensation') && (
-            <div className="p-4 rounded-lg bg-muted/50 flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="font-medium text-foreground">
-                  {dayType === 'holiday' && 'Feriado'}
-                  {dayType === 'medical' && 'Atestado Médico'}
-                  {dayType === 'vacation' && 'Férias'}
-                  {dayType === 'compensation' && 'Compensação: folga usando seu saldo de horas'}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Não é necessário registrar horários para este tipo de dia.
-                </p>
-              </div>
+            <div className={cn('grid gap-4', fields.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2')}>
+              {fields.map(field => <div key={field} className="space-y-1"><TimeInput label={labels[field]} value={values[field] || ''} onChange={value => setValues(previous => ({ ...previous, [field]: value })) disabled={saving || !editable(field)} />
+                {existingRecord?.[field] && <p className={cn('text-xs', editable(field) ? 'text-primary' : 'text-muted-foreground')}>{editable(field) ? 'Correção liberada' : 'Horário protegido'}</p>}
+              </div>)}
             </div>
-          )}
-
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-muted-foreground">
-              Observação (opcional)
-            </Label>
-            <Textarea
-              value={observation}
-              onChange={(e) => setObservation(e.target.value)}
-              placeholder="Adicione uma observação se necessário..."
-              className="resize-none"
-              rows={2}
-              disabled={isLocked}
-            />
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            {!isLocked ? (
-              <Button type="submit" className="flex-1 h-11 gap-2">
-                <Save className="h-4 w-4" />
-                {existingRecord ? 'Atualizar' : 'Salvar'} Registro
-              </Button>
-            ) : (
-              <div className="flex-1 h-11 flex items-center justify-center text-sm text-muted-foreground bg-muted rounded-md gap-2">
-                <Lock className="h-4 w-4" />
-                Registro bloqueado para edição
-              </div>
-            )}
-            {existingRecord && isAdmin && (
-              <Button 
-                type="button" 
-                variant="destructive" 
-                onClick={handleDelete}
-                className="h-11 gap-2"
-              >
-                <Trash2 className="h-4 w-4" />
-                Excluir
-              </Button>
-            )}
-          </div>
+            <div className="rounded-lg border p-4 space-y-2" aria-label="Saldo do dia">
+              <div className="flex justify-between text-sm"><span>Horas trabalhadas</span><strong>{formatMinutesToTime(worked)}</strong></div>
+              <div className="flex justify-between text-sm text-muted-foreground"><span>Meta do dia</span><span>{formatMinutesToTime(expected)}</span></div>
+              <div className={cn('flex justify-between font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}><span>{dayType === 'holiday_work' ? 'Feriado trabalhado · 100%' : balance >= 0 ? 'Saldo positivo / extras' : 'Saldo negativo / faltantes'}</span><span>{balance >= 0 ? '+' : '−'}{formatMinutesToTime(Math.abs(balance))}</span></div>
+              {!complete && <p className="text-xs text-muted-foreground">Saldo parcial: considera somente os períodos encerrados, sem contar o tempo em andamento.</p>}
+            </div>
+            {next && !locked && <Button type="button" variant="outline" className="w-full gap-2" disabled={saving} onClick={() => { const updated = { ...values, [next]: getPunchTime() }; setValues(updated); void persist(updated); }}><Clock className="h-4 w-4" />Registrar agora · {labels[next]}</Button>}
+          </> : <p className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">Não é necessário registrar horários para este tipo de dia.</p>}
+          <div className="space-y-2"><Label htmlFor="record-observation">Observação (opcional)</Label><Textarea id="record-observation" value={observation} onChange={e => setObservation(e.target.value)} placeholder="Adicione uma observação se necessário..." rows={2} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
+          {locked ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />{!today ? 'Somente o administrador pode alterar outros dias.' : 'Horários protegidos. Solicite alterações ao administrador.'}</p> : <Button type="submit" disabled={saving || (!!existingRecord && !hasChanges)} className="w-full gap-2"><Save className="h-4 w-4" />{saving ? 'Salvando...' : existingRecord ? 'Salvar batida / correção' : 'Salvar Registro'}</Button>}
+          {existingRecord && isAdmin && <Button type="button" variant="destructive" disabled={saving} onClick={() => onDelete(existingRecord.id)} className="gap-2"><Trash2 className="h-4 w-4" />Excluir</Button>}
         </form>
       </CardContent>
     </Card>

@@ -67,6 +67,7 @@ export type Database = {
         Row: {
           id: number
           payroll_closing_day: number
+          punch_edit_tolerance_minutes: number
           saturday_minutes: number
           updated_at: string
           weekly_minutes: number
@@ -75,6 +76,7 @@ export type Database = {
         Insert: {
           id?: number
           payroll_closing_day?: number
+          punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
           updated_at?: string
           weekly_minutes?: number
@@ -82,6 +84,7 @@ export type Database = {
         Update: {
           id?: number
           payroll_closing_day?: number
+          punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
           updated_at?: string
           weekly_minutes?: number
@@ -294,6 +297,7 @@ export type Database = {
           id: string
           justification: string | null
           observation: string | null
+          punch_recorded_at: NonNullable<Json>
           total_minutes: number
           updated_at: string
           user_id: string
@@ -310,6 +314,7 @@ export type Database = {
           id?: string
           justification?: string | null
           observation?: string | null
+          punch_recorded_at?: NonNullable<Json>
           total_minutes?: number
           updated_at?: string
           user_id: string
@@ -325,6 +330,7 @@ export type Database = {
           id?: string
           justification?: string | null
           observation?: string | null
+          punch_recorded_at?: NonNullable<Json>
           total_minutes?: number
           updated_at?: string
           user_id?: string

@@ -18,10 +18,11 @@ import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
+import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 
 const Index = () => {
-  const today = getTodayDate();
+  const today = getPunchToday();
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
@@ -116,6 +117,7 @@ const Index = () => {
                   onUpdate={updateRecord}
                   onDelete={deleteRecord}
                   isAdmin={isAdmin}
+                  compensation={profile?.saturday_compensation || false}
                 />
               </div>
 

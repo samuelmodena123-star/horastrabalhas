@@ -8,6 +8,7 @@ export interface TimeRecord {
   exit1?: string;
   entry2?: string;
   exit2?: string;
+  punchRecordedAt?: Partial<Record<'entry1' | 'exit1' | 'entry2' | 'exit2', string>>;
   totalMinutes: number;
   observation?: string;
   justification?: string;

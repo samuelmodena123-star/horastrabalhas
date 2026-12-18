@@ -43,6 +43,13 @@
       "when": 1797533781982,
       "tag": "0005_allow_month_end_payroll_closing",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797556120779,
+      "tag": "0006_progressive_time_punches",
+      "breakpoints": true
     }
   ]
 }

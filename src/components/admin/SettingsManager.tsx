@@ -8,9 +8,10 @@ import { toast } from 'sonner';
 import { CalendarCog, Clock } from 'lucide-react';
 
 export function SettingsManager() {
-  const { closingDay, saveClosingDay, weeklyMinutes, saturdayMinutes, saveSchedule } = usePayrollSettings();
+  const { closingDay, saveClosingDay, weeklyMinutes, saturdayMinutes, saveSchedule, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
   const [weekly, setWeekly] = useState(weeklyMinutes / 60);
   const [saturday, setSaturday] = useState(saturdayMinutes / 60);
+  const [tolerance, setTolerance] = useState(punchEditToleranceMinutes);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -41,8 +42,23 @@ export function SettingsManager() {
     }
   };
 
+  const saveTolerance = async () => {
+    setSaving(true);
+    try { await savePunchTolerance(tolerance); toast.success('Tolerância de edição salva'); }
+    catch { toast.error('Não foi possível salvar a tolerância'); }
+    finally { setSaving(false); }
+  };
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+        <div className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" /> Correção das batidas</div>
+        <p className="text-xs text-muted-foreground">A janela começa quando cada batida é salva, não no horário digitado. Corrigir não reinicia o prazo. Depois, só o administrador pode alterar.</p>
+        <Label htmlFor="punch-tolerance">Tolerância de edição (minutos)</Label>
+        <Input id="punch-tolerance" type="number" min={0} max={1440} step={1} value={Number.isNaN(tolerance) ? '' : tolerance} onChange={e => setTolerance(e.target.value === '' ? NaN : Number(e.target.value))} disabled={saving} />
+        <p className="text-xs text-muted-foreground">0 bloqueia imediatamente. A configuração vale para as batidas do próprio dia.</p>
+        <Button onClick={saveTolerance} disabled={saving || !Number.isInteger(tolerance) || tolerance < 0 || tolerance > 1440}>{saving ? 'Salvando...' : 'Salvar tolerância'}</Button>
+      </div>
       <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
         <div className="font-medium flex items-center gap-2"><CalendarCog className="h-4 w-4" /> Fechamento da folha</div>
         <p className="text-xs text-muted-foreground">
