@@ -12,7 +12,6 @@ export function useTimeRecords() {
 
   const fetchRecords = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     const { data, error } = await supabase
       .from('time_records')
       .select('*')

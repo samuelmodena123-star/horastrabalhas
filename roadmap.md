@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Parte 1: batidas progressivas, registro rápido, tolerância definida pelo administrador e saldo diário; verificar segurança e telas.
+- [x] Parte 1: quatro batidas progressivas (duas no sábado), registro rápido, tolerância administrativa e saldo diário. Verificados com colaborador temporário: correção, bloqueios, persistência, configuração administrativa e 39 testes passando.
 - [ ] Parte 2 (adiada pelo usuário): mural visível com anexos PNG/PDF.
 
 - [x] Fechamento automático mensal, com fevereiro no dia 28: períodos, configurações, espelho e relatório verificados; persistência após recarregar confirmada.
