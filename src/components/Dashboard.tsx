@@ -13,16 +13,10 @@ import {
   getPayrollPeriodForDate,
   getTodayDate,
 } from '@/utils/timeUtils';
-import {
-  useAnnouncements,
-  ANNOUNCEMENT_COLORS,
-  ANNOUNCEMENT_LABELS,
-} from '@/hooks/useAnnouncements';
 import { useEmployees } from '@/hooks/useEmployees';
 import {
   AlarmClock,
   CalendarClock,
-  Megaphone,
   Medal,
   TrendingDown,
   TrendingUp,
@@ -45,7 +39,6 @@ interface Props {
 
 export function Dashboard({ records }: Props) {
   const { user, profile, isAdmin } = useAuth();
-  const { announcements } = useAnnouncements();
   const { employees } = useEmployees();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
 
@@ -292,40 +285,7 @@ export function Dashboard({ records }: Props) {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="shadow-card">
-          <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Megaphone className="h-5 w-5 text-primary" />
-              </div>
-              Mural de avisos
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {announcements.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                {isAdmin
-                  ? 'Nenhum aviso publicado. Crie um em Administração > Mensagens.'
-                  : 'Nenhum aviso no momento.'}
-              </p>
-            )}
-            {announcements.slice(0, 6).map(a => (
-              <div key={a.id} className="rounded-lg border border-border/60 p-3 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-sm">{a.title}</span>
-                  <Badge variant="outline" className={`text-xs ${ANNOUNCEMENT_COLORS[a.type]}`}>
-                    {ANNOUNCEMENT_LABELS[a.type]}
-                  </Badge>
-                  {a.pinned && <Badge variant="secondary" className="text-xs">Fixado</Badge>}
-                </div>
-                <p className="text-sm text-muted-foreground whitespace-pre-line">{a.message}</p>
-                <p className="text-xs text-muted-foreground">{formatShortDate(a.starts_at)}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
+      <div>
         <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">

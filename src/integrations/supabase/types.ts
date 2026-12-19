@@ -16,6 +16,9 @@ export type Database = {
     Tables: {
       announcements: {
         Row: {
+          attachment_name: string | null
+          attachment_path: string | null
+          attachment_type: string | null
           audience: Database["public"]["Enums"]["announcement_audience"]
           created_at: string
           created_by: string | null
@@ -32,6 +35,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_type?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           created_at?: string
           created_by?: string | null
@@ -47,6 +53,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          attachment_type?: string | null
           audience?: Database["public"]["Enums"]["announcement_audience"]
           created_at?: string
           created_by?: string | null

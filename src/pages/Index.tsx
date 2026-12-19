@@ -16,6 +16,7 @@ import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashb
 import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
+import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
 import { getPunchToday } from '@/utils/punchRules';
@@ -93,6 +94,8 @@ const Index = () => {
               </TabsTrigger>
             )}
           </TabsList>
+
+          <AnnouncementsBoard />
 
           <TabsContent value="dashboard" className="space-y-6 mt-0">
             <Dashboard key={revision} records={records} />

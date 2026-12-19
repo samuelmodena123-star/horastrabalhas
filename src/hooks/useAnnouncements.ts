@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { getTodayDate } from '@/utils/timeUtils';
+import { validateAnnouncementFile } from '@/lib/announcementAttachments';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -17,6 +20,9 @@ export interface Announcement {
   starts_at: string;
   expires_at: string | null;
   created_at: string;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
 }
 
 export const ANNOUNCEMENT_LABELS: Record<AnnouncementType, string> = {
@@ -36,74 +42,78 @@ export const ANNOUNCEMENT_COLORS: Record<AnnouncementType, string> = {
 };
 
 export function useAnnouncements(includeExpired = false) {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const today = getTodayDate();
+  const query = useQuery({
+    queryKey: ['announcements', user?.id, includeExpired, today],
+    enabled: !!user,
+    queryFn: async () => {
+      const list: Announcement[] = [];
+      let offset = 0;
+      while (true) {
+        let request = supabase.from('announcements').select('*')
+          .order('pinned', { ascending: false }).order('starts_at', { ascending: false })
+          .order('id').range(offset, offset + 99);
+        if (!includeExpired) request = request.lte('starts_at', today).or(`expires_at.is.null,expires_at.gte.${today}`);
+        const { data, error } = await request;
+        if (error) throw error;
+        if (!data.length) break;
+        list.push(...data as Announcement[]);
+        offset += data.length;
+      }
+      return list;
+    },
+  });
+  const reload = () => queryClient.invalidateQueries({ queryKey: ['announcements'] });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('announcements')
-      .select('*')
-      .order('pinned', { ascending: false })
-      .order('starts_at', { ascending: false });
-
-    if (error) {
-      console.error('Erro ao carregar avisos:', error);
-    } else {
-      const today = new Date().toISOString().split('T')[0];
-      const list = (data || []) as unknown as Announcement[];
-      setAnnouncements(
-        includeExpired
-          ? list
-          : list.filter(a => a.starts_at <= today && (!a.expires_at || a.expires_at >= today)),
-      );
-    }
-    setLoading(false);
-  }, [includeExpired]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const create = useCallback(async (input: Omit<Announcement, 'id' | 'created_at'>) => {
-    const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from('announcements').insert({
-      title: input.title,
-      message: input.message,
-      type: input.type,
-      pinned: input.pinned,
-      audience: input.audience,
-      target_sector: input.audience === 'setor' ? (input.target_sector as any) : null,
-      target_user: input.audience === 'pessoa' ? input.target_user : null,
-      starts_at: input.starts_at,
-      expires_at: input.expires_at,
-      created_by: userData.user?.id ?? null,
-    } as any);
-    if (error) {
-      toast.error('Erro ao publicar aviso');
+  const create = async (input: Omit<Announcement, 'id' | 'created_at'>, file?: File | null) => {
+    let path: string | null = null;
+    try {
+      if (file) {
+        const invalid = validateAnnouncementFile(file);
+        if (invalid) throw new Error(invalid);
+        path = `${user?.id}/${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : 'pdf'}`;
+        const { error } = await supabase.storage.from('avisos').upload(path, file, { contentType: file.type, upsert: false });
+        if (error) throw error;
+      }
+      const { error } = await supabase.from('announcements').insert({
+        title: input.title, message: input.message, type: input.type, pinned: input.pinned,
+        audience: input.audience,
+        target_sector: input.audience === 'setor' ? input.target_sector as any : null,
+        target_user: input.audience === 'pessoa' ? input.target_user : null,
+        starts_at: input.starts_at, expires_at: input.expires_at,
+        created_by: user?.id ?? null,
+        attachment_path: path, attachment_name: file?.name ?? null, attachment_type: file?.type ?? null,
+      });
+      if (error) {
+        if (path) await supabase.storage.from('avisos').remove([path]);
+        throw error;
+      }
+      toast.success('Aviso publicado');
+      await reload();
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erro ao publicar aviso ou enviar anexo. Tente novamente.');
       return false;
     }
-    toast.success('Aviso publicado');
-    await load();
-    return true;
-  }, [load]);
+  };
 
-  const remove = useCallback(async (id: string) => {
+  const remove = async (id: string) => {
+    const announcement = query.data?.find(a => a.id === id);
     const { error } = await supabase.from('announcements').delete().eq('id', id);
-    if (error) {
-      toast.error('Erro ao excluir aviso');
-      return;
+    if (error) { toast.error('Erro ao excluir aviso'); return; }
+    if (announcement?.attachment_path) {
+      const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
+      if (storageError) toast.error('Aviso excluído, mas não foi possível remover o arquivo armazenado.');
     }
     toast.success('Aviso excluído');
-    await load();
-  }, [load]);
-
-  const togglePin = useCallback(async (id: string, pinned: boolean) => {
+    await reload();
+  };
+  const togglePin = async (id: string, pinned: boolean) => {
     const { error } = await supabase.from('announcements').update({ pinned }).eq('id', id);
-    if (error) {
-      toast.error('Erro ao atualizar aviso');
-      return;
-    }
-    await load();
-  }, [load]);
-
-  return { announcements, loading, reload: load, create, remove, togglePin };
+    if (error) { toast.error('Erro ao atualizar aviso'); return; }
+    await reload();
+  };
+  return { announcements: query.data ?? [], loading: query.isLoading, error: query.error, reload, create, remove, togglePin };
 }
