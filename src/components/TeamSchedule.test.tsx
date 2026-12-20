@@ -16,10 +16,12 @@ const team = [
     row(`Pessoa ${i + 1}`, 'assistente_administrativo', `2027-01-${d}`, false, 'ajuste')),
 ];
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: async () => ({ data: team, error: null }) } }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'Bia' } }) }));
+// Quem está vendo: por padrão a gestão (abre em Todos); um teste troca para assistente.
+const viewer = vi.hoisted(() => ({ sector: 'gestor' }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'Bia' }, profile: { sector: viewer.sector } }) }));
 vi.mock('@/utils/punchRules', () => ({ getPunchToday: () => '2027-01-04' }));
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); viewer.sector = 'gestor'; });
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><TeamSchedule /></QueryClientProvider>);
 
@@ -45,5 +47,22 @@ describe('TeamSchedule', () => {
     expect(screen.queryByText(/Pessoa 6/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'ver todas (6)' }));
     expect(screen.getByText(/Pessoa 6/)).toBeTruthy();
+  });
+
+  it('assistente abre filtrado nos assistentes e ainda pode ver todos', async () => {
+    viewer.sector = 'assistente_administrativo';
+    renderIt();
+    expect(await screen.findByText('Sáb 09/01 · 1 escalado')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Assistentes' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('Ana')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(screen.getByText('Sáb 09/01 · 2 escalados')).toBeTruthy();
+  });
+
+  it('analista abre filtrado nos analistas', async () => {
+    viewer.sector = 'analista_fiscal';
+    renderIt();
+    expect(await screen.findByText('Sáb 09/01 · 1 escalado')).toBeTruthy();
+    expect(screen.getByText('Ana')).toBeTruthy();
   });
 });

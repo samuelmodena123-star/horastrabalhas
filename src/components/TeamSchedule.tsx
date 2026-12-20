@@ -9,6 +9,7 @@ import { getPunchToday } from '@/utils/punchRules';
 import { fmtDateBR, WEEKDAYS } from '@/utils/mirrorUtils';
 import { describeDbError } from '@/utils/dbErrors';
 import { sectorFilterOptions } from '@/utils/sectorFilter';
+import { MANAGER_SECTOR } from '@/hooks/useEmployees';
 import { addDays, changesBetween, peopleWithSector, scheduledOn } from '@/utils/teamSchedule';
 
 /** Quantas folgas/trocas aparecem antes do "ver todas". */
@@ -20,7 +21,7 @@ const CHANGES_SHOWN = 5;
  * pessoas. Mostra só nome e se trabalha, nada de horários.
  */
 export function TeamSchedule() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const today = getPunchToday();
   const until = addDays(today, 41);
   const query = useTeamSchedule(today, until);
@@ -29,7 +30,8 @@ export function TeamSchedule() {
   const saturdays = useMemo(() => saturdaysBetween(today, until), [today, until]);
   const [picked, setPicked] = useState<string | null>(null);
   const saturday = picked && saturdays.includes(picked) ? picked : saturdays[0];
-  const [sector, setSector] = useState('todos');
+  // null = a pessoa ainda não mexeu no filtro: abre na própria função (veja `sector` abaixo).
+  const [pickedSector, setSector] = useState<string | null>(null);
   const [showAllChanges, setShowAllChanges] = useState(false);
 
   // O filtro só aparece com a 0027 aplicada (quando o banco manda a função de cada um).
@@ -37,6 +39,12 @@ export function TeamSchedule() {
     const people = peopleWithSector(days);
     return people.length ? sectorFilterOptions(people) : [];
   }, [days]);
+
+  // Abre na função de quem está vendo (assistente vê assistentes, analista vê analistas); a gestão
+  // abre em Todos. "Todos" continua a um toque, para combinar trocas com outra função.
+  const ownSector = profile?.sector && profile.sector !== MANAGER_SECTOR
+    && sectorOptions.some(o => o.value === profile.sector) ? profile.sector : 'todos';
+  const sector = pickedSector ?? ownSector;
 
   const scheduled = useMemo(() => scheduledOn(days, saturday, sector), [days, saturday, sector]);
   const changes = useMemo(() => changesBetween(days, today, addDays(today, 6), sector), [days, today, sector]);

@@ -153,7 +153,7 @@ No Registrar, o quadro **Minha escala** mostra os próximos 14 dias. Ele aparece
 - Só dá para pedir dias de hoje em diante. Um pedido aberto por dia; para mudar, cancele e peça de novo.
 
 ### Escala da equipe
-No **Início**, logo abaixo dos números do período, **Escala da equipe** mostra para todos um sábado por vez: botões com as datas das próximas 6 semanas, o próximo sábado já aberto, quantas pessoas estão escaladas e os nomes (o seu em destaque). Conta só quem foi escalado de verdade: quem não tem escala cadastrada e só trabalharia pela regra geral fica de fora. Com a migração 0027 aplicada aparece o filtro **Todos / Analistas / Assistentes / Gestão**. Embaixo, as folgas e trocas dos próximos 7 dias (até 5 linhas, com **ver todas**). Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
+No **Início**, logo abaixo dos números do período, **Escala da equipe** mostra para todos um sábado por vez: botões com as datas das próximas 6 semanas, o próximo sábado já aberto, quantas pessoas estão escaladas e os nomes (o seu em destaque). Conta só quem foi escalado de verdade: quem não tem escala cadastrada e só trabalharia pela regra geral fica de fora. Com a migração 0027 aplicada aparece o filtro **Todos / Analistas / Assistentes / Gestão**: o quadro abre na função de quem está vendo (assistente vê os assistentes, analista vê os analistas; a gestão abre em Todos), e **Todos** fica a um toque para combinar trocas. Embaixo, as folgas e trocas dos próximos 7 dias (até 5 linhas, com **ver todas**). Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
 
 ## Espelho de ponto e exportações
 
