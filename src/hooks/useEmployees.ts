@@ -18,18 +18,50 @@ export const SECTOR_LABELS: Record<string, string> = {
   analista_fiscal: 'Analista Fiscal',
 };
 
+const BASE_COLUMNS = 'user_id, name, sector, active, saturday_compensation, approval_status';
+
+/** Coluna inexistente (banco sem a migração 0011): Postgres 42703 ou cache do PostgREST PGRST204. */
+function isMissingColumn(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id/.test(err.message ?? '');
+}
+
+type ProfileRow = {
+  user_id: string;
+  name: string;
+  sector: string;
+  active: boolean | null;
+  saturday_compensation: boolean | null;
+  approval_status: string | null;
+  work_schedule_id?: string | null;
+};
+
 export function useEmployees() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const fetchProfiles = async () => {
+      const full = await supabase.from('profiles').select(`${BASE_COLUMNS}, work_schedule_id`).order('name');
+      // Se o banco ainda não tem a coluna da escala padrão, lista sem ela em vez de mostrar tudo vazio.
+      if (isMissingColumn(full.error)) return supabase.from('profiles').select(BASE_COLUMNS).order('name');
+      return full;
+    };
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation, approval_status, work_schedule_id').order('name'),
+      fetchProfiles(),
       supabase.from('user_roles').select('user_id, role'),
     ]);
+    if (p.error) {
+      // Não zera a lista que já estava na tela: mostra o erro.
+      setError(p.error.message);
+      setLoading(false);
+      return;
+    }
+    setError(null);
     const admins = new Set((r.data || []).filter(x => x.role === 'admin').map(x => x.user_id));
     setEmployees(
-      (p.data || []).map(e => ({
+      ((p.data || []) as ProfileRow[]).map(e => ({
         user_id: e.user_id,
         name: e.name,
         sector: e.sector,
@@ -45,5 +77,5 @@ export function useEmployees() {
 
   useEffect(() => { load(); }, [load]);
 
-  return { employees, loading, reload: load };
+  return { employees, loading, error, reload: load };
 }

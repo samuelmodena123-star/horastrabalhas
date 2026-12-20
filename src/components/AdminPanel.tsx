@@ -23,7 +23,7 @@ interface AdminPanelProps {
 }
 
 export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanelProps) {
-  const { employees, reload } = useEmployees();
+  const { employees, error: employeesError, reload } = useEmployees();
   const { revision } = usePayrollSettings();
 
   return (
@@ -71,7 +71,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
 
 
           <TabsContent value="employees" className="mt-0">
-            <EmployeesManager employees={employees} reload={reload} />
+            <EmployeesManager employees={employees} error={employeesError} reload={reload} />
           </TabsContent>
           <TabsContent value="records" className="mt-0">
             <RecordsManager
