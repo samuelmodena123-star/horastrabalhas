@@ -196,3 +196,68 @@ export function getRankingInsights(r: RankingResult): RankingInsight[] {
   }
   return list;
 }
+
+/** Uma linha da função ranking_period do banco: um colaborador num dia. */
+export interface RankingDayRow {
+  user_id: string;
+  name: string;
+  sector: string;
+  saturday_compensation: boolean;
+  date: string;
+  expected_minutes: number;
+  day_type: string | null;
+  total_minutes: number;
+  late: boolean;
+  justified: boolean;
+  reward_points: number;
+}
+
+export interface RankingPerson {
+  user_id: string;
+  name: string;
+  sector: string;
+  rewardPoints: number;
+  result: RankingResult;
+}
+
+/**
+ * Monta o ranking a partir das linhas do banco.
+ * O banco já resolveu a escala (minutos previstos) e o atraso de cada dia, e não manda
+ * os horários das batidas. Aqui as linhas viram "registros" e uma escala para o evaluatePeriod,
+ * assim a regra da nota continua num lugar só.
+ */
+export function buildRanking(rows: RankingDayRow[], periodStart: string, periodEnd: string, today: string): RankingPerson[] {
+  const byUser = new Map<string, RankingDayRow[]>();
+  for (const row of rows) {
+    const list = byUser.get(row.user_id) ?? [];
+    list.push(row);
+    byUser.set(row.user_id, list);
+  }
+  return [...byUser.values()].map(days => {
+    const first = days[0];
+    const expected = new Map(days.map(d => [d.date, d.expected_minutes]));
+    const schedule: ScheduleLookup = date => {
+      const minutes = expected.get(date);
+      return minutes === undefined ? undefined : {
+        userId: first.user_id, date, works: minutes > 0, expectedMinutes: minutes, punches: 4, source: 'padrao',
+        entry1: null, exit1: null, entry2: null, exit2: null,
+      };
+    };
+    const records = days.filter(d => d.day_type).map(d => ({
+      id: `${d.user_id}-${d.date}`,
+      userId: d.user_id,
+      date: d.date,
+      dayType: d.day_type as TimeRecord['dayType'],
+      totalMinutes: d.total_minutes,
+      justification: d.justified ? 'justificado' : undefined,
+      late: d.late,
+    }));
+    return {
+      user_id: first.user_id,
+      name: first.name,
+      sector: first.sector,
+      rewardPoints: first.reward_points,
+      result: evaluatePeriod(records, periodStart, periodEnd, today, { saturdayCompensation: first.saturday_compensation, schedule }),
+    };
+  }).sort((a, b) => b.result.score - a.result.score);
+}

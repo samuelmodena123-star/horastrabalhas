@@ -199,7 +199,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="ranking" className="mt-0">
-            <RankingPanel key={revision} records={records} />
+            <RankingPanel key={revision} />
           </TabsContent>
 
           {isAdmin && (

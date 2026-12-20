@@ -506,6 +506,22 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
+      ranking_period: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          date: string
+          day_type: string | null
+          expected_minutes: number
+          justified: boolean
+          late: boolean
+          name: string
+          reward_points: number
+          saturday_compensation: boolean
+          sector: string
+          total_minutes: number
+          user_id: string
+        }[]
+      }
       schedule_days: {
         Args: { p_from: string; p_to: string; p_user?: string | null }
         Returns: {
