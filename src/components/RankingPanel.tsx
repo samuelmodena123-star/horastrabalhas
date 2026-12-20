@@ -113,7 +113,7 @@ export function RankingPanel() {
 
               <p className="text-xs mt-3 text-muted-foreground">
                 A nota considera 70% o cumprimento das horas do período e 30% a pontualidade
-                (dias sem registro e entradas após as 08:00).
+                (dias sem registro e entradas mais de 10 min depois do horário previsto na escala).
               </p>
             </div>
           )}

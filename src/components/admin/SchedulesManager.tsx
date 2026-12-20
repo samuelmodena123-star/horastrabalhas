@@ -63,7 +63,7 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
 
       <div className="flex items-center gap-2">
         <Button variant="outline" size="icon" onClick={() => moveMonth(-1)} aria-label="Mês anterior"><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-40 text-center font-medium capitalize">{MONTHS[month]} de {year}</span>
+        <span className="min-w-40 text-center font-medium">{MONTHS[month][0].toUpperCase() + MONTHS[month].slice(1)} de {year}</span>
         <Button variant="outline" size="icon" onClick={() => moveMonth(1)} aria-label="Próximo mês"><ChevronRight className="h-4 w-4" /></Button>
       </div>
 
@@ -121,7 +121,7 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
       <p className="text-sm text-muted-foreground">
         Clique no sábado para marcar <strong>SIM</strong>: a semana inteira passa a seguir
         {' '}<strong>{shiftTemplate?.name ?? 'o modelo de plantão'}</strong>
-        {' '}(trabalha no sábado e folga no dia previsto no modelo). <strong>NÃO</strong> volta para a escala padrão do colaborador.
+        {' '}(trabalha no sábado e folga no dia previsto no modelo). <strong>NÃO</strong> volta para a escala padrão do colaborador. <strong>ESCALA</strong>: já trabalha aos sábados pela escala padrão.
       </p>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
@@ -147,6 +147,17 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
                 </td>
                 {saturdays.map(s => {
                   const week = weekOf(emp.user_id, s);
+                  // Quem já trabalha aos sábados pela escala padrão (ex.: Opção 2) não precisa de plantão.
+                  const defaultTemplate = admin.templates.find(t => t.id === emp.workScheduleId);
+                  if (!week && defaultTemplate?.days[6]?.works) {
+                    return (
+                      <td key={s} className="p-1 text-center">
+                        <span title="Trabalha aos sábados pela escala padrão" className="block w-full rounded bg-success/10 px-2 py-1.5 text-xs font-semibold text-success/70">
+                          ESCALA
+                        </span>
+                      </td>
+                    );
+                  }
                   const isShift = !!week && week.schedule_id === shiftTemplate?.id;
                   const other = week && !isShift ? templateName(week.schedule_id) : undefined;
                   return (
