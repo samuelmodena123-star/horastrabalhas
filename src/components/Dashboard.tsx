@@ -14,6 +14,7 @@ import {
   getTodayDate,
 } from '@/utils/timeUtils';
 import { useEmployees } from '@/hooks/useEmployees';
+import { sumApprovedPoints } from '@/utils/taskPoints';
 import {
   AlarmClock,
   CalendarClock,
@@ -68,7 +69,7 @@ export function Dashboard({ records }: Props) {
   const myTasks = tasks.filter(t => t.assigned_to === user?.id);
   const openTasks = myTasks.filter(t => t.status === 'pendente' || t.status === 'em_andamento');
   const doneTasks = myTasks.filter(t => t.status === 'concluida' || t.status === 'aprovada');
-  const taskPoints = doneTasks.reduce((s, t) => s + (t.points || 0), 0);
+  const taskPoints = sumApprovedPoints(myTasks);
 
   const scopedTasks = isAdmin ? tasks : myTasks;
   const taskSummary = {
@@ -179,7 +180,7 @@ export function Dashboard({ records }: Props) {
             </div>
             <p className="text-3xl font-bold text-foreground">{openTasks.length}</p>
             <p className="text-xs text-muted-foreground">
-              em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts
+              em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts aprovados
             </p>
           </CardContent>
         </Card>

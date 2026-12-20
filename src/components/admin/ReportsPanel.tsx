@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { sumApprovedPoints } from '@/utils/taskPoints';
 import { Button } from '@/components/ui/button';
 import { TimeRecord } from '@/types/timeRecord';
 import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
@@ -37,7 +38,7 @@ export function ReportsPanel({ employees, records }: Props) {
       ...e, own,
       hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation),
       result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
-      tasks: { open: mine.length - done.length, done: done.length, points: done.reduce((s, t) => s + (t.points || 0), 0) },
+      tasks: { open: mine.length - done.length, done: done.length, points: sumApprovedPoints(mine) },
     };
   }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today]);
 

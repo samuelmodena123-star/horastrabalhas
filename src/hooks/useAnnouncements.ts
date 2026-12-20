@@ -102,12 +102,14 @@ export function useAnnouncements(includeExpired = false) {
   const remove = async (id: string) => {
     const announcement = query.data?.find(a => a.id === id);
     if (!announcement) { toast.error('Recarregue a lista antes de excluir o aviso.'); return; }
-    if (announcement.attachment_path) {
-      const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
-      if (storageError) { toast.error('Não foi possível remover o anexo. O aviso foi mantido; tente excluir novamente.'); return; }
-    }
+    // Primeiro o aviso, depois o arquivo. Se o arquivo falhar, sobra um arquivo órfão,
+    // que ninguém vê; na ordem inversa, uma falha deixaria um aviso com anexo quebrado no mural.
     const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao excluir aviso. Tente novamente.'); return; }
+    if (announcement.attachment_path) {
+      const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
+      if (storageError) console.error('Aviso excluído, mas o anexo ficou no storage:', announcement.attachment_path, storageError);
+    }
     toast.success('Aviso excluído');
     await reload();
   };

@@ -11,8 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { CheckCircle2, ClipboardList, Plus, Trash2, Trophy, Medal, Award, Star } from 'lucide-react';
+import { earnsPoints, TaskStatus } from '@/utils/taskPoints';
 
-type TaskStatus = 'pendente' | 'em_andamento' | 'concluida' | 'aprovada';
 
 interface Task {
   id: string;
@@ -42,7 +42,7 @@ interface Employee {
 const STATUS_LABELS: Record<TaskStatus, string> = {
   pendente: 'Pendente',
   em_andamento: 'Em andamento',
-  concluida: 'Concluída',
+  concluida: 'Aguardando aprovação',
   aprovada: 'Aprovada',
 };
 
@@ -88,7 +88,7 @@ export function TasksPanel() {
   const ranking = useMemo(() => {
     const map = new Map<string, number>();
     tasks.forEach(t => {
-      if (t.assigned_to && (t.status === 'aprovada' || t.status === 'concluida')) {
+      if (t.assigned_to && earnsPoints(t.status)) {
         map.set(t.assigned_to, (map.get(t.assigned_to) || 0) + t.points);
       }
     });
