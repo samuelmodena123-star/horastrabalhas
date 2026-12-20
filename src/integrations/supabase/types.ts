@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      adjustment_requests: {
+        Row: {
+          id: string
+          user_id: string
+          date: string
+          entry1: string | null
+          exit1: string | null
+          entry2: string | null
+          exit2: string | null
+          reason: string
+          status: string
+          review_note: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          date: string
+          entry1?: string | null
+          exit1?: string | null
+          entry2?: string | null
+          exit2?: string | null
+          reason: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          date?: string
+          entry1?: string | null
+          exit1?: string | null
+          entry2?: string | null
+          exit2?: string | null
+          reason?: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           attachment_name: string | null
@@ -584,6 +632,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      review_adjustment: {
+        Args: { p_request_id: string; p_approve: boolean; p_note?: string }
+        Returns: undefined
+      }
       hour_bank: {
         Args: { p_user_id: string; p_until: string }
         Returns: number
