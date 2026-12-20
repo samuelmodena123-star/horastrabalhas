@@ -12,10 +12,11 @@ import { PenaltiesManager } from './admin/PenaltiesManager';
 import { SettingsManager } from './admin/SettingsManager';
 import { SchedulesManager } from './admin/SchedulesManager';
 import { AdjustmentsManager } from './admin/AdjustmentsManager';
+import { TodayPanel } from './admin/TodayPanel';
 import { useAdjustments } from '@/hooks/useAdjustments';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock, MessageSquarePlus } from 'lucide-react';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -43,8 +44,11 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="employees" className="space-y-4">
+        <Tabs defaultValue="today" className="space-y-4">
           <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5">
+            <TabsTrigger value="today" className="gap-1.5 text-xs sm:text-sm">
+              <Sun className="h-4 w-4" /> Hoje
+            </TabsTrigger>
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
@@ -79,6 +83,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsList>
 
 
+          <TabsContent value="today" className="mt-0">
+            <TodayPanel employees={employees} />
+          </TabsContent>
           <TabsContent value="employees" className="mt-0">
             <EmployeesManager employees={employees} error={employeesError} reload={reload} />
           </TabsContent>
