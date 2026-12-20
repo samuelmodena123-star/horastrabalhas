@@ -2,6 +2,8 @@
 
 Controle de ponto e jornada do **Setor Fiscal**. Cada colaborador registra as próprias batidas pelo celular ou computador, e o administrador acompanha horas, escalas, atestados, tarefas, avisos e o desempenho da equipe.
 
+> **Controle interno do setor.** O app serve para a equipe ter noção das próprias horas, do banco de horas e da escala, e para a gestão se comunicar com o setor. **Não é o ponto oficial:** os valores que valem para a folha são os do RH. O aviso aparece na tela de login, no espelho e nos arquivos PDF e Excel exportados.
+
 O app usa o horário de **Manaus (UTC−4)** em todas as datas e batidas. O dia do app é o de Manaus, mesmo que o aparelho esteja em outro fuso.
 
 - **App publicado:** https://horastrabalhas.lovable.app
@@ -22,15 +24,14 @@ O app usa o horário de **Manaus (UTC−4)** em todas as datas e batidas. O dia 
 9. [Tarefas e premiações](#tarefas-e-premiações)
 10. [Mural de avisos](#mural-de-avisos)
 11. [Atestados](#atestados)
-12. [Punições](#punições)
-13. [Painel do administrador](#painel-do-administrador)
-14. [Aparência: tema e cores](#aparência-tema-e-cores)
-15. [Segurança: o que o banco garante](#segurança-o-que-o-banco-garante)
-16. [Tecnologia](#tecnologia)
-17. [Rodar no computador](#rodar-no-computador)
-18. [Testes](#testes)
-19. [Banco de dados e migrations](#banco-de-dados-e-migrations)
-20. [Estrutura de pastas](#estrutura-de-pastas)
+12. [Painel do administrador](#painel-do-administrador)
+13. [Aparência: tema e cores](#aparência-tema-e-cores)
+14. [Segurança: o que o banco garante](#segurança-o-que-o-banco-garante)
+15. [Tecnologia](#tecnologia)
+16. [Rodar no computador](#rodar-no-computador)
+17. [Testes](#testes)
+18. [Banco de dados e migrations](#banco-de-dados-e-migrations)
+19. [Estrutura de pastas](#estrutura-de-pastas)
 
 ---
 
@@ -198,8 +199,11 @@ O app **não calcula valores em dinheiro**, reflexos de extras nem descontos leg
 - **Seus pontos em tarefas**, que contam só tarefas aprovadas.
 - Dicas personalizadas sobre a nota no ranking, por exemplo atrasos, dias sem registro ou excesso de horas.
 - O administrador vê os números da equipe inteira.
+- Com o módulo de Ranking ou de Tarefas desligado (em Configurações), os quadros dele somem do Início.
 
 ## Ranking
+
+> Módulo opcional: a gestão liga e desliga em **Configurações → Módulos do app**. Desligado, a aba some para todos e nada é apagado.
 
 A aba **Ranking** mostra a classificação de **todos os colaboradores ativos** no período de folha. Cada colaborador vê a própria nota em destaque e a lista de todos.
 
@@ -224,6 +228,8 @@ Os pontos de premiação aparecem ao lado do nome.
 
 ## Tarefas e premiações
 
+> Módulo opcional, como o Ranking. Desligado, somem as abas Tarefas e Premiações.
+
 ### Tarefas
 - O administrador cria a tarefa com título, descrição, responsável, prazo e pontos.
 - O responsável muda o andamento: **Pendente → Em andamento → Concluída**.
@@ -246,27 +252,22 @@ Os pontos de premiação aparecem ao lado do nome.
   - Os anexos ficam num armazenamento **privado**: só quem pode ver o aviso consegue abrir o arquivo. O link de cada anexo vale 2 minutos e é renovado sozinho enquanto a tela está aberta.
 - Só colaboradores **aprovados e ativos** veem os avisos, e só entre a data de início e a de término.
 - Ao excluir um aviso, o anexo também é apagado.
+- **Aviso automático de escala:** quando a gestão muda a escala da semana, o plantão ou o horário de um dia (inclusive folga), a pessoa recebe um aviso individual no mural, do tipo Folga, que some depois da data. Se a mudança for refeita, o aviso anterior é substituído (não acumula). Mudanças em dias que já passaram não geram aviso. Cada aviso pessoal aparece só no mural de quem ele é.
 
 ## Atestados
 
+O app **não guarda o documento** do atestado: é dado de saúde, e quem precisa dele é o RH. Aqui ficam só as datas, para o ponto não contar falta.
+
 **Colaborador** (em *Meus atestados*, na aba Registrar):
-- envia a foto ou o PDF do atestado (até 10 MB), com o período (de/até) e uma observação;
-- acompanha a situação: pendente, baixado ou recusado.
+- clica em **Avisar atestado** com o período (de/até) e, se quiser, uma observação. O documento continua sendo entregue ao RH, como de costume;
+- acompanha a situação: aguardando a gestão, aprovado ou recusado.
 
 **Administrador** (aba Atestados):
-- vê o arquivo e **dá baixa** ou **recusa**;
-- ao dar baixa, o app lança os dias do período como **Atestado** no ponto, sem falta e sem atraso;
-- o administrador também pode lançar um atestado direto, que já entra baixado.
+- **aprova** ou **recusa**;
+- ao aprovar, o app lança os dias do período como **Atestado** no ponto, sem falta e sem atraso;
+- o administrador também pode lançar um atestado direto, que já entra aprovado.
 
-Os arquivos de atestado ficam num armazenamento **privado**. O link para abrir o arquivo vale 60 segundos. Quem está desativado não envia nem abre atestados.
-
-## Punições
-
-O administrador registra:
-- **Aviso de atraso**, **Aviso de falta**, **Advertência** ou **Suspensão**;
-- a data da ocorrência, o motivo e os pontos a descontar.
-
-Se quiser, o app envia um **aviso individual** para o colaborador no mural. Advertência e suspensão saem como aviso urgente.
+**Arquivos antigos:** atestados enviados antes desta mudança ainda podem ter o arquivo guardado. A gestão vê um aviso na aba Atestados com o botão **Apagar arquivos antigos**, que apaga os arquivos e mantém as datas. Até lá, só a gestão consegue abrir esses arquivos.
 
 ## Painel do administrador
 
@@ -278,18 +279,20 @@ A aba **Administração** tem estas seções:
 | **Colaboradores** | Aprovar ou recusar cadastros, editar nome e função (incluindo Gestor(a) / Supervisor(a)), dar ou tirar acesso de administrador, ativar ou desativar, ligar a compensação de sábado e **apagar** colaborador. |
 | **Ponto** | Ver, corrigir e excluir os pontos de qualquer colaborador. Lançar feriado, férias, atestado e compensação. Escrever justificativas. Ver o histórico de cada dia. |
 | **Ajustes** | Pedidos de ajuste dos colaboradores, com o ponto atual ao lado do pedido. Aprovar corrige o ponto; recusar guarda a resposta. |
-| **Premiações** | Dar e remover premiações. |
+| **Premiações** | Dar e remover premiações (some com o módulo de Tarefas desligado). |
 | **Mensagens** | Criar e excluir avisos do mural, com anexo. |
 | **Relatórios** | Totais da equipe no período e exportações em PDF ou Excel. |
-| **Punições** | Registrar punições e avisar o colaborador. |
-| **Atestados** | Dar baixa ou recusar atestados. |
+| **Atestados** | Aprovar ou recusar os atestados avisados e apagar arquivos antigos. |
 | **Escalas** | Plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
-| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado e prazo de correção das batidas, em minutos. |
+| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado, prazo de correção das batidas, **módulos do app** (Ranking, Tarefas e premiações) e **Status do banco**. |
+
+### Status do banco
+Em **Configurações**, a gestão vê quais migrações já estão aplicadas no banco real. Para cada uma que falta, o botão **Ver SQL** mostra o comando pronto para copiar e colar no SQL editor do Lovable Cloud (já com a linha que atualiza a API). A verificação vem na 0025: enquanto ela não for aplicada, a tela avisa que é ela que falta.
 
 ### Apagar colaborador
 - O botão de lixeira fica na lista de colaboradores e nos cadastros pendentes. Ele não aparece na sua própria conta.
 - Para confirmar, é preciso **digitar o nome** da pessoa.
-- Apaga **de vez** o login e todos os dados: registros de ponto e o histórico deles, atestados (com os arquivos), tarefas, premiações, punições, escalas, espelhos do RH e pedidos de ajuste. Não dá para desfazer.
+- Apaga **de vez** o login e todos os dados: registros de ponto e o histórico deles, atestados (e arquivos antigos, se houver), tarefas, premiações, escalas, espelhos do RH e pedidos de ajuste. Não dá para desfazer.
 - Registros de ponto costumam ter que ser guardados por anos. Se a pessoa só saiu da empresa, prefira **Desativar** ou exporte o espelho antes.
 
 ### Limites do próprio administrador
@@ -399,6 +402,7 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `historico.test.sql`: o histórico registra quem fez cada alteração, ninguém o edita, e some ao apagar o colaborador.
 - `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
 - `fechamento.test.sql`: só o administrador define o fechamento de um mês.
+- `controle.test.sql`: punições fora, atestado sem arquivo, módulos só pela gestão, status do banco e aviso automático de escala (só para a pessoa, substituído ao refazer, nada para dias passados).
 - `banco.test.sql` também confere os acertos: lançamento a partir da data, "definir saldo" recomeçando o banco e só a gestão lançando.
 
 O banco de produção nunca é usado nesses testes.
@@ -437,10 +441,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0022 | Pedidos de ajuste do ponto |
 | 0023 | Fechamento da folha por mês |
 | 0024 | Acertos do banco de horas (extras pagas, banco zerado) |
+| 0025 | Controle interno: punições removidas, atestado sem arquivo, módulos opcionais, aviso automático de escala e status do banco |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023 e a 0024 têm arquivos próprios: `aplicar_migracao_0023.sql` e `aplicar_migracao_0024.sql`.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024 e a 0025 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql` e `aplicar_migracao_0025.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 

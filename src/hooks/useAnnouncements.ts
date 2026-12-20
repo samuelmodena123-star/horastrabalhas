@@ -63,6 +63,9 @@ export function useAnnouncements(includeExpired = false) {
         list.push(...data as Announcement[]);
         offset += data.length;
       }
+      // No mural, aviso pessoal só aparece para quem ele é. A gestão enxerga todos pelo banco
+      // (para gerenciar em Mensagens), mas não precisa ver no próprio mural o aviso de escala de cada um.
+      if (!includeExpired) return list.filter(a => a.audience !== 'pessoa' || a.target_user === user?.id);
       return list;
     },
   });

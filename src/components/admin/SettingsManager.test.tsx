@@ -9,7 +9,11 @@ vi.mock('@/hooks/usePayrollSettings', () => ({
     closingDay: 25, saveClosingDay: vi.fn(), weeklyMinutes: 2640, saturdayMinutes: 240, saveSchedule: vi.fn(),
     punchEditToleranceMinutes: 15, savePunchTolerance: vi.fn(),
     closingOverrides: {}, closingOverridesAvailable: true, saveClosingOverride,
+    modules: { ranking: true, tasks: true }, modulesAvailable: true, saveModules: vi.fn(),
   }),
+}));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: vi.fn().mockResolvedValue({ data: { '0024': true, '0025': true }, error: null }) },
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 

@@ -9,6 +9,7 @@ import {
 } from '@/utils/timeUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
 import type { MirrorPerson } from '@/utils/exportReports';
 import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
@@ -26,6 +27,10 @@ export function ReportsPanel({ employees, records }: Props) {
   const { start, end } = getPayrollPeriod(period.year, period.month);
   const today = getTodayDate();
   const [tasks, setTasks] = useState<{ assigned_to: string | null; status: string; points: number }[]>([]);
+  // Com o módulo desligado, a coluna some da tela e dos arquivos exportados.
+  const { modules } = usePayrollSettings();
+  const showRanking = modules?.ranking !== false;
+  const showTasks = modules?.tasks !== false;
 
   useEffect(() => {
     supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks(data || []));
@@ -55,19 +60,20 @@ export function ReportsPanel({ employees, records }: Props) {
   }), { worked: 0, expected: 0, late: 0, missing: 0 }), [rows]);
 
   const summary = (): string[][] => [
-    ['#', 'Colaborador', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', 'Nota', 'Atrasos', 'Faltas', 'Tarefas', 'Normais', 'DSR previsto', 'Extras', 'Feriado 100%'],
+    ['#', 'Colaborador', 'Setor', 'Trabalhado', 'Esperado', 'Saldo', ...(showRanking ? ['Nota'] : []), 'Atrasos', 'Faltas', ...(showTasks ? ['Tarefas'] : []), 'Normais', 'DSR previsto', 'Extras', 'Feriado 100%'],
     ...rows.map((r, i) => [
       String(i + 1), r.name, SECTOR_LABELS[r.sector] || r.sector,
       formatMinutesToTime(r.result.workedMinutes), formatMinutesToTime(r.result.expectedMinutes),
-      fmtBalance(r.result.balanceMinutes), `${r.result.grade} · ${r.result.score}`,
-      String(r.result.lateDays), String(r.result.missingDays), `${r.tasks.done}/${r.tasks.open + r.tasks.done}`,
+      fmtBalance(r.result.balanceMinutes), ...(showRanking ? [`${r.result.grade} · ${r.result.score}`] : []),
+      String(r.result.lateDays), String(r.result.missingDays), ...(showTasks ? [`${r.tasks.done}/${r.tasks.open + r.tasks.done}`] : []),
       ...[r.hours.normal, r.hours.rest, r.hours.overtime, r.hours.holiday100].map(formatMinutesToTime),
     ]),
   ];
 
   const people = (): MirrorPerson[] => rows.map(r => ({
     name: r.name, sector: SECTOR_LABELS[r.sector] || r.sector, records: r.own,
-    compensation: r.saturdayCompensation, schedule: r.schedule, ranking: r.result, tasks: r.tasks,
+    compensation: r.saturdayCompensation, schedule: r.schedule,
+    ranking: showRanking ? r.result : undefined, tasks: showTasks ? r.tasks : undefined,
   }));
 
   const ctx = { start, end, today };
@@ -133,8 +139,8 @@ export function ReportsPanel({ employees, records }: Props) {
               <th className="text-right font-medium py-2 px-2">Feriado 100%</th>
               <th className="text-right font-medium py-2 px-2">Saldo</th>
               <th className="text-center font-medium py-2 px-2">Atrasos</th>
-              <th className="text-center font-medium py-2 px-2">Tarefas</th>
-              <th className="text-right font-medium py-2 pl-2">Nota</th>
+              {showTasks && <th className="text-center font-medium py-2 px-2">Tarefas</th>}
+              {showRanking && <th className="text-right font-medium py-2 pl-2">Nota</th>}
             </tr>
           </thead>
           <tbody>
@@ -153,12 +159,12 @@ export function ReportsPanel({ employees, records }: Props) {
                   {fmtBalance(r.result.balanceMinutes)}
                 </td>
                 <td className="py-3 px-2 text-center tabular-nums">{r.result.lateDays}</td>
-                <td className="py-3 px-2 text-center tabular-nums">{r.tasks.done}/{r.tasks.open + r.tasks.done}</td>
-                <td className="py-3 pl-2 text-right">
+                {showTasks && <td className="py-3 px-2 text-center tabular-nums">{r.tasks.done}/{r.tasks.open + r.tasks.done}</td>}
+                {showRanking && <td className="py-3 pl-2 text-right">
                   <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${GRADE_COLORS[r.result.grade]}`}>
                     {r.result.grade} <span className="font-normal opacity-70">{r.result.score}</span>
                   </span>
-                </td>
+                </td>}
               </tr>
             ))}
             {rows.length === 0 && (

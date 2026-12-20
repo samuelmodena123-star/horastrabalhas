@@ -19,7 +19,9 @@ import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import { RhMirrorCheck } from './RhMirrorCheck';
 import {
   FileText, CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock,
+  Info,
 } from 'lucide-react';
+import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -107,6 +109,11 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
             Fechamento: {format(new Date(closingDate + 'T00:00:00'), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
           </Badge>
         </div>
+
+        <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-muted-foreground">
+          <Info className="h-4 w-4 shrink-0 text-warning" />
+          {INTERNAL_CONTROL_NOTICE}
+        </p>
 
         <div className="rounded-lg border bg-muted/30 p-3">
           <PayrollPeriodSelector

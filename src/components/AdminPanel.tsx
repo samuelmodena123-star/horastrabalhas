@@ -8,7 +8,6 @@ import { RecordsManager } from './admin/RecordsManager';
 import { RewardsManager } from './admin/RewardsManager';
 import { ReportsPanel } from './admin/ReportsPanel';
 import { AnnouncementsManager } from './admin/AnnouncementsManager';
-import { PenaltiesManager } from './admin/PenaltiesManager';
 import { SettingsManager } from './admin/SettingsManager';
 import { SchedulesManager } from './admin/SchedulesManager';
 import { AdjustmentsManager } from './admin/AdjustmentsManager';
@@ -16,7 +15,7 @@ import { TodayPanel } from './admin/TodayPanel';
 import { useAdjustments } from '@/hooks/useAdjustments';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -27,7 +26,9 @@ interface AdminPanelProps {
 
 export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanelProps) {
   const { employees, error: employeesError, reload } = useEmployees();
-  const { revision } = usePayrollSettings();
+  const { revision, modules } = usePayrollSettings();
+  // Premiações dependem das tarefas: com o módulo de tarefas desligado, a aba some.
+  const showRewards = modules?.tasks !== false;
   // Quantos pedidos de ajuste esperam resposta (aparece na aba).
   const pendingAdjustments = useAdjustments({ onlyPending: true }).query.data;
   const pendingCount = Array.isArray(pendingAdjustments) ? pendingAdjustments.length : 0;
@@ -59,17 +60,16 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
               <MessageSquarePlus className="h-4 w-4" /> Ajustes
               {pendingCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingCount}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
-              <Award className="h-4 w-4" /> Premiações
-            </TabsTrigger>
+            {showRewards && (
+              <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
+                <Award className="h-4 w-4" /> Premiações
+              </TabsTrigger>
+            )}
             <TabsTrigger value="messages" className="gap-1.5 text-xs sm:text-sm">
               <Megaphone className="h-4 w-4" /> Mensagens
             </TabsTrigger>
             <TabsTrigger value="reports" className="gap-1.5 text-xs sm:text-sm">
               <BarChart3 className="h-4 w-4" /> Relatórios
-            </TabsTrigger>
-            <TabsTrigger value="penalties" className="gap-1.5 text-xs sm:text-sm">
-              <Gavel className="h-4 w-4" /> Punições
             </TabsTrigger>
             <TabsTrigger value="certificates" className="gap-1.5 text-xs sm:text-sm">
               <Stethoscope className="h-4 w-4" /> Atestados
@@ -102,17 +102,16 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           <TabsContent value="adjustments" className="mt-0">
             <AdjustmentsManager employees={employees} records={records} onReviewed={onReload} />
           </TabsContent>
-          <TabsContent value="rewards" className="mt-0">
-            <RewardsManager employees={employees} />
-          </TabsContent>
+          {showRewards && (
+            <TabsContent value="rewards" className="mt-0">
+              <RewardsManager employees={employees} />
+            </TabsContent>
+          )}
           <TabsContent value="messages" className="mt-0">
             <AnnouncementsManager employees={employees} />
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
             <ReportsPanel key={revision} employees={employees} records={records} />
-          </TabsContent>
-          <TabsContent value="penalties" className="mt-0">
-            <PenaltiesManager employees={employees} />
           </TabsContent>
           <TabsContent value="certificates" className="mt-0">
             <MedicalCertificates admin employees={employees} onApproved={onReload} embedded />

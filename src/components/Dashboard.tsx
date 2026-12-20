@@ -16,6 +16,7 @@ import {
 import { useEmployees } from '@/hooks/useEmployees';
 import { sumApprovedPoints } from '@/utils/taskPoints';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 import {
   AlarmClock,
   CalendarClock,
@@ -43,18 +44,23 @@ export function Dashboard({ records }: Props) {
   const { user, profile, isAdmin } = useAuth();
   const { employees } = useEmployees();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
+  // Módulos desligados pela gestão somem também do Início.
+  const { modules } = usePayrollSettings();
+  const showRanking = modules?.ranking !== false;
+  const showTasks = modules?.tasks !== false;
 
   const today = getTodayDate();
   const period = useMemo(() => getPayrollPeriodForDate(today), [today]);
   const { start, end } = useMemo(() => getPayrollPeriod(period.year, period.month), [period]);
 
   useEffect(() => {
+    if (!showTasks) return;
     supabase
       .from('tasks')
       .select('id, title, points, status, due_date, assigned_to')
       .order('due_date', { ascending: true })
       .then(({ data }) => setTasks((data || []) as TaskRow[]));
-  }, []);
+  }, [showTasks]);
 
   const myRecords = useMemo(
     () => records.filter(r => r.userId === user?.id),
@@ -122,8 +128,8 @@ export function Dashboard({ records }: Props) {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="shadow-card">
+      <div className={`grid gap-4 sm:grid-cols-2 ${2 + Number(showRanking) + Number(showTasks) === 4 ? 'lg:grid-cols-4' : 2 + Number(showRanking) + Number(showTasks) === 3 ? 'lg:grid-cols-3' : ''}`}>
+        {showRanking && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Classificação</span>
@@ -140,7 +146,7 @@ export function Dashboard({ records }: Props) {
             </div>
             <Progress value={result.score} className="h-1.5" />
           </CardContent>
-        </Card>
+        </Card>}
 
         <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
@@ -176,7 +182,7 @@ export function Dashboard({ records }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-card">
+        {showTasks && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Tarefas</span>
@@ -187,10 +193,10 @@ export function Dashboard({ records }: Props) {
               em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts aprovados
             </p>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
-      <Card className="shadow-card">
+      {showRanking && <Card className="shadow-card">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-3 text-lg">
             <div className="p-2 rounded-lg bg-warning/10">
@@ -216,10 +222,10 @@ export function Dashboard({ records }: Props) {
             <p className="text-xs text-muted-foreground">Você compensa o sábado durante a semana (8h48 por dia, 1h de intervalo).</p>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="shadow-card">
+      {(showRanking || showTasks) && <div className={`grid gap-6 ${showRanking && showTasks ? 'lg:grid-cols-2' : ''}`}>
+        {showRanking && <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
               <div className="p-2 rounded-lg bg-primary/10">
@@ -253,9 +259,9 @@ export function Dashboard({ records }: Props) {
               </div>
             ))}
           </CardContent>
-        </Card>
+        </Card>}
 
-        <Card className="shadow-card">
+        {showTasks && <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
               <div className="p-2 rounded-lg bg-warning/10">
@@ -287,10 +293,10 @@ export function Dashboard({ records }: Props) {
               <Badge variant="secondary">{taskPoints} pts</Badge>
             </div>
           </CardContent>
-        </Card>
-      </div>
+        </Card>}
+      </div>}
 
-      <div>
+      {showTasks && <div>
         <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
@@ -322,7 +328,7 @@ export function Dashboard({ records }: Props) {
             })}
           </CardContent>
         </Card>
-      </div>
+      </div>}
     </div>
   );
 }

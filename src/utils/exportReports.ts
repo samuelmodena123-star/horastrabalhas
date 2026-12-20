@@ -9,6 +9,7 @@ import { RankingResult, GRADE_LABELS, getRankingInsights } from '@/utils/ranking
 import {
   buildMirrorRows, mirrorTotals, mirrorRowToCells, MIRROR_HEADER, fmtBalance, fmtDateBR,
 } from '@/utils/mirrorUtils';
+import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
 
 export interface MirrorPerson {
   name: string;
@@ -48,7 +49,8 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
   doc.text('Espelho de Ponto', 14, 15);
   doc.setFontSize(9);
   doc.text(`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`, 14, 21);
-  let y = 27;
+  noticeLine(doc, 26);
+  let y = 32;
   summaryLines(p, ctx).forEach(l => { doc.text(l, 14, y); y += 5; });
   if (p.ranking) {
     getRankingInsights(p.ranking).forEach(i => { doc.text(`• ${i.text}`, 14, y); y += 5; });
@@ -70,6 +72,17 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
   }
 }
 
+/** Aviso de controle interno, em cinza e itálico, logo abaixo do cabeçalho. */
+function noticeLine(doc: jsPDF, y: number) {
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'italic');
+  doc.setTextColor(110, 110, 110);
+  doc.text(INTERNAL_CONTROL_NOTICE, 14, y);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(0, 0, 0);
+  doc.setFontSize(9);
+}
+
 export function exportMirrorPdf(people: MirrorPerson[], ctx: Ctx, closing: string, fileName: string, summary?: string[][]) {
   const doc = new jsPDF({ orientation: summary ? 'landscape' : 'portrait' });
   if (summary) {
@@ -77,8 +90,9 @@ export function exportMirrorPdf(people: MirrorPerson[], ctx: Ctx, closing: strin
     doc.text('Relatório geral de colaboradores', 14, 15);
     doc.setFontSize(9);
     doc.text(`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`, 14, 21);
+    noticeLine(doc, 26);
     autoTable(doc, {
-      startY: 26, head: [summary[0]], body: summary.slice(1),
+      startY: 30, head: [summary[0]], body: summary.slice(1),
       styles: { fontSize: 7, cellPadding: 1.2 }, headStyles: { fillColor: [245, 245, 245], textColor: [60, 60, 60], fontStyle: 'bold' }, theme: 'plain', alternateRowStyles: { fillColor: [250, 250, 250] }, bodyStyles: { textColor: [40, 40, 40] },
     });
   }
@@ -111,6 +125,7 @@ export async function exportMirrorExcel(people: MirrorPerson[], ctx: Ctx, closin
     addSheet(wb, 'Resumo', [
       ['Relatório geral de colaboradores'],
       [`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`],
+      [INTERNAL_CONTROL_NOTICE],
       [],
       ...summary,
     ], summary[0].map(() => 16));
@@ -125,6 +140,7 @@ export async function exportMirrorExcel(people: MirrorPerson[], ctx: Ctx, closin
     addSheet(wb, name, [
       ['Espelho de Ponto'],
       [`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`],
+      [INTERNAL_CONTROL_NOTICE],
       ...summaryLines(p, ctx).map(l => [l]),
       [],
       MIRROR_HEADER,

@@ -11,6 +11,8 @@ import { describeDbError } from '@/utils/dbErrors';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import { CalendarCog, Clock, Trash2 } from 'lucide-react';
+import { ModulesSettings } from './ModulesSettings';
+import { DbStatus } from './DbStatus';
 
 export function SettingsManager() {
   const { weeklyMinutes, saturdayMinutes, saveSchedule, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
@@ -78,6 +80,8 @@ export function SettingsManager() {
           <Button onClick={saveSched} disabled={saving || !validSchedule}>{saving ? 'Salvando...' : 'Salvar escala'}</Button>
         </div>
       </div>
+      <ModulesSettings />
+      <DbStatus />
     </div>
   );
 }

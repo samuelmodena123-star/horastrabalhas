@@ -39,13 +39,18 @@ const Index = () => {
   // A aba aberta fica na URL (?aba=ranking). Assim ela sobrevive a um recarregamento
   // da página e dá para mandar o link de uma aba específica.
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ['dashboard', 'register', 'mirror', 'tasks', 'ranking', ...(isAdmin ? ['admin'] : [])];
+  // A gestão pode desligar Tarefas e Ranking (Configurações). Desligado, a aba some para todos.
+  const { revision, modules } = usePayrollSettings();
+  const showTasks = modules?.tasks !== false;
+  const showRanking = modules?.ranking !== false;
+  const validTabs = ['dashboard', 'register', 'mirror', ...(showTasks ? ['tasks'] : []), ...(showRanking ? ['ranking'] : []), ...(isAdmin ? ['admin'] : [])];
+  // O Tailwind só gera classes escritas por extenso, por isso a tabela em vez de `sm:grid-cols-${n}`.
+  const tabColumns: Record<number, string> = { 3: 'sm:grid-cols-3 max-w-2xl', 4: 'sm:grid-cols-4 max-w-3xl', 5: 'sm:grid-cols-5 max-w-4xl', 6: 'sm:grid-cols-6 max-w-5xl' };
   const requestedTab = searchParams.get('aba');
   const activeTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : 'dashboard';
   const changeTab = (tab: string) => {
     setSearchParams(tab === 'dashboard' ? {} : { aba: tab }, { replace: true });
   };
-  const { revision } = usePayrollSettings();
   useEffect(() => {
     setViewMonth(getPayrollPeriodForDate(getTodayDate()));
   }, [revision]);
@@ -98,7 +103,7 @@ const Index = () => {
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
         <Tabs value={activeTab} onValueChange={changeTab} className="space-y-6">
-          <TabsList className={`grid h-auto w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-6 max-w-5xl' : 'grid-cols-2 sm:grid-cols-5 max-w-3xl'}`}>
+          <TabsList className={`grid h-auto w-full grid-cols-2 ${tabColumns[validTabs.length]}`}>
             <TabsTrigger value="dashboard" className="gap-2">
               <LayoutDashboard className="h-4 w-4" />
               Início
@@ -111,14 +116,18 @@ const Index = () => {
               <FileText className="h-4 w-4" />
               Espelho de Ponto
             </TabsTrigger>
-            <TabsTrigger value="tasks" className="gap-2">
-              <Trophy className="h-4 w-4" />
-              Tarefas
-            </TabsTrigger>
-            <TabsTrigger value="ranking" className="gap-2">
-              <Medal className="h-4 w-4" />
-              Ranking
-            </TabsTrigger>
+            {showTasks && (
+              <TabsTrigger value="tasks" className="gap-2">
+                <Trophy className="h-4 w-4" />
+                Tarefas
+              </TabsTrigger>
+            )}
+            {showRanking && (
+              <TabsTrigger value="ranking" className="gap-2">
+                <Medal className="h-4 w-4" />
+                Ranking
+              </TabsTrigger>
+            )}
             {isAdmin && (
               <TabsTrigger value="admin" className="gap-2">
                 <Shield className="h-4 w-4" />
@@ -201,13 +210,17 @@ const Index = () => {
             />
           </TabsContent>
 
-          <TabsContent value="tasks" className="mt-0">
-            <TasksPanel />
-          </TabsContent>
+          {showTasks && (
+            <TabsContent value="tasks" className="mt-0">
+              <TasksPanel />
+            </TabsContent>
+          )}
 
-          <TabsContent value="ranking" className="mt-0">
-            <RankingPanel key={revision} />
-          </TabsContent>
+          {showRanking && (
+            <TabsContent value="ranking" className="mt-0">
+              <RankingPanel key={revision} />
+            </TabsContent>
+          )}
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">

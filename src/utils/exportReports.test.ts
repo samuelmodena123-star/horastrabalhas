@@ -29,6 +29,8 @@ describe('exportMirrorExcel (exceljs)', () => {
     const ana = wb.getWorksheet('Ana')!;
     const values = ana.getSheetValues().flat().filter(Boolean).map(String);
     expect(values).toContain('Espelho de Ponto');
+    // Todo espelho exportado avisa que não é o ponto oficial.
+    expect(values.some(v => v.includes('não é o ponto oficial'))).toBe(true);
     expect(values).toContain('Seg 06/07');
     expect(values).toContain('08:00');
   });
