@@ -48,7 +48,7 @@ SELECT public.confere('Semana normal: sábado 18/07 é folga', works::text, 'fal
 SELECT public.confere('Ajuste: quinta 16/07 é folga', works::text || '/' || source, 'false/ajuste') FROM f WHERE date = '2026-07-16';
 SELECT public.confere('Semana normal com ajuste: total 33h36', sum(expected_minutes)::text, '2016') FROM f WHERE date BETWEEN '2026-07-13' AND '2026-07-19';
 SELECT public.confere('Sem escala: segunda vale a regra antiga (8h)', expected_minutes::text || '/' || source, '480/regra_geral') FROM g WHERE date = '2026-07-06';
-SELECT public.confere('Sem escala: sábado 4h com 2 batidas', expected_minutes::text || '/' || punches::text, '240/2') FROM g WHERE date = '2026-07-11';
+SELECT public.confere('Sem escala: sábado 4h com 4 batidas (5x2)', expected_minutes::text || '/' || punches::text, '240/4') FROM g WHERE date = '2026-07-11';
 SELECT public.confere('Sem escala: domingo folga', works::text, 'false') FROM g WHERE date = '2026-07-12';
 
 \echo '--- Validação dos modelos ---'

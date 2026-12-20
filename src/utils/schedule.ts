@@ -42,11 +42,15 @@ export function scheduledEntry(date: string, schedule?: ScheduleLookup): string 
   return schedule?.(date)?.entry1 || STANDARD_ENTRY;
 }
 
-/** Quantas batidas o colaborador registra na data. Sem escala: 2 no sábado, 4 nos outros dias. */
+/**
+ * Quantas batidas o colaborador registra na data.
+ * Com escala, vem do modelo do dia. Sem escala, 4 batidas em todos os dias, sábado
+ * inclusive (escala 5x2): entrada, saída para o intervalo, volta e saída.
+ */
 export function punchesOn(date: string, schedule?: ScheduleLookup): 2 | 4 {
   const day = schedule?.(date);
   if (day) return day.punches;
-  return getDayOfWeek(date) === 6 ? 2 : 4;
+  return 4;
 }
 
 /** Folga pela escala: o colaborador não precisa registrar ponto. */

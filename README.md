@@ -65,7 +65,7 @@ Fica na aba **Registrar**.
 
 ### Batidas progressivas
 - **Dia útil:** 4 batidas, nesta ordem: Entrada 1 → Saída 1 (almoço) → Entrada 2 → Saída 2.
-- **Sábado:** 2 batidas, entrada e saída, na regra geral. Com escala, o número de batidas segue a escala do dia.
+- **Sábado:** também 4 batidas (escala 5x2), com o intervalo descontado como nos dias úteis. Quem tem escala segue o número de batidas do modelo do dia.
 - O botão **"Registrar agora"** grava a próxima batida com o horário atual de Manaus.
 - As batidas precisam seguir a ordem: não dá para pular a Saída 1 e registrar a Entrada 2.
 - O **horário de cada batida vem do servidor**. Mudar o relógio do celular não altera o ponto.
@@ -387,6 +387,7 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0014 | Gestor(a) recebe os acessos do administrador |
 | 0015 | Apagar colaborador (só administrador) |
 | 0016 | Correções dos avisos de segurança do Lovable |
+| 0017 | Sábado com 4 batidas também na regra geral |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro.
 

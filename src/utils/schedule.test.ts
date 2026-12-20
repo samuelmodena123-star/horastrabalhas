@@ -36,7 +36,7 @@ describe('escala: jornada de cada dia', () => {
   });
   it('sábado de plantão tem 4 batidas; sem escala, 2', () => {
     expect(punchesOn('2026-07-11', plantao)).toBe(4);
-    expect(punchesOn('2026-07-11')).toBe(2);
+    expect(punchesOn('2026-07-11')).toBe(4); // sábado sem escala: 4 batidas (5x2)
   });
   it('4 batidas no sábado descontam o almoço', () => {
     expect(calculateWorkedMinutes({ dayType: 'saturday', entry1: '08:00', exit1: '12:00', entry2: '13:36', exit2: '18:00' })).toBe(504);
