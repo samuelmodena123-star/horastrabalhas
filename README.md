@@ -1,26 +1,385 @@
 # Ponto Fiscal
 
-crie uma ferramenta para controle de ponto de funcionario com 2 entradas e 2 saidas, e com opções como atestado, feriado, dia util, aos sabados somente 2 registro entrada e saida. Jornada de 44h
+Controle de ponto e jornada do **Setor Fiscal**. Cada colaborador registra as próprias batidas pelo celular ou computador, e o administrador acompanha horas, escalas, atestados, tarefas, avisos e o desempenho da equipe.
 
-This project was built with [Lovable](https://lovable.dev).
+O app usa o horário de **Manaus (UTC−4)** em todas as datas e batidas. O dia do app é o de Manaus, mesmo que o aparelho esteja em outro fuso.
 
-**Live app**: https://horastrabalhas.lovable.app
+- **App publicado:** https://horastrabalhas.lovable.app
+- **Editor no Lovable:** https://lovable.dev/projects/46d6cc22-6086-4e9d-b073-54c0a3c453d4
 
-## Build with Lovable
+---
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/46d6cc22-6086-4e9d-b073-54c0a3c453d4).
+## Sumário
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+1. [Quem usa e o que cada um vê](#quem-usa-e-o-que-cada-um-vê)
+2. [Cadastro e acesso](#cadastro-e-acesso)
+3. [Registro de ponto](#registro-de-ponto)
+4. [Jornada, escalas e plantões](#jornada-escalas-e-plantões)
+5. [Espelho de ponto e exportações](#espelho-de-ponto-e-exportações)
+6. [Cálculo das horas](#cálculo-das-horas)
+7. [Início (painel)](#início-painel)
+8. [Ranking](#ranking)
+9. [Tarefas e premiações](#tarefas-e-premiações)
+10. [Mural de avisos](#mural-de-avisos)
+11. [Atestados](#atestados)
+12. [Punições](#punições)
+13. [Painel do administrador](#painel-do-administrador)
+14. [Aparência: tema e cores](#aparência-tema-e-cores)
+15. [Segurança: o que o banco garante](#segurança-o-que-o-banco-garante)
+16. [Tecnologia](#tecnologia)
+17. [Rodar no computador](#rodar-no-computador)
+18. [Testes](#testes)
+19. [Banco de dados e migrations](#banco-de-dados-e-migrations)
+20. [Estrutura de pastas](#estrutura-de-pastas)
 
-## Development
+---
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Quem usa e o que cada um vê
+
+O app tem dois papéis:
+
+| Papel | Abas |
+|---|---|
+| **Colaborador** | Início, Registrar, Espelho de Ponto, Tarefas, Ranking |
+| **Administrador** | As mesmas abas, mais **Administração** |
+
+A aba aberta fica no endereço da página (por exemplo `?aba=ranking`). Assim ela continua aberta depois de recarregar a página ou trocar de janela, e dá para mandar o link de uma aba específica.
+
+A **primeira conta criada** no sistema vira administradora automaticamente. As demais entram como colaboradores.
+
+## Cadastro e acesso
+
+- **Login** com e-mail e senha.
+- **Cadastro** com nome, e-mail, senha (mínimo de 6 caracteres) e setor: *Assistente Administrativo* ou *Analista Fiscal*.
+- **Aprovação:** quem se cadastra fica **pendente** e não acessa nada até o administrador aprovar a conta. O administrador também pode recusar uma conta ou desativar um colaborador.
+- **Esqueci minha senha:** envia um link de redefinição por e-mail.
+
+## Registro de ponto
+
+Fica na aba **Registrar**.
+
+### Batidas progressivas
+- **Dia útil:** 4 batidas, nesta ordem: Entrada 1 → Saída 1 (almoço) → Entrada 2 → Saída 2.
+- **Sábado:** 2 batidas, entrada e saída, na regra geral. Com escala, o número de batidas segue a escala do dia.
+- O botão **"Registrar agora"** grava a próxima batida com o horário atual de Manaus.
+- As batidas precisam seguir a ordem: não dá para pular a Saída 1 e registrar a Entrada 2.
+- O **horário de cada batida vem do servidor**. Mudar o relógio do celular não altera o ponto.
+
+### Correção de batidas
+- O colaborador pode corrigir uma batida por alguns minutos depois de salvá-la. O padrão é **15 minutos**, e o administrador ajusta esse prazo em Configurações.
+- Depois desse prazo, só o administrador corrige.
+- O colaborador só registra o **dia de hoje**. Dias passados e futuros são lançados pelo administrador.
+
+### Tipo do dia
+| Tipo | Quem lança |
+|---|---|
+| Dia útil / Sábado | Automático, pela data |
+| Feriado, Feriado trabalhado (adicional de 100%), Atestado, Férias, Compensação | **Só o administrador** |
+
+O colaborador vê o tipo do dia, mas não pode mudá-lo. O banco também recusa a mudança, mesmo que alguém tente gravar direto pela API.
+
+### O que aparece na tela
+- Horas trabalhadas no dia, a meta do dia e o saldo, positivo (extras) ou negativo.
+- O **saldo parcial** conta só os períodos já encerrados, sem o tempo em andamento.
+- **Jornada semanal:** barra de progresso com quanto falta para a meta da semana. Para quem tem escala, a meta vem da escala.
+- **Minha escala:** os próximos 14 dias da escala do colaborador, com folgas, plantões e ajustes. Só aparece para quem tem escala cadastrada.
+- **Registros do período:** lista dos dias do período de folha, com total, dias trabalhados, média diária e feriados/atestados.
+- **Folga pela escala:** se o colaborador abrir um dia de folga, o app avisa que as horas desse dia contam como extra.
+- No **domingo** o registro fica bloqueado, a menos que a escala diga que a pessoa trabalha nesse dia.
+
+## Jornada, escalas e plantões
+
+### Regra geral (sem escala)
+Quem não tem escala segue a jornada configurada pelo administrador. O padrão é **44h por semana**, com **4h no sábado**:
+- Dia útil: (horas da semana − horas do sábado) ÷ 5. Com 44h e 4h, dá 8h por dia.
+- Sábado: as horas do sábado configuradas.
+- **Compensação de sábado:** o colaborador não trabalha no sábado e cumpre a jornada da semana de segunda a sexta (44h ÷ 5 = 8h48 por dia). O administrador liga e desliga isso por colaborador.
+
+### Escalas (modelos)
+O administrador cria **modelos de escala**: para cada dia da semana, se a pessoa trabalha e em quais horários. Já vêm dois modelos prontos:
+
+| Modelo | Dias | Horários | Semana |
+|---|---|---|---|
+| **Opção 1** · Segunda a sexta | seg–sex | 08:00–12:00 / 13:36–18:00 (8h24) | 42h |
+| **Opção 2** · Terça a sábado | ter–sáb, folga na segunda | 08:00–12:00 / 13:36–18:00 (8h24) | 42h |
+
+Cada modelo pode ter dias com 4 batidas (com almoço) ou 2 batidas (sem almoço).
+
+### De onde vem a jornada de um dia
+Para cada colaborador e cada data, o app escolhe a jornada nesta ordem de prioridade:
+
+1. **Ajuste do dia:** uma exceção pontual, como uma folga extra ou um horário diferente.
+2. **Plantão da semana:** a semana inteira (segunda a domingo) segue o modelo de plantão.
+3. **Escala padrão** do colaborador (por exemplo, a Opção 1).
+4. **Regra geral** (44h), para quem não tem escala.
+
+### Plantão de sábado
+Funciona como a planilha "Escala de plantão (sábado)":
+- Uma grade com os colaboradores nas linhas e os sábados do mês nas colunas.
+- Marcar **SIM** faz a semana inteira seguir o modelo de plantão (padrão: Opção 2). A pessoa trabalha no sábado e folga na segunda da mesma semana.
+- **NÃO** volta para a escala padrão do colaborador.
+- **ESCALA** aparece para quem já trabalha aos sábados pela escala padrão.
+
+Trabalhar num dia de folga não é bloqueado: as horas contam como **extra**.
+
+## Espelho de ponto e exportações
+
+A aba **Espelho de Ponto** mostra, dia a dia do período de folha:
+- data, tipo do dia, as 4 batidas, horas trabalhadas, saldo do dia e justificativa ou observação;
+- "Folga" nos dias de folga pela escala e "Sem registro" nos dias em que faltou ponto;
+- os totais do período: trabalhado, esperado, saldo, horas normais, DSR previsto, extras e feriado trabalhado.
+
+**Downloads:**
+- **PDF** do espelho, com campos para a assinatura do colaborador e do responsável.
+- **Excel (.xlsx)** do espelho.
+
+O administrador também gera, em **Relatórios**:
+- o **relatório geral em PDF**, com um resumo de todos os colaboradores;
+- o **espelho de todos**, em PDF ou Excel, com uma aba por colaborador e incluindo ranking, tarefas e premiações.
+
+As bibliotecas de PDF e Excel só são baixadas quando alguém exporta, para o app abrir mais rápido.
+
+### Período de folha
+O período segue o **dia de fechamento** configurado pelo administrador:
+- fechamento num dia fixo (de 1 a 28), por exemplo de 21/11 a 20/12; ou
+- fechamento no último dia do mês (em fevereiro, no dia 28).
+
+## Cálculo das horas
+
+- **Horas trabalhadas:** (Saída 1 − Entrada 1) + (Saída 2 − Entrada 2).
+  - Com as 4 batidas, o intervalo de almoço é de no mínimo **1h**. Se o almoço registrado for menor, o app desconta 1h mesmo assim.
+- **Saldo:** trabalhado − esperado. O esperado vem da escala ou da regra geral.
+- **Horas normais e extras:** o que passa da jornada prevista é extra.
+- **DSR previsto:** a carga da semana (segunda a sábado) ÷ 6, lançado no domingo. É uma **estimativa pela escala**, não um cálculo de folha.
+- **Feriado trabalhado:** as horas ficam separadas, para o adicional de 100%.
+- **Atestado, férias e feriado** não geram falta.
+
+O app **não calcula valores em dinheiro**, reflexos de extras nem descontos legais. Ele organiza as horas para conferência.
+
+## Início (painel)
+
+- Resumo do mês: horas trabalhadas, esperadas e saldo.
+- Mural de avisos (quando houver avisos).
+- Tarefas por situação: pendentes, em andamento, concluídas e aprovadas. Também mostra as tarefas atrasadas.
+- **Seus pontos em tarefas**, que contam só tarefas aprovadas.
+- Dicas personalizadas sobre a nota no ranking, por exemplo atrasos, dias sem registro ou excesso de horas.
+- O administrador vê os números da equipe inteira.
+
+## Ranking
+
+A aba **Ranking** mostra a classificação de **todos os colaboradores ativos** no período de folha. Cada colaborador vê a própria nota em destaque e a lista de todos.
+
+### Como a nota é calculada (0 a 100)
+- **70% horas:** perde pontos quem fica abaixo da carga esperada. Horas extras em excesso também tiram pontos, pela metade do peso.
+- **30% pontualidade:** perde pontos por **dia sem registro** e por **atraso**.
+  - Atraso é a entrada mais de **10 minutos** depois do horário previsto na escala (08:00 na regra geral).
+- **Atrasos repetidos:** a partir do 3º atraso no período, cada atraso tira mais 5 pontos da nota final.
+- Dias **justificados** pelo administrador não contam como atraso nem como falta.
+
+| Nota | Faixa |
+|---|---|
+| **S** · Excelente | 90 ou mais |
+| **A** · Ótimo | 80 a 89 |
+| **B** · Bom | 70 a 79 |
+| **C** · Atenção | 55 a 69 |
+| **D** · Péssimo | abaixo de 55 |
+
+Os pontos de premiação aparecem ao lado do nome.
+
+**Privacidade:** o ranking usa uma função do banco que entrega só o necessário para a nota: minutos trabalhados, se houve atraso e se foi justificado. O colaborador **não vê os horários de batida dos colegas**.
+
+## Tarefas e premiações
+
+### Tarefas
+- O administrador cria a tarefa com título, descrição, responsável, prazo e pontos.
+- O responsável muda o andamento: **Pendente → Em andamento → Concluída**.
+- Uma tarefa concluída fica **"Aguardando aprovação"**. Só o administrador aprova.
+- **Os pontos só contam quando a tarefa é aprovada.**
+- O colaborador não altera título, prazo ou pontos e não aprova a própria tarefa. O banco também bloqueia isso.
+
+### Premiações
+- O administrador dá premiações (título, descrição e pontos) a um colaborador, com o mês de referência.
+- A aba Tarefas mostra um ranking de pontos, somando tarefas aprovadas e premiações.
+
+## Mural de avisos
+
+- Aparece no **Início** e no **Registrar**, e fica escondido quando não há avisos.
+- **Tipos:** Aviso, Comunicado, Aniversário, Folga e Urgente.
+- **Para quem:** todos, um setor ou uma pessoa.
+- **Período de exibição:** data de início e, se quiser, data de término.
+- **Anexo:** uma imagem (JPG, JPEG ou PNG) ou um PDF, de até **10 MB**.
+  - As imagens aparecem no aviso e podem ser ampliadas. O PDF fica disponível para baixar.
+  - Os anexos ficam num armazenamento **privado**: só quem pode ver o aviso consegue abrir o arquivo.
+- Ao excluir um aviso, o anexo também é apagado.
+
+## Atestados
+
+**Colaborador** (em *Meus atestados*, na aba Registrar):
+- envia a foto ou o PDF do atestado (até 10 MB), com o período (de/até) e uma observação;
+- acompanha a situação: pendente, baixado ou recusado.
+
+**Administrador** (aba Atestados):
+- vê o arquivo e **dá baixa** ou **recusa**;
+- ao dar baixa, o app lança os dias do período como **Atestado** no ponto, sem falta e sem atraso;
+- o administrador também pode lançar um atestado direto, que já entra baixado.
+
+Os arquivos de atestado ficam num armazenamento **privado**.
+
+## Punições
+
+O administrador registra:
+- **Aviso de atraso**, **Aviso de falta**, **Advertência** ou **Suspensão**;
+- a data da ocorrência, o motivo e os pontos a descontar.
+
+Se quiser, o app envia um **aviso individual** para o colaborador no mural. Advertência e suspensão saem como aviso urgente.
+
+## Painel do administrador
+
+A aba **Administração** tem estas seções:
+
+| Seção | O que faz |
+|---|---|
+| **Colaboradores** | Aprovar ou recusar cadastros, editar nome e setor, ativar ou desativar, ligar a compensação de sábado. |
+| **Ponto** | Ver, corrigir e excluir os pontos de qualquer colaborador. Lançar feriado, férias, atestado e compensação. Escrever justificativas. |
+| **Premiações** | Dar e remover premiações. |
+| **Mensagens** | Criar e excluir avisos do mural, com anexo. |
+| **Relatórios** | Totais da equipe no período e exportações em PDF ou Excel. |
+| **Punições** | Registrar punições e avisar o colaborador. |
+| **Atestados** | Dar baixa ou recusar atestados. |
+| **Escalas** | Plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
+| **Configurações** | Dia de fechamento da folha, horas por semana, horas no sábado e prazo de correção das batidas, em minutos. |
+
+## Aparência: tema e cores
+
+- **Tema claro e escuro**, pelo botão da lua ou do sol no cabeçalho.
+- **Cores da marca:** cabeçalho preto, **amarelo MA** nos botões e destaques, neutros em cinza e alertas em laranja, para não confundir com o amarelo.
+- **Paleta por colaborador:** o botão de paleta no cabeçalho oferece Amarelo MA (padrão), Azul, Verde, Roxo, Rosa e Grafite.
+  - A escolha fica salva **na conta** de cada pessoa e vale em qualquer aparelho.
+  - Quando outra pessoa entra no mesmo aparelho, as cores dela são aplicadas.
+- As cores foram escolhidas para manter o texto legível, com contraste mínimo de 4,5:1. Um teste automático confere isso.
+
+## Segurança: o que o banco garante
+
+As regras importantes ficam **no banco** (Supabase/Postgres), não só na tela. Assim, mesmo quem tentar gravar direto pela API é barrado.
+
+- **Acesso aos dados:** cada colaborador lê só os próprios pontos, atestados e tarefas. O administrador lê tudo.
+- **Batidas:**
+  - a ordem é obrigatória;
+  - o horário vem do servidor;
+  - o prazo de correção vale também na API;
+  - o total de horas é recalculado no banco.
+- **Tipo do dia:** o colaborador só cria registros de dia útil ou sábado.
+- **Perfil:** o colaborador não muda o próprio setor, aprovação, situação (ativo ou inativo), compensação de sábado nem escala.
+- **Tarefas:** o responsável só avança o andamento e não aprova a própria tarefa.
+- **Escalas:** só o administrador cria ou altera escalas, plantões e ajustes.
+- **Arquivos:** os armazenamentos de atestados e de anexos de avisos são privados.
+- **Ranking:** a função do ranking não devolve os horários das batidas.
+
+## Tecnologia
+
+- **Front-end:** React 18, TypeScript e Vite.
+- **Interface:** Tailwind CSS e shadcn/ui (Radix), com ícones lucide-react.
+- **Dados:** TanStack React Query.
+- **Back-end:** Supabase (Lovable Cloud): autenticação, Postgres com RLS, funções SQL e armazenamento de arquivos.
+- **Exportação:** jsPDF e jspdf-autotable (PDF) e ExcelJS (Excel).
+- **Testes:** Vitest e Testing Library, mais testes de banco em Postgres.
+
+## Rodar no computador
+
+Você precisa do Node.js e do npm ([instalar com nvm](https://github.com/nvm-sh/nvm#installing-and-updating)).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone <url-deste-repositório>
+cd horastrabalhas
+npm ci
 npm run dev
 ```
+
+O app abre em `http://localhost:8080`. O arquivo `.env` aponta para o banco do Lovable Cloud.
+
+### Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Gera a versão de produção em `dist/` |
+| `npm run preview` | Abre a versão de produção localmente |
+| `npm test` | Roda os testes uma vez |
+| `npm run test:watch` | Roda os testes a cada alteração |
+| `npm run lint` | Verifica o código |
+
+## Testes
+
+### Testes do app (`npm test`)
+Cobrem, entre outros pontos:
+- cálculo de horas, saldo, DSR e feriado trabalhado;
+- período de folha e fechamento no fim do mês;
+- escalas: 8h24 por dia, 42h por semana, plantão, folga, ajuste e equivalência com a regra de 44h. Também rodam com o computador em outro fuso;
+- ranking: nota, atrasos pela escala, dias justificados e folgas;
+- regras de batida progressiva;
+- pontos de tarefa só quando aprovada;
+- mural de avisos e anexos;
+- exportação para Excel, abrindo o arquivo gerado;
+- tela de escalas do administrador;
+- paleta de cores e contraste;
+- registro de ponto: continuar na aba ao salvar, buscar mais de 1000 registros e bloquear tipos de dia para o colaborador.
+
+### Testes do banco (`scripts/db-test/`)
+Aplicam todas as migrations num Postgres local descartável, que imita o mínimo do Supabase, e conferem as regras de segurança.
+
+```sh
+PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
+```
+
+- `permissoes.test.sql`: tentativas de burlar as regras devem ser **BLOQUEADAS**, e o uso normal deve ser **PERMITIDO**.
+- `escalas.test.sql`: resolução das escalas, plantões e ajustes.
+- `ranking.test.sql`: o ranking visível para todos, sem os horários das batidas.
+
+O banco de produção nunca é usado nesses testes.
+
+## Banco de dados e migrations
+
+As migrations ficam em duas pastas e são aplicadas nesta ordem:
+
+1. `supabase/migrations/`: as tabelas base (perfis, papéis, pontos, tarefas, premiações, avisos).
+2. `drizzle/migrations/`, numeradas:
+
+| Migration | Conteúdo |
+|---|---|
+| 0000 | Configurações de folha, justificativa e compensação de sábado |
+| 0001 | Punições e atestados |
+| 0002 | Horas por semana e no sábado configuráveis |
+| 0003 | Aprovação de novos cadastros |
+| 0004 | Leitura restrita de tarefas, premiações e configurações |
+| 0005 | Fechamento no último dia do mês |
+| 0006 | Batidas progressivas, horário do servidor e prazo de correção |
+| 0007 | Anexos privados nos avisos |
+| 0008 | JPEG nos anexos |
+| 0009 | Colaborador não lança tipos especiais de dia nem altera tarefas ou o próprio perfil |
+| 0010 | Armazenamentos de atestados e avisos privados |
+| 0011 | Escalas de trabalho, plantões e ajustes |
+| 0012 | Ranking visível para todos |
+
+**Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro.
+
+## Estrutura de pastas
+
+```
+src/
+  pages/          Telas: Index (abas), Auth (login/cadastro), NotFound
+  components/     Componentes das abas (registro, espelho, ranking, tarefas, mural…)
+    admin/        Seções do painel do administrador
+    ui/           Componentes base (shadcn/ui)
+  hooks/          Dados e estado: autenticação, pontos, escalas, avisos, paleta…
+  utils/          Regras puras e testadas: horas, folha, escalas, ranking, exportação
+  integrations/   Cliente e tipos do Supabase
+  assets/         Logo
+drizzle/migrations/   Migrations numeradas do banco
+supabase/migrations/  Migrations base
+scripts/db-test/      Testes das regras do banco em Postgres local
+public/               Favicon, ícones e logo
+```
+
+---
+
+Projeto criado com [Lovable](https://lovable.dev). Tudo o que entra na branch `main` do GitHub é sincronizado com o Lovable, e vice-versa.
