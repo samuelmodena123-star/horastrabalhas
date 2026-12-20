@@ -64,6 +64,7 @@ export function TasksPanel() {
   const [filter, setFilter] = useState<'todas' | 'minhas'>('minhas');
 
   const [taskOpen, setTaskOpen] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [rewardOpen, setRewardOpen] = useState(false);
   const [newTask, setNewTask] = useState({ title: '', description: '', points: 10, assigned_to: '', due_date: '' });
   const [newReward, setNewReward] = useState({ user_id: '', title: '', description: '', points: 0 });
@@ -74,6 +75,8 @@ export function TasksPanel() {
       supabase.from('rewards').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('user_id, name, sector'),
     ]);
+    const failed = t.error ?? r.error;
+    setLoadError(failed ? `Não foi possível carregar tarefas e premiações. ${describeDbError(failed)}` : null);
     if (t.data) setTasks(t.data as Task[]);
     if (r.data) setRewards(r.data as Reward[]);
     if (p.data) setEmployees(p.data as Employee[]);
@@ -172,6 +175,7 @@ export function TasksPanel() {
 
   return (
     <div className="space-y-6">
+      {loadError && <p className="text-sm text-destructive">{loadError}</p>}
       <Card className="shadow-card">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3">

@@ -16,6 +16,7 @@ import { formatMinutesToTime, getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { ScheduleRequestsManager } from './ScheduleRequestsManager';
 
 const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -62,6 +63,7 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
     {admin.loadError && (
       <p className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{admin.loadError}</p>
     )}
+    <div className="mb-4"><ScheduleRequestsManager employees={employees} /></div>
     <Tabs defaultValue="plantao" className="space-y-4">
       <TabsList>
         <TabsTrigger value="plantao">Plantão do mês</TabsTrigger>

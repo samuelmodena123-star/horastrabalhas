@@ -13,6 +13,8 @@ const days = (works: number[]) => Array.from({ length: 7 }, (_, weekday) => ({
   entry2: works.includes(weekday) ? '13:36' : null, exit2: works.includes(weekday) ? '18:00' : null,
 }));
 
+// Os pedidos de folga/troca têm teste próprio (e usam React Query); aqui só o plantão.
+vi.mock('./ScheduleRequestsManager', () => ({ ScheduleRequestsManager: () => null }));
 vi.mock('@/utils/timeUtils', async (orig) => ({ ...(await orig<object>()), getTodayDate: () => '2026-07-10' }));
 vi.mock('@/hooks/useScheduleAdmin', () => ({
   useScheduleAdmin: () => ({

@@ -80,7 +80,10 @@ Fica na aba **Registrar**.
 
 ### Lembretes e app instalado
 - Em **Registrar Ponto**, **Ativar lembretes** avisa 5 minutos depois do horário da escala se a batida ainda não foi registrada.
-- Os lembretes funcionam com o app aberto ou em segundo plano. Com o app totalmente fechado o celular não avisa, porque isso exigiria um servidor de notificações.
+- Os lembretes funcionam com o app aberto ou em segundo plano. Com o app totalmente fechado, os lembretes de batida não chegam.
+- **Notificações da gestão** (botão **Ligar**, no Registrar) chegam mesmo com o app fechado: aviso novo no mural, mudança na sua escala e resposta aos seus pedidos de folga ou troca. A gestão recebe os pedidos novos. No iPhone, só funciona com o app instalado na tela inicial (iOS 16.4 ou mais novo).
+  - Quem envia é a função `enviar-push` (em `supabase/functions/`). As chaves de envio são criadas por ela mesma no primeiro uso e ficam numa tabela que só o servidor lê: não é preciso configurar nada.
+  - A notificação é um extra. O registro oficial da comunicação continua sendo o aviso no mural.
 - O app pode ser **instalado** na tela inicial (botão **Instalar app** no Android/Chrome; no iPhone, Compartilhar → Adicionar à Tela de Início).
 - Sem internet, aparece um aviso: o ponto precisa de conexão para registrar as batidas.
 
@@ -135,6 +138,20 @@ Funciona como a planilha "Escala de plantão (sábado)":
 - **ESCALA** aparece para quem já trabalha aos sábados pela escala padrão.
 
 Trabalhar num dia de folga não é bloqueado: as horas contam como **extra**.
+
+### Minha escala
+No Registrar, o quadro **Minha escala** mostra os próximos 14 dias. Ele aparece sempre: sem escala cadastrada, avisa que vale a jornada geral; se a busca falhar, mostra o erro em vez de sumir.
+
+### Pedidos de folga e troca
+- No Registrar, **Pedir folga ou troca**:
+  - **Folga:** escolhe o dia e o motivo.
+  - **Troca com colega:** escolhe o seu dia que o colega assume e, se combinado, o dia do colega que você assume em troca.
+- O colega da troca vê o pedido no Registrar. A gestão recebe na aba **Escalas** (com um número na aba) e aprova ou recusa, com uma resposta opcional.
+- **Ao aprovar, a escala muda sozinha:** o banco grava os ajustes dos dias (folga para um, o mesmo horário para o outro) e o aviso automático avisa os dois no mural.
+- Só dá para pedir dias de hoje em diante. Um pedido aberto por dia; para mudar, cancele e peça de novo.
+
+### Escala da equipe
+No Registrar, **Escala da equipe** mostra para todos quem está escalado em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
 
 ## Espelho de ponto e exportações
 
@@ -248,10 +265,13 @@ Os pontos de premiação aparecem ao lado do nome.
 - **Para quem:** todos, um setor ou uma pessoa.
 - **Período de exibição:** data de início e, se quiser, data de término.
 - **Anexo:** uma imagem (JPG, JPEG ou PNG) ou um PDF, de até **10 MB**.
-  - As imagens aparecem no aviso e podem ser ampliadas. O PDF fica disponível para baixar.
+  - As imagens aparecem no aviso e podem ser ampliadas.
+  - O PDF **abre dentro do app** (botão **Ver PDF**), página por página, com zoom; **Baixar** é opcional. O leitor é o pdf.js, o mesmo do Firefox, e funciona igual no celular e no computador (no Android, abrir o PDF numa aba costuma só baixar o arquivo).
   - Os anexos ficam num armazenamento **privado**: só quem pode ver o aviso consegue abrir o arquivo. O link de cada anexo vale 2 minutos e é renovado sozinho enquanto a tela está aberta.
 - Só colaboradores **aprovados e ativos** veem os avisos, e só entre a data de início e a de término.
 - Ao excluir um aviso, o anexo também é apagado.
+- **Confirmação de leitura:** cada aviso tem o botão **Li**. Em Mensagens, a gestão vê "Lido por 3 de 5" e, ao tocar, quem leu e quem ainda não leu.
+- Aviso publicado para hoje também vai como notificação para o celular de quem ligou as notificações.
 - **Aviso automático de escala:** quando a gestão muda a escala da semana, o plantão ou o horário de um dia (inclusive folga), a pessoa recebe um aviso individual no mural, do tipo Folga, que some depois da data. Se a mudança for refeita, o aviso anterior é substituído (não acumula). Mudanças em dias que já passaram não geram aviso. Cada aviso pessoal aparece só no mural de quem ele é.
 
 ## Atestados
@@ -280,11 +300,14 @@ A aba **Administração** tem estas seções:
 | **Ponto** | Ver, corrigir e excluir os pontos de qualquer colaborador. Lançar feriado, férias, atestado e compensação. Escrever justificativas. Ver o histórico de cada dia. |
 | **Ajustes** | Pedidos de ajuste dos colaboradores, com o ponto atual ao lado do pedido. Aprovar corrige o ponto; recusar guarda a resposta. |
 | **Premiações** | Dar e remover premiações (some com o módulo de Tarefas desligado). |
-| **Mensagens** | Criar e excluir avisos do mural, com anexo. |
+| **Mensagens** | Criar e excluir avisos do mural, com anexo, e ver quem já leu cada um. |
 | **Relatórios** | Totais da equipe no período e exportações em PDF ou Excel. |
 | **Atestados** | Aprovar ou recusar os atestados avisados e apagar arquivos antigos. |
-| **Escalas** | Plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
-| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado, prazo de correção das batidas, **módulos do app** (Ranking, Tarefas e premiações) e **Status do banco**. |
+| **Escalas** | Pedidos de folga e troca (aprovar ou recusar), plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
+| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado, prazo de correção das batidas, **módulos do app** (Ranking, Tarefas e premiações), **cópia de segurança** e **Status do banco**. |
+
+### Cópia de segurança
+Em **Configurações**, **Baixar cópia de segurança** gera uma planilha Excel com todos os dados do app, uma aba por assunto (colaboradores, pontos, escalas, avisos, pedidos, configurações...). Serve para guardar fora do Lovable Cloud. Ela tem dados de todos os colaboradores: guarde num lugar seguro. Anexos não entram.
 
 ### Status do banco
 Em **Configurações**, a gestão vê quais migrações já estão aplicadas no banco real. Para cada uma que falta, o botão **Ver SQL** mostra o comando pronto para copiar e colar no SQL editor do Lovable Cloud (já com a linha que atualiza a API). A verificação vem na 0025: enquanto ela não for aplicada, a tela avisa que é ela que falta.
@@ -402,6 +425,7 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `historico.test.sql`: o histórico registra quem fez cada alteração, ninguém o edita, e some ao apagar o colaborador.
 - `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
 - `fechamento.test.sql`: só o administrador define o fechamento de um mês.
+- `comunicacao.test.sql`: pedidos de folga e troca (só para dia futuro, só em nome próprio, colega ativo, só a gestão aprova, a escala muda sozinha), leitura dos avisos, escala da equipe sem desativados e inscrições de notificação.
 - `controle.test.sql`: punições fora, atestado sem arquivo, módulos só pela gestão, status do banco e aviso automático de escala (só para a pessoa, substituído ao refazer, nada para dias passados).
 - `banco.test.sql` também confere os acertos: lançamento a partir da data, "definir saldo" recomeçando o banco e só a gestão lançando.
 
@@ -442,10 +466,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0023 | Fechamento da folha por mês |
 | 0024 | Acertos do banco de horas (extras pagas, banco zerado) |
 | 0025 | Controle interno: punições removidas, atestado sem arquivo, módulos opcionais, aviso automático de escala e status do banco |
+| 0026 | Pedidos de folga e troca, confirmação de leitura dos avisos, escala da equipe e notificações no celular |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024 e a 0025 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql` e `aplicar_migracao_0025.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024, a 0025 e a 0026 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql`, `aplicar_migracao_0025.sql` e `aplicar_migracao_0026.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 
@@ -461,7 +486,7 @@ src/
   assets/         Logo
 drizzle/migrations/   Migrations numeradas do banco
 supabase/migrations/  Migrations base
-supabase/functions/   Função ler-espelho (lê a foto do espelho do RH com IA)
+supabase/functions/   Funções do servidor: ler-espelho (lê a foto do espelho do RH com IA) e enviar-push (notificações no celular)
 scripts/db-test/      Testes das regras do banco em Postgres local
 public/               Favicon, ícones e logo
 ```

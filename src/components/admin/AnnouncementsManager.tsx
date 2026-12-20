@@ -14,12 +14,15 @@ import {
   ANNOUNCEMENT_LABELS,
   ANNOUNCEMENT_COLORS,
   AnnouncementType,
+  type Announcement,
   AnnouncementAudience,
 } from '@/hooks/useAnnouncements';
 import { formatShortDate, getTodayDate } from '@/utils/timeUtils';
 import { AnnouncementAttachment } from '@/components/AnnouncementAttachment';
 import { validateAnnouncementFile } from '@/lib/announcementAttachments';
 import { toast } from 'sonner';
+import { sendPush, type PushTarget } from '@/utils/push';
+import { useAnnouncementReads } from '@/hooks/useAnnouncementReads';
 
 interface Props {
   employees: Employee[];
@@ -67,6 +70,12 @@ export function AnnouncementsManager({ employees }: Props) {
       expires_at: expiresAt || null,
     }, file);
     setSaving(false);
+    // Aviso que já está valendo hoje também vai para o celular de quem tem as notificações ligadas.
+    if (ok && startsAt <= getTodayDate()) {
+      const target: PushTarget = audience === 'pessoa' ? { audience: 'pessoa', targetUser }
+        : audience === 'setor' ? { audience: 'setor', sector: targetSector } : { audience: 'todos' };
+      sendPush(target, title.trim(), message.trim().slice(0, 180), '/?aba=register');
+    }
     if (ok) {
       setTitle('');
       setMessage('');
@@ -78,6 +87,10 @@ export function AnnouncementsManager({ employees }: Props) {
   };
 
   const nameOf = (id: string | null) => employees.find(e => e.user_id === id)?.name || 'Colaborador';
+  const { available: readsAvailable, reads } = useAnnouncementReads();
+  /** Quem deveria ler: os ativos e aprovados do público do aviso. */
+  const recipientsOf = (a: Announcement) => employees.filter(e => e.active && e.approvalStatus === 'aprovado' && (
+    a.audience === 'todos' || (a.audience === 'setor' && e.sector === a.target_sector) || (a.audience === 'pessoa' && e.user_id === a.target_user)));
 
   return (
     <div className="space-y-6">
@@ -216,6 +229,7 @@ export function AnnouncementsManager({ employees }: Props) {
                         ? SECTOR_LABELS[a.target_sector || ''] || 'Setor'
                         : nameOf(a.target_user)}
                   </p>
+                  {readsAvailable && <ReadStatus readers={reads.filter(r => r.announcementId === a.id).map(r => r.userId)} recipients={recipientsOf(a)} />}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <Button variant="ghost" size="icon" onClick={() => togglePin(a.id, !a.pinned)} aria-label={a.pinned ? 'Desafixar' : 'Fixar'} title={a.pinned ? 'Desafixar' : 'Fixar'}>
@@ -231,5 +245,23 @@ export function AnnouncementsManager({ employees }: Props) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** "Lido por 3 de 5", com quem ainda não leu ao tocar. */
+function ReadStatus({ readers, recipients }: { readers: string[]; recipients: Employee[] }) {
+  const read = recipients.filter(e => readers.includes(e.user_id));
+  const missing = recipients.filter(e => !readers.includes(e.user_id));
+  if (recipients.length === 0) return null;
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-muted-foreground">
+        Lido por <strong className={missing.length === 0 ? 'text-success' : 'text-foreground'}>{read.length} de {recipients.length}</strong>
+      </summary>
+      <div className="mt-1 space-y-0.5 pl-3">
+        {read.length > 0 && <p><span className="text-success">Leram:</span> {read.map(e => e.name).join(', ')}</p>}
+        {missing.length > 0 && <p><span className="text-warning">Ainda não leram:</span> {missing.map(e => e.name).join(', ')}</p>}
+      </div>
+    </details>
   );
 }

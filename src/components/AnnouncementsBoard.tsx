@@ -1,4 +1,7 @@
-import { Megaphone, Pin } from 'lucide-react';
+import { Megaphone, Pin, Check } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAnnouncementReads } from '@/hooks/useAnnouncementReads';
+import { describeDbError } from '@/utils/dbErrors';
 import { useAnnouncements, ANNOUNCEMENT_COLORS, ANNOUNCEMENT_LABELS } from '@/hooks/useAnnouncements';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +11,8 @@ import { formatShortDate } from '@/utils/timeUtils';
 
 export function AnnouncementsBoard() {
   const { announcements, loading, error, reload } = useAnnouncements();
+  // "Li": a gestão vê quem já leu cada aviso.
+  const { available: readsAvailable, readByMe, markRead } = useAnnouncementReads();
   if (!loading && !error && announcements.length === 0) return null;
   return (
     <Card className="border-primary/30 border-t-4 border-t-primary bg-primary/5 shadow-card" aria-label="Mural de avisos">
@@ -26,6 +31,12 @@ export function AnnouncementsBoard() {
               <h3 className="break-words font-semibold">{a.title}</h3>
               <p className="mt-1 whitespace-pre-line break-words text-sm text-muted-foreground">{a.message}</p>
               <AnnouncementAttachment announcement={a} />
+              {readsAvailable && (readByMe(a.id)
+                ? <p className="mt-3 flex items-center gap-1 text-xs text-success"><Check className="h-3.5 w-3.5" />Lido</p>
+                : <Button size="sm" variant="outline" className="mt-3 h-8 gap-1" disabled={markRead.isPending}
+                    onClick={() => markRead.mutate(a.id, { onError: e => toast.error(describeDbError(e as { code?: string; message?: string })) })}>
+                    <Check className="h-3.5 w-3.5" />Li
+                  </Button>)}
             </article>)}
           </div>
         )}

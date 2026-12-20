@@ -13,6 +13,7 @@ import { SchedulesManager } from './admin/SchedulesManager';
 import { AdjustmentsManager } from './admin/AdjustmentsManager';
 import { TodayPanel } from './admin/TodayPanel';
 import { useAdjustments } from '@/hooks/useAdjustments';
+import { useScheduleRequests } from '@/hooks/useScheduleRequests';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
@@ -32,6 +33,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
   // Quantos pedidos de ajuste esperam resposta (aparece na aba).
   const pendingAdjustments = useAdjustments({ onlyPending: true }).query.data;
   const pendingCount = Array.isArray(pendingAdjustments) ? pendingAdjustments.length : 0;
+  // Pedidos de folga e troca esperando resposta (aparece na aba Escalas).
+  const pendingSchedule = useScheduleRequests({ onlyPending: true }).query.data;
+  const pendingScheduleCount = Array.isArray(pendingSchedule) ? pendingSchedule.length : 0;
 
   return (
     <Card className="shadow-card border-primary/20">
@@ -76,6 +80,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             </TabsTrigger>
             <TabsTrigger value="schedules" className="gap-1.5 text-xs sm:text-sm">
               <CalendarClock className="h-4 w-4" /> Escalas
+              {pendingScheduleCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingScheduleCount}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="settings" className="gap-1.5 text-xs sm:text-sm">
               <Settings className="h-4 w-4" /> Configurações

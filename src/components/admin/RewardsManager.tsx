@@ -16,6 +16,7 @@ import { Employee } from '@/hooks/useEmployees';
 import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
 import { Award, Plus, Trash2, Sparkles } from 'lucide-react';
+import { describeDbError } from '@/utils/dbErrors';
 
 interface Reward {
   id: string;
@@ -30,6 +31,7 @@ interface Reward {
 export function RewardsManager({ employees }: { employees: Employee[] }) {
   const { user } = useAuth();
   const [rewards, setRewards] = useState<Reward[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     user_id: '',
@@ -40,8 +42,9 @@ export function RewardsManager({ employees }: { employees: Employee[] }) {
   });
 
   const load = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('rewards').select('*').order('created_at', { ascending: false });
+    setLoadError(error ? `Não foi possível carregar as premiações. ${describeDbError(error)}` : null);
     setRewards((data || []) as Reward[]);
   }, []);
 
@@ -78,6 +81,7 @@ export function RewardsManager({ employees }: { employees: Employee[] }) {
 
   return (
     <div className="space-y-4">
+      {loadError && <p className="text-sm text-destructive">{loadError}</p>}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <Award className="h-4 w-4" /> Premiações concedidas ({rewards.length})
