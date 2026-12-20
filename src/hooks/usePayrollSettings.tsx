@@ -14,6 +14,19 @@ interface PayrollSettingsContextValue {
   saveSchedule: (weekly: number, saturday: number) => Promise<void>;
 }
 
+/** Traduz o erro do Supabase num motivo que a pessoa entende; o código técnico vai junto para suporte. */
+export function describeSettingsError(err: unknown): string {
+  const e = (err ?? {}) as { code?: string; message?: string; status?: number };
+  const detail = [e.code, e.message].filter(Boolean).join(' · ');
+  // PGRST116 = nenhuma linha: o banco só libera as configurações para contas aprovadas (ou admin).
+  const reason = e.code === 'PGRST116'
+    ? 'Sua conta não tem acesso às configurações: ela pode estar aguardando aprovação, ter sido desativada, ou a sessão expirou.'
+    : e.code === 'PGRST301' || e.status === 401 || /jwt/i.test(e.message ?? '')
+      ? 'A sessão expirou. Saia e entre de novo.'
+      : 'Verifique a conexão e tente novamente.';
+  return detail ? `${reason} (${detail})` : reason;
+}
+
 const PayrollSettingsContext = createContext<PayrollSettingsContextValue | null>(null);
 
 export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
@@ -22,11 +35,12 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [punchEditToleranceMinutes, setPunchEditToleranceMinutes] = useState(15);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  // Guarda o motivo da falha para mostrar na tela: sem ele não dá para saber se é permissão, sessão ou rede.
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(false);
+    setError(null);
     try {
       const { data, error: queryError } = await supabase.from('app_settings')
         .select('payroll_closing_day, weekly_minutes, saturday_minutes, punch_edit_tolerance_minutes').eq('id', 1).single();
@@ -36,8 +50,9 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
       setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
       setSchedule(getWorkSchedule());
       setPunchEditToleranceMinutes(data.punch_edit_tolerance_minutes ?? 15);
-    } catch {
-      setError(true);
+    } catch (err) {
+      console.error('Erro ao carregar app_settings:', err);
+      setError(describeSettingsError(err));
     } finally {
       setLoading(false);
     }
@@ -79,7 +94,12 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   if (error) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
       <p>Não foi possível carregar as configurações da folha.</p>
-      <Button onClick={() => void load()}>Tentar novamente</Button>
+      <p className="max-w-md text-sm text-muted-foreground">{error}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={() => void load()}>Tentar novamente</Button>
+        {/* Sem cabeçalho nesta tela, este é o único jeito de trocar de conta ou renovar a sessão. */}
+        <Button variant="outline" onClick={() => void supabase.auth.signOut().finally(() => window.location.assign('/auth'))}>Sair e entrar de novo</Button>
+      </div>
     </div>
   );
 
