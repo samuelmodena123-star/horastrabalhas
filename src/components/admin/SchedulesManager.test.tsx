@@ -4,6 +4,8 @@ import { SchedulesManager } from './SchedulesManager';
 import type { Employee } from '@/hooks/useEmployees';
 
 const setWeek = vi.fn().mockResolvedValue(true);
+const setWeekMany = vi.fn().mockResolvedValue(true);
+const clearWeekMany = vi.fn().mockResolvedValue(true);
 const clearWeek = vi.fn().mockResolvedValue(true);
 const days = (works: number[]) => Array.from({ length: 7 }, (_, weekday) => ({
   weekday, works: works.includes(weekday),
@@ -23,18 +25,18 @@ vi.mock('@/hooks/useScheduleAdmin', () => ({
     weeks: [{ user_id: 'ana', week_start: '2026-07-06', schedule_id: 'op2' }],
     overrides: [],
     loading: false,
-    setWeek, clearWeek,
+    setWeek, clearWeek, setWeekMany, clearWeekMany,
     setDefaultSchedule: vi.fn(), saveOverride: vi.fn(), deleteOverride: vi.fn(),
     saveTemplate: vi.fn(), deleteTemplate: vi.fn(), setShiftTemplate: vi.fn(),
   }),
 }));
 
-const emp = (user_id: string, name: string): Employee => ({
-  user_id, name, sector: '', active: true, isAdmin: false, saturdayCompensation: false, workScheduleId: 'op1', approvalStatus: 'aprovado', trackingStart: '2026-01-01', bankOpeningMinutes: 0,
+const emp = (user_id: string, name: string, sector = ''): Employee => ({
+  user_id, name, sector, active: true, isAdmin: false, saturdayCompensation: false, workScheduleId: 'op1', approvalStatus: 'aprovado', trackingStart: '2026-01-01', bankOpeningMinutes: 0,
 });
 
 describe('SchedulesManager · plantão do mês', () => {
-  beforeEach(() => { setWeek.mockClear(); clearWeek.mockClear(); });
+  beforeEach(() => { vi.clearAllMocks(); });
 
   it('mostra os sábados do mês como colunas e marca SIM/NÃO', () => {
     render(<SchedulesManager employees={[emp('ana', 'Ana'), emp('bia', 'Bia')]} reloadEmployees={() => {}} />);
@@ -53,5 +55,22 @@ describe('SchedulesManager · plantão do mês', () => {
     render(<SchedulesManager employees={[emp('ana', 'Ana')]} reloadEmployees={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'SIM' }));
     await waitFor(() => expect(clearWeek).toHaveBeenCalledWith('ana', '2026-07-06'));
+  });
+
+  it('filtra por função e marca o plantão só de quem está na lista', async () => {
+    render(<SchedulesManager reloadEmployees={() => {}} employees={[
+      emp('ana', 'Ana', 'analista_fiscal'), emp('bia', 'Bia', 'assistente_administrativo'), emp('cris', 'Cris', 'assistente_administrativo'),
+    ]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Assistentes/ }));
+    expect(screen.queryByText('Ana')).not.toBeInTheDocument();
+    expect(screen.getByText('Bia')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar plantão de todos em 18/07/2026' }));
+    await waitFor(() => expect(setWeekMany).toHaveBeenCalledWith(['bia', 'cris'], '2026-07-13', 'op2'));
+  });
+
+  it('tirar o plantão de todos só desfaz quem está no modelo de plantão', async () => {
+    render(<SchedulesManager employees={[emp('ana', 'Ana'), emp('bia', 'Bia')]} reloadEmployees={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar plantão de todos em 11/07/2026' }));
+    await waitFor(() => expect(clearWeekMany).toHaveBeenCalledWith(['ana'], '2026-07-06'));
   });
 });

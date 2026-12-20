@@ -110,6 +110,14 @@ export function useScheduleAdmin(from: string, to: string) {
       () => supabase.from('schedule_weeks').delete().eq('user_id', userId).eq('week_start', weekStart),
       'Semana voltou para a escala padrão', 'schedule-weeks'),
 
+    /** Plantão de vários colaboradores na mesma semana, numa gravação só (um aviso só na tela). */
+    setWeekMany: (userIds: string[], weekStart: string, scheduleId: string) => run(
+      () => supabase.from('schedule_weeks').upsert(userIds.map(user_id => ({ user_id, week_start: weekStart, schedule_id: scheduleId }))),
+      `Plantão marcado para ${userIds.length} colaborador(es)`, 'schedule-weeks'),
+    clearWeekMany: (userIds: string[], weekStart: string) => run(
+      () => supabase.from('schedule_weeks').delete().in('user_id', userIds).eq('week_start', weekStart),
+      `${userIds.length} colaborador(es) voltaram para a escala padrão`, 'schedule-weeks'),
+
     setDefaultSchedule: (userId: string, scheduleId: string | null) => run(
       () => supabase.from('profiles').update({ work_schedule_id: scheduleId }).eq('user_id', userId),
       'Escala padrão atualizada', 'employees'),
