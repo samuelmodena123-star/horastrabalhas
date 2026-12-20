@@ -51,6 +51,9 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     const wasManager = before?.sector === MANAGER_SECTOR;
     const isManager = editing.sector === MANAGER_SECTOR;
     // Sair da função de gestor tira o acesso de admin; não deixe alguém fazer isso consigo mesmo por engano.
+    if (editing.user_id === user?.id && before && editing.active !== before.active) {
+      return toast.error('Você não pode desativar a sua própria conta');
+    }
     if (editing.user_id === user?.id && wasManager && !isManager) {
       return toast.error('Você não pode tirar a sua própria função de gestor(a): perderia o acesso de administrador.');
     }
@@ -67,6 +70,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
   };
 
   const toggleActive = async (emp: Employee) => {
+    if (emp.user_id === user?.id) return toast.error('Você não pode desativar a sua própria conta');
     const { error } = await supabase
       .from('profiles')
       .update({ active: !emp.active })

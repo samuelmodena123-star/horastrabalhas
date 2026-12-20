@@ -19,6 +19,8 @@ GRANT EXECUTE ON FUNCTION public.confere(text, text, text), public.tentar(text) 
 INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-00000000000a');
 INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-00000000000f');
 INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-000000000009');
+-- O admin é definido explicitamente (cadastro novo é sempre usuário comum).
+INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-0000-0000-00000000000a', 'admin') ON CONFLICT DO NOTHING;
 UPDATE public.profiles SET approval_status = 'aprovado';
 UPDATE public.profiles SET work_schedule_id = (SELECT id FROM public.work_schedules WHERE name LIKE 'Opção 1%')
  WHERE user_id = '00000000-0000-0000-0000-00000000000f';

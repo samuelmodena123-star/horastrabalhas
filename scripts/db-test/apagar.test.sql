@@ -3,6 +3,8 @@
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000a', '{"name":"Admin"}');
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000b', '{"name":"Bia"}');
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000c', '{"name":"Caio"}');
+-- O admin é definido explicitamente (cadastro novo é sempre usuário comum).
+INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-0000-0000-00000000000a', 'admin') ON CONFLICT DO NOTHING;
 UPDATE public.profiles SET approval_status = 'aprovado';
 SET session_replication_role = replica;  -- semeia dados sem passar pelos gatilhos de regra
 INSERT INTO public.time_records (user_id, date, entry1) VALUES ('00000000-0000-0000-0000-00000000000b', '2026-07-06', '08:00'), ('00000000-0000-0000-0000-00000000000c', '2026-07-06', '08:00');

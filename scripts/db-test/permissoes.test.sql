@@ -12,6 +12,8 @@ GRANT EXECUTE ON FUNCTION public.tentar(text) TO authenticated;
 -- 1º usuário vira admin; o 2º é funcionário (aprovado em seguida)
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000a', '{"name":"Admin"}');
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000f', '{"name":"Func"}');
+-- O admin é definido explicitamente (cadastro novo é sempre usuário comum).
+INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-0000-0000-00000000000a', 'admin') ON CONFLICT DO NOTHING;
 UPDATE public.profiles SET approval_status = 'aprovado';
 INSERT INTO public.tasks (id, title, points, assigned_to) VALUES ('00000000-0000-0000-0000-000000000071', 'Tarefa', 10, '00000000-0000-0000-0000-00000000000f');
 

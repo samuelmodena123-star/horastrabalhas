@@ -6,6 +6,8 @@ $$ SELECT public.has_role(u::uuid, 'admin') $$;
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000a', '{"name":"Admin"}');
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000b', '{"name":"Gestora","sector":"analista_fiscal"}');
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-00000000000c', '{"name":"Esperto","sector":"gestor"}');
+-- O admin é definido explicitamente (cadastro novo é sempre usuário comum).
+INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-0000-0000-00000000000a', 'admin') ON CONFLICT DO NOTHING;
 
 SELECT 'Cadastro pedindo gestor vira assistente:   ' || CASE WHEN sector::text = 'assistente_administrativo' THEN 'OK' ELSE 'FALHOU' END
 FROM public.profiles WHERE user_id = '00000000-0000-0000-0000-00000000000c';
