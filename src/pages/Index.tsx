@@ -142,6 +142,8 @@ const Index = () => {
           <TabsContent value="dashboard" className="space-y-6 mt-0">
             <AnnouncementsBoard />
             <Dashboard key={revision} records={records} />
+            {/* Quem trabalha nos sábados e as folgas/trocas da equipe: é o que todos consultam ao abrir o app. */}
+            <TeamSchedule />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">
@@ -151,7 +153,6 @@ const Index = () => {
             <PushToggle />
             <MySchedule />
             <ScheduleRequestPanel />
-            <TeamSchedule />
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">
