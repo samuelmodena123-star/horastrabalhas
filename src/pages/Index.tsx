@@ -10,7 +10,9 @@ import { MonthlySummary } from '@/components/MonthlySummary';
 import { TimeMirror } from '@/components/TimeMirror';
 import { useTimeRecords } from '@/hooks/useTimeRecords';
 import { useAuth } from '@/hooks/useAuth';
-import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
+import { getTodayDate, getPayrollPeriodForDate, getWeekBounds } from '@/utils/timeUtils';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { expectedMinutesOn } from '@/utils/schedule';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashboard } from 'lucide-react';
@@ -58,6 +60,19 @@ const Index = () => {
 
   const existingRecord = getRecordByDateForCurrentUser(selectedDate);
   const weeklyTotal = getWeeklyTotal(selectedDate, user?.id);
+  // Meta da semana pela escala do colaborador (segunda a sábado da data escolhida).
+  const week = getWeekBounds(selectedDate);
+  const { forUser: weekScheduleFor } = useScheduleDays(week.start, week.end);
+  const weekSchedule = weekScheduleFor(user?.id);
+  const usesSchedule = !!weekSchedule?.(week.start) && weekSchedule(week.start)!.source !== 'regra_geral';
+  const weeklyTarget = weekSchedule
+    ? Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(week.start + 'T00:00:00');
+        d.setDate(d.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return expectedMinutesOn(iso, profile?.saturday_compensation || false, weekSchedule);
+      }).reduce((a, b) => a + b, 0)
+    : undefined;
   const monthRecords = getRecordsForMonth(viewMonth.year, viewMonth.month, user?.id);
   const monthlyTotal = getMonthlyTotal(viewMonth.year, viewMonth.month, user?.id);
 
@@ -112,7 +127,7 @@ const Index = () => {
 
           <TabsContent value="register" className="space-y-6 mt-0">
             <AnnouncementsBoard />
-            <WeeklyProgress currentMinutes={weeklyTotal} />
+            <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">

@@ -29,15 +29,8 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
     return 0;
   }
 
-  // Sábado: jornada única (sem intervalo)
-  if (dayType === 'saturday' || (dayType === 'holiday_work' && !(entry2 && exit2))) {
-    if (entry1 && exit1) {
-      return Math.max(0, parseTime(exit1) - parseTime(entry1));
-    }
-    return 0;
-  }
-
-  // Dia útil: trabalho efetivo = presença total − intervalo declarado (mínimo 1h)
+  // Com 4 batidas (dia útil, ou sábado de plantão pela escala):
+  // trabalho efetivo = presença total − intervalo declarado (mínimo 1h).
   if (entry1 && exit1 && entry2 && exit2) {
     const presence = parseTime(exit2) - parseTime(entry1);
     const declaredBreak = parseTime(entry2) - parseTime(exit1);
@@ -45,7 +38,7 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
     return Math.max(0, presence - effectiveBreak);
   }
 
-  // Apenas um período registrado (parcial)
+  // Só 2 batidas: sábado curto (regra antiga) ou dia ainda incompleto.
   if (entry1 && exit1) {
     return Math.max(0, parseTime(exit1) - parseTime(entry1));
   }
@@ -120,10 +113,9 @@ export function getWeekBounds(dateString: string): { start: string; end: string 
   const saturday = new Date(monday);
   saturday.setDate(monday.getDate() + 5);
   
-  return {
-    start: monday.toISOString().split('T')[0],
-    end: saturday.toISOString().split('T')[0],
-  };
+  // Data local (toISOString converteria para UTC e poderia voltar um dia).
+  const local = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { start: local(monday), end: local(saturday) };
 }
 
 export function generateId(): string {

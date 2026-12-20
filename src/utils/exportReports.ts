@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { TimeRecord } from '@/types/timeRecord';
 import { formatMinutesToTime } from '@/utils/timeUtils';
+import { ScheduleLookup } from '@/utils/schedule';
 import { RankingResult, GRADE_LABELS, getRankingInsights } from '@/utils/rankingUtils';
 import {
   buildMirrorRows, mirrorTotals, mirrorRowToCells, MIRROR_HEADER, fmtBalance, fmtDateBR,
@@ -14,6 +15,8 @@ export interface MirrorPerson {
   sector: string;
   records: TimeRecord[];
   compensation?: boolean;
+  /** Escala do colaborador; sem ela, vale a regra antiga de 44h. */
+  schedule?: ScheduleLookup;
   ranking?: RankingResult;
   tasks?: { open: number; done: number; points: number; rewardPoints?: number };
 }
@@ -23,8 +26,8 @@ interface Ctx { start: string; end: string; today: string }
 const safe = (s: string) => s.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
 
 function summaryLines(p: MirrorPerson, ctx: Ctx): string[] {
-  const t = mirrorTotals(buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation));
-  const h = calculatePayrollHours(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
+  const t = mirrorTotals(buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule));
+  const h = calculatePayrollHours(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
   const lines = [
     `Colaborador: ${p.name}   Setor: ${p.sector}${p.compensation ? '   (Compensa sábado)' : ''}`,
     `Trabalhado: ${formatMinutesToTime(t.worked)}   Esperado: ${formatMinutesToTime(t.expected)}   Saldo: ${fmtBalance(t.balance)}`,
@@ -50,7 +53,7 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
   if (p.ranking) {
     getRankingInsights(p.ranking).forEach(i => { doc.text(`• ${i.text}`, 14, y); y += 5; });
   }
-  const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
+  const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
   autoTable(doc, {
     startY: y + 2,
     head: [MIRROR_HEADER],
@@ -99,7 +102,7 @@ export function exportMirrorExcel(people: MirrorPerson[], ctx: Ctx, closing: str
   }
   const used = new Set<string>();
   people.forEach(p => {
-    const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
+    const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
     const aoa = [
       ['Espelho de Ponto'],
       [`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`],

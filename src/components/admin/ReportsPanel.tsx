@@ -8,6 +8,7 @@ import {
   formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate,
 } from '@/utils/timeUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
 import { exportMirrorPdf, exportMirrorExcel, MirrorPerson } from '@/utils/exportReports';
 import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
@@ -30,17 +31,21 @@ export function ReportsPanel({ employees, records }: Props) {
     supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks((data || []) as any));
   }, []);
 
+  // Escala de todos os colaboradores no período (o admin recebe a de todos).
+  const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
+
   const rows = useMemo(() => employees.filter(e => e.active).map(e => {
     const own = records.filter(r => r.userId === e.user_id);
     const mine = tasks.filter(t => t.assigned_to === e.user_id);
     const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');
     return {
       ...e, own,
-      hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation),
-      result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
+      schedule: scheduleFor(e.user_id),
+      hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation, scheduleFor(e.user_id)),
+      result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation, schedule: scheduleFor(e.user_id) }),
       tasks: { open: mine.length - done.length, done: done.length, points: sumApprovedPoints(mine) },
     };
-  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today]);
+  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today, scheduleFor]);
 
   const totals = useMemo(() => rows.reduce((acc, r) => ({
     worked: acc.worked + r.result.workedMinutes,
@@ -62,7 +67,7 @@ export function ReportsPanel({ employees, records }: Props) {
 
   const people = (): MirrorPerson[] => rows.map(r => ({
     name: r.name, sector: SECTOR_LABELS[r.sector] || r.sector, records: r.own,
-    compensation: r.saturdayCompensation, ranking: r.result, tasks: r.tasks,
+    compensation: r.saturdayCompensation, schedule: r.schedule, ranking: r.result, tasks: r.tasks,
   }));
 
   const ctx = { start, end, today };

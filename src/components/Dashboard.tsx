@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { TimeRecord } from '@/types/timeRecord';
-import { evaluatePeriod, getRankingInsights, GRADE_COLORS, GRADE_LABELS, STANDARD_ENTRY } from '@/utils/rankingUtils';
+import { evaluatePeriod, getRankingInsights, GRADE_COLORS, GRADE_LABELS } from '@/utils/rankingUtils';
 import {
   formatMinutesToTime,
   formatShortDate,
@@ -15,6 +15,7 @@ import {
 } from '@/utils/timeUtils';
 import { useEmployees } from '@/hooks/useEmployees';
 import { sumApprovedPoints } from '@/utils/taskPoints';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
 import {
   AlarmClock,
   CalendarClock,
@@ -60,9 +61,12 @@ export function Dashboard({ records }: Props) {
     [records, user],
   );
 
+  // Escala do período: a do próprio colaborador, ou a de todos quando é o admin (para o ranking da equipe).
+  const { forUser: scheduleFor } = useScheduleDays(start, end, isAdmin ? 'team' : 'me');
+
   const result = useMemo(
-    () => evaluatePeriod(myRecords, start, end, today, { saturdayCompensation: profile?.saturday_compensation }),
-    [myRecords, start, end, today, profile],
+    () => evaluatePeriod(myRecords, start, end, today, { saturdayCompensation: profile?.saturday_compensation, schedule: scheduleFor(user?.id) }),
+    [myRecords, start, end, today, profile, scheduleFor, user],
   );
   const insights = useMemo(() => getRankingInsights(result), [result]);
 
@@ -94,7 +98,7 @@ export function Dashboard({ records }: Props) {
           start,
           end,
           today,
-          { saturdayCompensation: comp.get(id) },
+          { saturdayCompensation: comp.get(id), schedule: scheduleFor(id) },
         );
         return {
           userId: id,
@@ -103,7 +107,7 @@ export function Dashboard({ records }: Props) {
         };
       })
       .sort((a, b) => b.score - a.score);
-  }, [records, employees, start, end, today, user, profile]);
+  }, [records, employees, start, end, today, user, profile, scheduleFor]);
 
   const positive = result.balanceMinutes >= 0;
 
@@ -167,7 +171,7 @@ export function Dashboard({ records }: Props) {
               {result.lateDays}
             </p>
             <p className="text-xs text-muted-foreground">
-              Entradas após {STANDARD_ENTRY} · {result.missingDays} dia(s) sem registro
+              Entradas após o horário da escala · {result.missingDays} dia(s) sem registro
             </p>
           </CardContent>
         </Card>

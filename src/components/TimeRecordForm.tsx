@@ -6,7 +6,10 @@ import { Label } from '@/components/ui/label';
 import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
 import { DayType, TimeRecord, DAY_TYPE_LABELS } from '@/types/timeRecord';
-import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime, getExpectedMinutesForDay } from '@/utils/timeUtils';
+import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime } from '@/utils/timeUtils';
+import { expectedMinutesOn, punchesOn } from '@/utils/schedule';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { useAuth } from '@/hooks/useAuth';
 import { Calendar, Save, Trash2, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -42,13 +45,18 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
     return () => window.clearInterval(timer);
   }, []);
 
-  const fields = punchFields(dayType, saturday);
+  // A escala do dia decide quantas batidas há (sábado de plantão = 4) e a meta de horas.
+  const { user } = useAuth();
+  const { forUser } = useScheduleDays(selectedDate, selectedDate);
+  const schedule = forUser(user?.id);
+  const daySchedule = schedule?.(selectedDate);
+  const fields = punchFields(dayType, punchesOn(selectedDate, schedule));
   const next = fields.find(field => !existingRecord?.[field]);
   const today = selectedDate === getPunchToday(new Date(now));
   const editable = (field: PunchField) => isAdmin || (today && (existingRecord?.[field] ? canCorrectPunch(existingRecord, field, punchEditToleranceMinutes, now) : field === next));
   const locked = !isAdmin && (!today || (existingRecord && !fields.some(editable)));
   const worked = calculateWorkedMinutes({ ...values, dayType });
-  const expected = getExpectedMinutesForDay(dayType, compensation);
+  const expected = dayType === 'work' || dayType === 'saturday' ? expectedMinutesOn(selectedDate, compensation, schedule) : 0;
   const balance = worked - expected;
   const complete = fields.length > 0 && fields.every(field => !!values[field]);
   const hasChanges = fields.some(field => (values[field] || '') !== (existingRecord?.[field] || '')) || (isAdmin && (dayType !== existingRecord?.dayType || observation !== (existingRecord?.observation || '')));
@@ -74,7 +82,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
     finally { setSaving(false); }
   };
 
-  if (isSunday(selectedDate) && !isAdmin) return (
+  if (isSunday(selectedDate) && !isAdmin && !daySchedule?.works) return (
     <Card className="shadow-card"><CardContent className="py-12 text-center"><Calendar className="h-8 w-8 mx-auto mb-4 text-muted-foreground" /><h3 className="font-semibold">Domingo</h3><p className="text-muted-foreground">Dia de descanso - sem registro de ponto.</p></CardContent></Card>
   );
 
@@ -89,6 +97,12 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
           {isAdmin
             ? <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving} /></div>
             : <p className="text-sm text-muted-foreground">Tipo do dia: <strong className="text-foreground">{DAY_TYPE_LABELS[dayType]}</strong>{dayType === 'work' || dayType === 'saturday' ? ' · atestado, feriado ou férias são lançados pelo administrador.' : ''}</p>}
+          {daySchedule && !daySchedule.works && (dayType === 'work' || dayType === 'saturday') && (
+            <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">Folga pela escala. Se você trabalhar hoje, as horas contam como extra.</p>
+          )}
+          {daySchedule?.works && daySchedule.entry1 && (
+            <p className="text-xs text-muted-foreground">Escala do dia: {daySchedule.entry1}–{daySchedule.exit1}{daySchedule.entry2 ? ` · ${daySchedule.entry2}–${daySchedule.exit2}` : ''}</p>
+          )}
           {fields.length > 0 ? <>
             <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
               <p>{next ? <>Próxima batida: <strong>{labels[next]}</strong></> : 'Todas as batidas do dia foram registradas.'}</p>
