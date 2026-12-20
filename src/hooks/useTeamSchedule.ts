@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isPendingMigrationError } from '@/utils/dbErrors';
 
-export interface TeamDay { userId: string; name: string; date: string; works: boolean; source: string }
+/** `sector` só vem com a 0027 aplicada; antes disso fica vazio e o filtro por função some. */
+export interface TeamDay { userId: string; name: string; sector?: string; date: string; works: boolean; source: string }
 
 /**
  * Quem trabalha em cada dia (nome e sim/não, sem horários de batida), para todos verem o
@@ -17,7 +18,7 @@ export function useTeamSchedule(from: string, to: string) {
       const { data, error } = await supabase.rpc('team_schedule', { p_from: from, p_to: to });
       if (isPendingMigrationError(error)) return 'sem_migracao';
       if (error) throw error;
-      return (data ?? []).map(d => ({ userId: d.user_id, name: d.name, date: d.date, works: d.works, source: d.source }));
+      return (data ?? []).map(d => ({ userId: d.user_id, name: d.name, sector: d.sector || undefined, date: d.date, works: d.works, source: d.source }));
     },
   });
 }

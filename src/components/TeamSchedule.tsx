@@ -1,45 +1,51 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { saturdaysBetween, useTeamSchedule } from '@/hooks/useTeamSchedule';
 import { getPunchToday } from '@/utils/punchRules';
 import { fmtDateBR, WEEKDAYS } from '@/utils/mirrorUtils';
 import { describeDbError } from '@/utils/dbErrors';
+import { sectorFilterOptions } from '@/utils/sectorFilter';
+import { addDays, changesBetween, peopleWithSector, scheduledOn } from '@/utils/teamSchedule';
 
-const addDays = (date: string, days: number) => {
-  const d = new Date(date + 'T00:00:00');
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+/** Quantas folgas/trocas aparecem antes do "ver todas". */
+const CHANGES_SHOWN = 5;
 
 /**
- * Escala da equipe: quem está de plantão em cada sábado e as folgas/trocas dos próximos dias.
- * Serve para combinar trocas sem depender de mensagem. Mostra só nome e se trabalha.
+ * Escala da equipe, compacta: um sábado por vez (o próximo já vem aberto), filtro por função
+ * e as folgas/trocas da próxima semana. Assim o quadro fica do mesmo tamanho com 5 ou 20
+ * pessoas. Mostra só nome e se trabalha, nada de horários.
  */
 export function TeamSchedule() {
   const { user } = useAuth();
   const today = getPunchToday();
   const until = addDays(today, 41);
   const query = useTeamSchedule(today, until);
+  const days = useMemo(() => (Array.isArray(query.data) ? query.data : []), [query.data]);
 
-  const { saturdays, changes } = useMemo(() => {
-    const days = Array.isArray(query.data) ? query.data : [];
-    const sats = saturdaysBetween(today, until).map(date => ({
-      date,
-      people: days.filter(d => d.date === date && d.works).map(d => ({ id: d.userId, name: d.name })),
-    }));
-    // Ajustes (folga ou dia trocado) das próximas duas semanas.
-    const soon = addDays(today, 13);
-    const ch = days.filter(d => d.source === 'ajuste' && d.date <= soon);
-    return { saturdays: sats, changes: ch };
-  }, [query.data, today, until]);
+  const saturdays = useMemo(() => saturdaysBetween(today, until), [today, until]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const saturday = picked && saturdays.includes(picked) ? picked : saturdays[0];
+  const [sector, setSector] = useState('todos');
+  const [showAllChanges, setShowAllChanges] = useState(false);
+
+  // O filtro só aparece com a 0027 aplicada (quando o banco manda a função de cada um).
+  const sectorOptions = useMemo(() => {
+    const people = peopleWithSector(days);
+    return people.length ? sectorFilterOptions(people) : [];
+  }, [days]);
+
+  const scheduled = useMemo(() => scheduledOn(days, saturday, sector), [days, saturday, sector]);
+  const changes = useMemo(() => changesBetween(days, today, addDays(today, 6), sector), [days, today, sector]);
+  const visibleChanges = showAllChanges ? changes : changes.slice(0, CHANGES_SHOWN);
 
   if (query.data === 'sem_migracao') return null;
 
   return (
-    <Card>
+    <Card className="shadow-card">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4" />Escala da equipe</CardTitle>
       </CardHeader>
@@ -48,32 +54,58 @@ export function TeamSchedule() {
         {query.error && <p className="text-sm text-destructive">Não foi possível carregar a escala da equipe. {describeDbError(query.error as { code?: string; message?: string })}</p>}
         {Array.isArray(query.data) && (
           <>
-            <div>
-              <div className="text-xs font-medium text-muted-foreground mb-1">Sábados</div>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {saturdays.map(s => (
-                  <div key={s.date} className="rounded-md border p-2 text-xs">
-                    <div className="font-medium">Sáb {fmtDateBR(s.date).slice(0, 5)}</div>
-                    {s.people.length === 0
-                      ? <div className="text-muted-foreground">Ninguém escalado</div>
-                      : <div className="flex flex-wrap gap-1 mt-1">{s.people.map(p => (
-                          <Badge key={p.id} variant={p.id === user?.id ? 'default' : 'secondary'} className="px-1.5 py-0 text-[11px]">{p.name}</Badge>
-                        ))}</div>}
-                  </div>
+            {/* Um botão por sábado; rola para o lado no celular em vez de quebrar em várias linhas. */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Sábados">
+              {saturdays.map(date => (
+                <Button key={date} size="sm" variant={date === saturday ? 'default' : 'outline'}
+                  className="h-7 shrink-0 px-2 text-xs" aria-pressed={date === saturday}
+                  onClick={() => setPicked(date)}>
+                  {fmtDateBR(date).slice(0, 5)}
+                </Button>
+              ))}
+            </div>
+
+            {sectorOptions.length > 2 && (
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Função">
+                {sectorOptions.map(o => (
+                  <Button key={o.value} size="sm" variant={o.value === sector ? 'secondary' : 'ghost'}
+                    className="h-7 px-2 text-xs" aria-pressed={o.value === sector}
+                    onClick={() => setSector(o.value)}>
+                    {o.label}
+                  </Button>
                 ))}
               </div>
+            )}
+
+            <div>
+              <div className="text-sm font-medium">
+                Sáb {fmtDateBR(saturday).slice(0, 5)} · {scheduled.length === 0 ? 'ninguém escalado' : `${scheduled.length} escalado${scheduled.length > 1 ? 's' : ''}`}
+              </div>
+              {scheduled.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {scheduled.map(p => (
+                    <Badge key={p.userId} variant={p.userId === user?.id ? 'default' : 'secondary'} className="px-1.5 py-0 text-[11px]">{p.name}</Badge>
+                  ))}
+                </div>
+              )}
             </div>
+
             {changes.length > 0 && (
               <div>
-                <div className="text-xs font-medium text-muted-foreground mb-1">Folgas e trocas nos próximos 14 dias</div>
+                <div className="mb-1 text-xs font-medium text-muted-foreground">Folgas e trocas nos próximos 7 dias</div>
                 <ul className="space-y-1 text-xs">
-                  {changes.map(c => (
+                  {visibleChanges.map(c => (
                     <li key={`${c.userId}-${c.date}`}>
                       <span className="font-medium">{WEEKDAYS[new Date(c.date + 'T00:00:00').getDay()]} {fmtDateBR(c.date).slice(0, 5)}</span>
-                      {' · '}{c.name}: {c.works ? 'trabalha (ajuste)' : 'folga'}
+                      {' · '}{c.name}: {c.works ? 'trabalha (troca)' : 'folga'}
                     </li>
                   ))}
                 </ul>
+                {changes.length > CHANGES_SHOWN && (
+                  <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setShowAllChanges(v => !v)}>
+                    {showAllChanges ? 'ver menos' : `ver todas (${changes.length})`}
+                  </Button>
+                )}
               </div>
             )}
           </>

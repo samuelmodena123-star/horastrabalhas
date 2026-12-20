@@ -755,7 +755,7 @@ export type Database = {
       }
       team_schedule: {
         Args: { p_from: string; p_to: string }
-        Returns: { user_id: string; name: string; date: string; works: boolean; source: string }[]
+        Returns: { user_id: string; name: string; sector: string; date: string; works: boolean; source: string }[]
       }
       is_active_colleague: {
         Args: { p_user: string }

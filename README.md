@@ -151,7 +151,7 @@ No Registrar, o quadro **Minha escala** mostra os próximos 14 dias. Ele aparece
 - Só dá para pedir dias de hoje em diante. Um pedido aberto por dia; para mudar, cancele e peça de novo.
 
 ### Escala da equipe
-No **Início**, **Escala da equipe** mostra para todos quem está escalado em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
+No **Início**, logo abaixo dos números do período, **Escala da equipe** mostra para todos um sábado por vez: botões com as datas das próximas 6 semanas, o próximo sábado já aberto, quantas pessoas estão escaladas e os nomes (o seu em destaque). Conta só quem foi escalado de verdade: quem não tem escala cadastrada e só trabalharia pela regra geral fica de fora. Com a migração 0027 aplicada aparece o filtro **Todos / Analistas / Assistentes / Gestão**. Embaixo, as folgas e trocas dos próximos 7 dias (até 5 linhas, com **ver todas**). Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
 
 ## Espelho de ponto e exportações
 
@@ -211,7 +211,7 @@ O app **não calcula valores em dinheiro**, reflexos de extras nem descontos leg
 ## Início (painel)
 
 - Resumo do mês: horas trabalhadas, esperadas e saldo.
-- **Escala da equipe:** quem trabalha em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. A escala pessoal e os pedidos de folga ficam no Registrar.
+- **Escala da equipe:** um sábado por vez, com quantos e quais estão escalados, filtro por função e as folgas e trocas dos próximos 7 dias. A escala pessoal e os pedidos de folga ficam no Registrar.
 - Mural de avisos (quando houver avisos).
 - Tarefas por situação: pendentes, em andamento, concluídas e aprovadas. Também mostra as tarefas atrasadas.
 - **Seus pontos em tarefas**, que contam só tarefas aprovadas.
@@ -468,10 +468,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0024 | Acertos do banco de horas (extras pagas, banco zerado) |
 | 0025 | Controle interno: punições removidas, atestado sem arquivo, módulos opcionais, aviso automático de escala e status do banco |
 | 0026 | Pedidos de folga e troca, confirmação de leitura dos avisos, escala da equipe e notificações no celular |
+| 0027 | Escala da equipe traz a função de cada pessoa (para o filtro Analistas / Assistentes) |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024, a 0025 e a 0026 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql`, `aplicar_migracao_0025.sql` e `aplicar_migracao_0026.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024, a 0025, a 0026 e a 0027 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql`, `aplicar_migracao_0025.sql`, `aplicar_migracao_0026.sql` e `aplicar_migracao_0027.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 
