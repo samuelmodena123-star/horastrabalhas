@@ -71,6 +71,13 @@
       "when": 1797734703567,
       "tag": "0009_restrict_employee_day_type_and_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797736490212,
+      "tag": "0010_private_storage_buckets",
+      "breakpoints": true
     }
   ]
 }

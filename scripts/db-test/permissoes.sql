@@ -40,3 +40,6 @@ SELECT 'Concluir a própria tarefa:             ' || public.tentar($q$UPDATE pub
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 SELECT 'Admin lança atestado do funcionário:   ' || public.tentar($q$INSERT INTO public.time_records (user_id, date, day_type) VALUES ('00000000-0000-0000-0000-00000000000f', DATE '2026-12-10', 'medical')$q$);
 SELECT 'Admin aprova e muda pontos da tarefa:  ' || public.tentar($q$UPDATE public.tasks SET status = 'aprovada', points = 20 WHERE id = '00000000-0000-0000-0000-000000000071'$q$);
+RESET ROLE;
+\echo '--- Storage ---'
+SELECT 'Buckets privados:                      ' || string_agg(id || '=' || CASE WHEN public THEN 'PÚBLICO' ELSE 'privado' END, ', ' ORDER BY id) FROM storage.buckets;
