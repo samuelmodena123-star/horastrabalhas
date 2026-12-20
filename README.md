@@ -151,7 +151,7 @@ No Registrar, o quadro **Minha escala** mostra os próximos 14 dias. Ele aparece
 - Só dá para pedir dias de hoje em diante. Um pedido aberto por dia; para mudar, cancele e peça de novo.
 
 ### Escala da equipe
-No Registrar, **Escala da equipe** mostra para todos quem está escalado em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
+No **Início**, **Escala da equipe** mostra para todos quem está escalado em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. Mostra só o nome e se a pessoa trabalha: nada de horários de batida ou saldo.
 
 ## Espelho de ponto e exportações
 
@@ -211,6 +211,7 @@ O app **não calcula valores em dinheiro**, reflexos de extras nem descontos leg
 ## Início (painel)
 
 - Resumo do mês: horas trabalhadas, esperadas e saldo.
+- **Escala da equipe:** quem trabalha em cada sábado das próximas 6 semanas e as folgas e trocas dos próximos 14 dias. A escala pessoal e os pedidos de folga ficam no Registrar.
 - Mural de avisos (quando houver avisos).
 - Tarefas por situação: pendentes, em andamento, concluídas e aprovadas. Também mostra as tarefas atrasadas.
 - **Seus pontos em tarefas**, que contam só tarefas aprovadas.
