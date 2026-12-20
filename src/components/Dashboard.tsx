@@ -57,7 +57,7 @@ export function Dashboard({ records }: Props) {
   }, []);
 
   const myRecords = useMemo(
-    () => records.filter(r => (r as any).userId === user?.id),
+    () => records.filter(r => r.userId === user?.id),
     [records, user],
   );
 
@@ -89,12 +89,12 @@ export function Dashboard({ records }: Props) {
   const teamRanking = useMemo(() => {
     const names = new Map(employees.map(e => [e.user_id, e.name]));
     const comp = new Map(employees.map(e => [e.user_id, e.saturdayCompensation]));
-    const ids = Array.from(new Set(records.map(r => (r as any).userId as string).filter(Boolean)));
+    const ids = Array.from(new Set(records.map(r => r.userId as string).filter(Boolean)));
     const list = ids.length > 0 ? ids : user ? [user.id] : [];
     return list
       .map(id => {
         const evaluation = evaluatePeriod(
-          records.filter(r => (r as any).userId === id),
+          records.filter(r => r.userId === id),
           start,
           end,
           today,

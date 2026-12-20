@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,8 +82,8 @@ export function TasksPanel() {
     loadAll();
   }, []);
 
-  const nameOf = (id: string | null) =>
-    employees.find(e => e.user_id === id)?.name || (id ? 'Colaborador' : 'Sem responsável');
+  const nameOf = useCallback((id: string | null) =>
+    employees.find(e => e.user_id === id)?.name || (id ? 'Colaborador' : 'Sem responsável'), [employees]);
 
   const ranking = useMemo(() => {
     const map = new Map<string, number>();
@@ -96,7 +96,7 @@ export function TasksPanel() {
     return Array.from(map.entries())
       .map(([id, points]) => ({ id, points, name: nameOf(id) }))
       .sort((a, b) => b.points - a.points);
-  }, [tasks, rewards, employees]);
+  }, [tasks, rewards, nameOf]);
 
   const visibleTasks = tasks.filter(t => (filter === 'minhas' ? t.assigned_to === user?.id : true));
 

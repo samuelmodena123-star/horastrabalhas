@@ -10,7 +10,7 @@ import {
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
-import { exportMirrorPdf, exportMirrorExcel, MirrorPerson } from '@/utils/exportReports';
+import type { MirrorPerson } from '@/utils/exportReports';
 import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
 import { FileText, FileSpreadsheet, Download } from 'lucide-react';
@@ -28,7 +28,7 @@ export function ReportsPanel({ employees, records }: Props) {
   const [tasks, setTasks] = useState<{ assigned_to: string | null; status: string; points: number }[]>([]);
 
   useEffect(() => {
-    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks((data || []) as any));
+    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks(data || []));
   }, []);
 
   // Escala de todos os colaboradores no período (o admin recebe a de todos).
@@ -73,9 +73,10 @@ export function ReportsPanel({ employees, records }: Props) {
   const ctx = { start, end, today };
   const closing = fmtDateBR(end);
   const file = `relatorio-geral-${start}-a-${end}`;
-  const run = (fn: () => void) => {
+  // As bibliotecas de PDF e Excel são grandes: só são baixadas quando alguém exporta.
+  const run = async (fn: (lib: typeof import('@/utils/exportReports')) => void | Promise<void>) => {
     if (rows.length === 0) return toast.error('Sem colaboradores no período');
-    try { fn(); } catch { toast.error('Não foi possível gerar o arquivo'); }
+    try { await fn(await import('@/utils/exportReports')); } catch { toast.error('Não foi possível gerar o arquivo'); }
   };
 
   const balance = totals.worked - totals.expected;
@@ -108,13 +109,13 @@ export function ReportsPanel({ employees, records }: Props) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="gap-1.5" onClick={() => run(() => exportMirrorPdf([], ctx, closing, `${file}-resumo`, summary()))}>
+        <Button size="sm" className="gap-1.5" onClick={() => run(({ exportMirrorPdf }) => exportMirrorPdf([], ctx, closing, `${file}-resumo`, summary()))}>
           <FileText className="h-4 w-4" /> PDF resumo
         </Button>
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorPdf(people(), ctx, closing, file, summary()))}>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(({ exportMirrorPdf }) => exportMirrorPdf(people(), ctx, closing, file, summary()))}>
           <Download className="h-4 w-4" /> PDF completo (com espelhos)
         </Button>
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorExcel(people(), ctx, closing, file, summary()))}>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(({ exportMirrorExcel }) => exportMirrorExcel(people(), ctx, closing, file, summary()))}>
           <FileSpreadsheet className="h-4 w-4" /> Excel
         </Button>
       </div>

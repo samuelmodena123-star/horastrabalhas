@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { DatePicker } from '@/components/DatePicker';
@@ -16,7 +16,6 @@ import { expectedMinutesOn } from '@/utils/schedule';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashboard } from 'lucide-react';
-import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
@@ -25,6 +24,9 @@ import { MedicalCertificates } from '@/components/MedicalCertificates';
 import { MySchedule } from '@/components/MySchedule';
 import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
+
+// O painel do admin só é baixado por quem é admin, e só quando abre a aba.
+const AdminPanel = lazy(() => import('@/components/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
 const Index = () => {
   const today = getPunchToday();
@@ -187,7 +189,7 @@ const Index = () => {
           <TabsContent value="mirror" className="mt-0">
             <TimeMirror
               key={revision}
-              records={records.filter(r => (r as any).userId === user?.id)}
+              records={records.filter(r => r.userId === user?.id)}
               initialPeriod={viewMonth}
               employeeName={profile?.name || user?.email || undefined}
               compensation={profile?.saturday_compensation || false}
@@ -204,12 +206,14 @@ const Index = () => {
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
-              <AdminPanel
-                records={records}
-                onUpdate={updateRecord}
-                onDelete={deleteRecord}
-                onReload={fetchRecords}
-              />
+              <Suspense fallback={<p className="py-8 text-center text-sm text-muted-foreground">Carregando painel…</p>}>
+                <AdminPanel
+                  records={records}
+                  onUpdate={updateRecord}
+                  onDelete={deleteRecord}
+                  onReload={fetchRecords}
+                />
+              </Suspense>
             </TabsContent>
           )}
         </Tabs>

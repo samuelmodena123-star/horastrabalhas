@@ -27,9 +27,9 @@ export function useEmployees() {
       supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation, approval_status, work_schedule_id').order('name'),
       supabase.from('user_roles').select('user_id, role'),
     ]);
-    const admins = new Set((r.data || []).filter((x: any) => x.role === 'admin').map((x: any) => x.user_id));
+    const admins = new Set((r.data || []).filter(x => x.role === 'admin').map(x => x.user_id));
     setEmployees(
-      (p.data || []).map((e: any) => ({
+      (p.data || []).map(e => ({
         user_id: e.user_id,
         name: e.name,
         sector: e.sector,

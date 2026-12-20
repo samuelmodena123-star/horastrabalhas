@@ -102,8 +102,8 @@ const Auth = () => {
         toast.success('Login realizado com sucesso!');
         navigate('/');
       }
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao processar solicitação');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : 'Erro ao processar solicitação');
     } finally {
       setLoading(false);
     }

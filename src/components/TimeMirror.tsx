@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TimeRecord, DAY_TYPE_LABELS, DAY_TYPE_COLORS, DayType } from '@/types/timeRecord';
@@ -8,7 +9,6 @@ import {
   getTodayDate,
 } from '@/utils/timeUtils';
 import { Button } from '@/components/ui/button';
-import { exportMirrorPdf, exportMirrorExcel } from '@/utils/exportReports';
 import { useAuth } from '@/hooks/useAuth';
 import { SECTOR_LABELS } from '@/hooks/useEmployees';
 import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
@@ -49,13 +49,19 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
   // Escala do colaborador no período (define a jornada esperada de cada dia).
   const { forUser } = useScheduleDays(start, end);
   const schedule = forUser(user?.id);
-  const exportIndividual = (kind: 'pdf' | 'excel') => {
+  // PDF e Excel só são carregados ao exportar, para a tela abrir mais rápido.
+  const exportIndividual = async (kind: 'pdf' | 'excel') => {
     const people = [{ name: employeeName || 'Colaborador', sector: SECTOR_LABELS[profile?.sector || ''] || '', records, compensation, schedule }];
     const ctx = { start, end, today: todayIso };
     const filename = `espelho-${start}-${end}`;
     const closing = format(new Date(end + 'T00:00:00'), 'dd/MM/yyyy');
-    if (kind === 'pdf') exportMirrorPdf(people, ctx, closing, filename);
-    else exportMirrorExcel(people, ctx, closing, filename);
+    try {
+      const { exportMirrorPdf, exportMirrorExcel } = await import('@/utils/exportReports');
+      if (kind === 'pdf') exportMirrorPdf(people, ctx, closing, filename);
+      else await exportMirrorExcel(people, ctx, closing, filename);
+    } catch {
+      toast.error('Não foi possível gerar o arquivo');
+    }
   };
 
   const closingDate = end;
@@ -101,8 +107,8 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => exportIndividual('pdf')}>Baixar espelho em PDF</Button>
-          <Button variant="outline" onClick={() => exportIndividual('excel')}>Baixar espelho em Excel</Button>
+          <Button variant="outline" onClick={() => void exportIndividual('pdf')}>Baixar espelho em PDF</Button>
+          <Button variant="outline" onClick={() => void exportIndividual('excel')}>Baixar espelho em Excel</Button>
         </div>
 
         <div className="grid grid-cols-3 gap-3">

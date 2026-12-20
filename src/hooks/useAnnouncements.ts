@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
 import { validateAnnouncementFile } from '@/lib/announcementAttachments';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
 
 export type AnnouncementType = 'aviso' | 'comunicado' | 'aniversario' | 'folga' | 'urgente';
@@ -80,7 +81,7 @@ export function useAnnouncements(includeExpired = false) {
       const { error } = await supabase.from('announcements').insert({
         title: input.title, message: input.message, type: input.type, pinned: input.pinned,
         audience: input.audience,
-        target_sector: input.audience === 'setor' ? input.target_sector as any : null,
+        target_sector: input.audience === 'setor' ? input.target_sector as Database['public']['Enums']['app_sector'] : null,
         target_user: input.audience === 'pessoa' ? input.target_user : null,
         starts_at: input.starts_at, expires_at: input.expires_at,
         created_by: user?.id ?? null,
