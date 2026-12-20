@@ -141,6 +141,13 @@
       "when": 1797737157517,
       "tag": "0019_hour_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797823557517,
+      "tag": "0020_rh_mirrors",
+      "breakpoints": true
     }
   ]
 }

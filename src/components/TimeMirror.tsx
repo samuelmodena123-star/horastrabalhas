@@ -16,6 +16,7 @@ import { calculatePayrollHours } from '@/utils/payrollHours';
 import { useHourBankBefore } from '@/hooks/useHourBank';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
+import { RhMirrorCheck } from './RhMirrorCheck';
 import {
   FileText, CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock,
 } from 'lucide-react';
@@ -166,6 +167,14 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
           </div>
         )}
         {bankBefore.isError && <p className="text-xs text-destructive">Não foi possível calcular o banco de horas.</p>}
+        <RhMirrorCheck
+          userId={user?.id} start={start} end={end} rows={rows}
+          app={{
+            bankBefore: bankBefore.data ?? null,
+            bankNow: bankBefore.data == null ? null : bankBefore.data + totals.balance,
+            normal: hours.normal, overtime: hours.overtime, compensated: hours.compensated,
+          }}
+        />
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 border-t pt-4">
           {[
             ['Hora normal', hours.normal],

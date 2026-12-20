@@ -226,6 +226,51 @@ export type Database = {
         }
         Relationships: []
       }
+      rh_mirrors: {
+        Row: {
+          id: string
+          user_id: string
+          period_start: string
+          period_end: string
+          opening_balance_minutes: number | null
+          closing_balance_minutes: number | null
+          compensated_minutes: number | null
+          normal_minutes: number | null
+          overtime_minutes: number | null
+          days: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          period_start: string
+          period_end: string
+          opening_balance_minutes?: number | null
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          normal_minutes?: number | null
+          overtime_minutes?: number | null
+          days?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          period_start?: string
+          period_end?: string
+          opening_balance_minutes?: number | null
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          normal_minutes?: number | null
+          overtime_minutes?: number | null
+          days?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       rewards: {
         Row: {
           created_at: string
