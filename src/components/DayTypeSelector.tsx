@@ -8,6 +8,8 @@ interface DayTypeSelectorProps {
   onChange: (value: DayType) => void;
   isSaturday?: boolean;
   disabled?: boolean;
+  /** Colaborador vê só o tipo do dia; os demais são lançados pelo administrador. */
+  readOnly?: boolean;
 }
 
 const DAY_TYPE_ICONS: Record<DayType, React.ReactNode> = {
@@ -40,8 +42,10 @@ const DAY_TYPE_INACTIVE: Record<DayType, string> = {
   compensation: 'border-border text-foreground hover:bg-secondary',
 };
 
-export function DayTypeSelector({ value, onChange, isSaturday, disabled }: DayTypeSelectorProps) {
-  const dayTypes: DayType[] = isSaturday 
+export function DayTypeSelector({ value, onChange, isSaturday, disabled, readOnly }: DayTypeSelectorProps) {
+  const dayTypes: DayType[] = readOnly
+    ? [value]
+    : isSaturday
     ? ['saturday', 'holiday', 'holiday_work', 'medical', 'compensation']
     : ['work', 'holiday', 'holiday_work', 'medical', 'vacation', 'compensation'];
 

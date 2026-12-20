@@ -2,20 +2,38 @@ import { useState, useEffect, useCallback } from 'react';
 import { TimeRecord, DayType } from '@/types/timeRecord';
 import { calculateWorkedMinutes, getWeekBounds, getPayrollPeriod } from '@/utils/timeUtils';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+
+const PAGE_SIZE = 1000;
+
+/** A API limita as linhas por resposta; busca todas as páginas para não perder registros recentes. */
+async function fetchAllRecords() {
+  const rows: Tables<'time_records'>[] = [];
+  for (;;) {
+    const { data, error, count } = await supabase
+      .from('time_records')
+      .select('*', { count: 'exact' })
+      .order('date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(rows.length, rows.length + PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length === 0 || rows.length >= (count ?? 0)) return { data: rows, error: null };
+  }
+}
 
 export function useTimeRecords() {
   const [records, setRecords] = useState<TimeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const userId = user?.id;
 
   const fetchRecords = useCallback(async () => {
-    if (!user) return;
-    const { data, error } = await supabase
-      .from('time_records')
-      .select('*')
-      .order('date', { ascending: true });
+    if (!userId) return;
+    // `loading` cobre só a primeira carga: religá-lo desmontaria as abas a cada salvamento.
+    const { data, error } = await fetchAllRecords();
 
     if (error) {
       console.error('Error fetching records:', error);
@@ -37,7 +55,7 @@ export function useTimeRecords() {
       })));
     }
     setLoading(false);
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     fetchRecords();
@@ -72,7 +90,7 @@ export function useTimeRecords() {
   }, [user, fetchRecords]);
 
   const updateRecord = useCallback(async (id: string, updates: Partial<TimeRecord>) => {
-    const dbUpdates: Record<string, string | number | null> = {};
+    const dbUpdates: TablesUpdate<'time_records'> = {};
     if (updates.dayType !== undefined) dbUpdates.day_type = updates.dayType;
     if (updates.entry1 !== undefined) dbUpdates.entry1 = updates.entry1 || null;
     if (updates.exit1 !== undefined) dbUpdates.exit1 = updates.exit1 || null;

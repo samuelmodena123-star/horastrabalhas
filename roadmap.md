@@ -20,4 +20,4 @@
 - [ ] Compensação de horas (folga usando banco de horas)
 - [ ] Tema claro/escuro
 - [x] Telas de Atestados na Administração e Meus atestados no Registrar integradas
-- [ ] Nome e ícone do app (aguardando nome e imagem do usuário)
+- [x] Nome e ícone do app ("Ponto Fiscal", logo MA Setor Fiscal)

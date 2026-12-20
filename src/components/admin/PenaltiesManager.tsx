@@ -59,7 +59,7 @@ export function PenaltiesManager({ employees }: { employees: Employee[] }) {
         title: `${PENALTY_LABELS[form.kind]} · ${fmtDateBR(form.occurred_on)}`,
         message: form.reason.trim() + pts,
         type: form.kind === 'advertencia' || form.kind === 'suspensao' ? 'urgente' : 'aviso',
-        audience: 'pessoa', target_user: form.user_id, created_by: user?.id,
+        audience: 'pessoa', target_user: form.user_id, created_by: user?.id, starts_at: getTodayDate(),
       });
     }
     setSaving(false);

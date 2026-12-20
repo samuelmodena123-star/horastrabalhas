@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
-import { DayType, TimeRecord, DAY_TYPE_LABELS } from '@/types/timeRecord';
+import { DayType, TimeRecord } from '@/types/timeRecord';
 import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime } from '@/utils/timeUtils';
 import { expectedMinutesOn, punchesOn } from '@/utils/schedule';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
@@ -94,9 +94,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
       <CardContent>
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
           {/* Só o admin escolhe o tipo do dia (atestado, feriado...). O banco também bloqueia isso para funcionários. */}
-          {isAdmin
-            ? <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving} /></div>
-            : <p className="text-sm text-muted-foreground">Tipo do dia: <strong className="text-foreground">{DAY_TYPE_LABELS[dayType]}</strong>{dayType === 'work' || dayType === 'saturday' ? ' · atestado, feriado ou férias são lançados pelo administrador.' : ''}</p>}
+          <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving || !isAdmin} readOnly={!isAdmin} />{!isAdmin && <p className="text-xs text-muted-foreground">Feriado, férias, atestado e compensação são lançados pelo administrador.</p>}</div>
           {daySchedule && !daySchedule.works && (dayType === 'work' || dayType === 'saturday') && (
             <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">Folga pela escala. Se você trabalhar hoje, as horas contam como extra.</p>
           )}

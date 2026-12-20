@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PaletteProvider } from "@/hooks/usePalette";
 import { PayrollSettingsProvider } from "@/hooks/usePayrollSettings";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -43,11 +44,13 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <PaletteProvider>
           <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </PaletteProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
 import { CheckCircle2, ClipboardList, Plus, Trash2, Trophy, Medal, Award, Star } from 'lucide-react';
 import { earnsPoints, TaskStatus } from '@/utils/taskPoints';
@@ -141,7 +142,7 @@ export function TasksPanel() {
       title: newReward.title.trim(),
       description: newReward.description.trim() || null,
       points: Number(newReward.points) || 0,
-      reference_month: new Date().toISOString().split('T')[0],
+      reference_month: getTodayDate(),
       created_by: user?.id ?? null,
     });
     if (error) return toast.error(error.message);
