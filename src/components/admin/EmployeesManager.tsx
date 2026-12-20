@@ -19,10 +19,12 @@ import { Search, Pencil, Shield, ShieldOff, UserCheck, UserX } from 'lucide-reac
 
 interface Props {
   employees: Employee[];
+  /** Erro ao carregar a lista (ex.: sem permissão); evita confundir com "lista vazia". */
+  error?: string | null;
   reload: () => void;
 }
 
-export function EmployeesManager({ employees, reload }: Props) {
+export function EmployeesManager({ employees, error, reload }: Props) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -110,7 +112,13 @@ export function EmployeesManager({ employees, reload }: Props) {
       )}
 
       <div className="space-y-2">
-        {filtered.length === 0 && (
+        {error && (
+          <div className="text-center text-destructive py-4 text-sm space-y-2">
+            <p>Não foi possível carregar os colaboradores ({error}). Os dados continuam salvos no banco.</p>
+            <Button size="sm" variant="outline" onClick={reload}>Tentar de novo</Button>
+          </div>
+        )}
+        {!error && filtered.length === 0 && (
           <p className="text-center text-muted-foreground py-6 text-sm">Nenhum colaborador encontrado.</p>
         )}
         {filtered.map(emp => (
