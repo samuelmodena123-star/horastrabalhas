@@ -8,16 +8,12 @@ import { formatMinutesToTime } from '@/utils/timeUtils';
 import { fmtDateBR, WEEKDAYS } from '@/utils/mirrorUtils';
 import { getPunchToday } from '@/utils/punchRules';
 import { cn } from '@/lib/utils';
+import { dayLabel } from '@/utils/schedule';
 
 const addDays = (date: string, days: number) => {
   const d = new Date(date + 'T00:00:00');
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-const SOURCE_LABEL: Record<string, string | undefined> = {
-  ajuste: 'Ajuste do dia',
-  semana: 'Plantão',
 };
 
 /**
@@ -51,12 +47,16 @@ export function MySchedule() {
               </div>
               {d.works ? (
                 <>
-                  <div>{d.entry1}–{d.exit1}</div>
-                  {d.entry2 && <div>{d.entry2}–{d.exit2}</div>}
+                  {d.entry1 ? (
+                    <>
+                      <div>{d.entry1}–{d.exit1}</div>
+                      {d.entry2 && <div>{d.entry2}–{d.exit2}</div>}
+                    </>
+                  ) : <div className="text-muted-foreground">Jornada geral</div>}
                   <div className="text-muted-foreground">{formatMinutesToTime(d.expectedMinutes)}</div>
                 </>
               ) : <div className="text-muted-foreground">Folga</div>}
-              {SOURCE_LABEL[d.source] && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{SOURCE_LABEL[d.source]}</Badge>}
+              {dayLabel(d) && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{dayLabel(d)}</Badge>}
             </div>
           ))}
         </div>

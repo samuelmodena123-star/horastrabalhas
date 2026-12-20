@@ -118,3 +118,17 @@ export function mondayOf(date: string): string {
   d.setDate(d.getDate() + (weekday === 0 ? -6 : 1 - weekday));
   return localIso(d);
 }
+
+/**
+ * Etiqueta de cada dia. O plantão vale para a semana inteira (segunda a domingo segue o
+ * modelo de plantão), mas o que a pessoa precisa enxergar é o sábado de plantão e a folga
+ * que ele gera, não "Plantão" em todos os dias da semana.
+ */
+export function dayLabel(day: { date: string; works: boolean; source: string }): string | undefined {
+  if (day.source === 'ajuste') return 'Ajuste do dia';
+  if (day.source !== 'semana') return undefined;
+  const weekday = new Date(day.date + 'T00:00:00').getDay();
+  if (weekday === 6 && day.works) return 'Plantão';
+  if (weekday !== 0 && !day.works) return 'Folga do plantão';
+  return undefined;
+}
