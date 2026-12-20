@@ -73,7 +73,7 @@ export function useAnnouncements(includeExpired = false) {
       if (file) {
         const invalid = validateAnnouncementFile(file);
         if (invalid) throw new Error(invalid);
-        path = `${user?.id}/${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : 'pdf'}`;
+        path = `${user?.id}/${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : 'pdf'}`;
         const { error } = await supabase.storage.from('avisos').upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw error;
       }
@@ -101,12 +101,13 @@ export function useAnnouncements(includeExpired = false) {
 
   const remove = async (id: string) => {
     const announcement = query.data?.find(a => a.id === id);
-    const { error } = await supabase.from('announcements').delete().eq('id', id);
-    if (error) { toast.error('Erro ao excluir aviso'); return; }
-    if (announcement?.attachment_path) {
+    if (!announcement) { toast.error('Recarregue a lista antes de excluir o aviso.'); return; }
+    if (announcement.attachment_path) {
       const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
-      if (storageError) toast.error('Aviso excluído, mas não foi possível remover o arquivo armazenado.');
+      if (storageError) { toast.error('Não foi possível remover o anexo. O aviso foi mantido; tente excluir novamente.'); return; }
     }
+    const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
+    if (error) { toast.error('Erro ao excluir aviso. Tente novamente.'); return; }
     toast.success('Aviso excluído');
     await reload();
   };

@@ -95,13 +95,13 @@ const Index = () => {
             )}
           </TabsList>
 
-          <AnnouncementsBoard />
-
           <TabsContent value="dashboard" className="space-y-6 mt-0">
+            <AnnouncementsBoard />
             <Dashboard key={revision} records={records} />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">
+            <AnnouncementsBoard />
             <WeeklyProgress currentMinutes={weeklyTotal} />
 
             <div className="grid lg:grid-cols-2 gap-6">

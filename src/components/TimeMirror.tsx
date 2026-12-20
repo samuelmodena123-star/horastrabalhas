@@ -5,8 +5,12 @@ import { TimeRecord, DAY_TYPE_LABELS, DAY_TYPE_COLORS, DayType } from '@/types/t
 import {
   formatMinutesToTime,
   getPayrollPeriod,
-  getExpectedMinutesForDay,
+  getTodayDate,
 } from '@/utils/timeUtils';
+import { Button } from '@/components/ui/button';
+import { exportMirrorPdf, exportMirrorExcel } from '@/utils/exportReports';
+import { useAuth } from '@/hooks/useAuth';
+import { SECTOR_LABELS } from '@/hooks/useEmployees';
 import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
@@ -39,7 +43,16 @@ interface DayRow {
 export function TimeMirror({ records, initialPeriod, employeeName, compensation = false }: TimeMirrorProps) {
   const [period, setPeriod] = useState(initialPeriod);
   const { start, end } = getPayrollPeriod(period.year, period.month);
-  const todayIso = new Date().toISOString().split('T')[0];
+  const todayIso = getTodayDate();
+  const { profile } = useAuth();
+  const exportIndividual = (kind: 'pdf' | 'excel') => {
+    const people = [{ name: employeeName || 'Colaborador', sector: SECTOR_LABELS[profile?.sector || ''] || '', records, compensation }];
+    const ctx = { start, end, today: todayIso };
+    const filename = `espelho-${start}-${end}`;
+    const closing = format(new Date(end + 'T00:00:00'), 'dd/MM/yyyy');
+    if (kind === 'pdf') exportMirrorPdf(people, ctx, closing, filename);
+    else exportMirrorExcel(people, ctx, closing, filename);
+  };
 
   const closingDate = end;
   const rows = useMemo(() => buildMirrorRows(records, start, end, todayIso, compensation), [records, start, end, todayIso, compensation]);
@@ -81,6 +94,11 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
             month={period.month}
             onChange={(year, month) => setPeriod({ year, month })}
           />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => exportIndividual('pdf')}>Baixar espelho em PDF</Button>
+          <Button variant="outline" onClick={() => exportIndividual('excel')}>Baixar espelho em Excel</Button>
         </div>
 
         <div className="grid grid-cols-3 gap-3">

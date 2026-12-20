@@ -162,8 +162,8 @@ export function AnnouncementsManager({ employees }: Props) {
           </div>
 
           <div className="space-y-2 rounded-lg border border-dashed p-4">
-            <Label htmlFor="announcement-file">Anexo (PNG ou PDF)</Label>
-            <Input id="announcement-file" ref={fileInput} type="file" accept="image/png,application/pdf,.png,.pdf" disabled={saving} onChange={e => {
+            <Label htmlFor="announcement-file">Anexo (PNG, JPG, JPEG ou PDF)</Label>
+            <Input id="announcement-file" ref={fileInput} type="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" disabled={saving} onChange={e => {
               const selected = e.target.files?.[0];
               if (!selected) { setFile(null); return; }
               const invalid = validateAnnouncementFile(selected);

@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Parte 1: quatro batidas progressivas (duas no sábado), registro rápido, tolerância administrativa e saldo diário. Verificados com colaborador temporário: correção, bloqueios, persistência, configuração administrativa e 39 testes passando.
-- [ ] Parte 2 (adiada pelo usuário): mural visível com anexos PNG/PDF.
+- [x] Parte 2: mural no Início e Registrar, oculto quando vazio; JPG/JPEG/PNG visíveis com ampliação e PDF para baixar. Uploads reais, downloads e remoção de avisos/arquivos conferidos com administrador e colaborador temporário. 44 testes passaram.
 
 - [x] Fechamento automático mensal, com fevereiro no dia 28: períodos, configurações, espelho e relatório verificados; persistência após recarregar confirmada.
 
@@ -13,7 +13,8 @@
 - [x] Índices de desempenho no banco
 - [x] Justificativa (só admin), penalidade por atrasos repetidos, insights no Início, compensação de sábado
 - [x] Admin altera dia de fechamento da folha (tela e recuperação após recarregar verificadas)
-- [ ] Espelho de ponto em PDF/Excel + relatório geral (ranking e tarefas)
+- [x] Espelho individual em PDF/Excel: downloads pelo colaborador, conteúdo dos arquivos e visual do PDF conferidos.
+- [ ] Verificação do relatório geral (ranking e tarefas), fora da Parte 2
 - [x] Tela de Punições e comunicados individuais integrada
 - [ ] Verificação completa do envio de punições e baixa de atestados (fora do pedido atual de integração)
 - [ ] Compensação de horas (folga usando banco de horas)
