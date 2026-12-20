@@ -8,7 +8,8 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Employee } from '@/hooks/useEmployees';
+import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
+import { bulkShiftTargets, filterBySector, SectorFilter, sectorFilterOptions } from '@/utils/sectorFilter';
 import { ScheduleOverride, ScheduleTemplate, ScheduleTemplateDay, useScheduleAdmin } from '@/hooks/useScheduleAdmin';
 import { mondayOf, saturdaysOfMonth, scheduledDayMinutes } from '@/utils/schedule';
 import { formatMinutesToTime, getTodayDate } from '@/utils/timeUtils';
@@ -42,7 +43,10 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
   const from = saturdays.length ? mondayOf(saturdays[0]) : firstDayOfMonth(year, month);
   const to = lastDayOfMonth(year, month);
   const admin = useScheduleAdmin(from < firstDayOfMonth(year, month) ? from : firstDayOfMonth(year, month), to);
-  const active = employees.filter(e => e.active && e.approvalStatus === 'aprovado');
+  const allActive = employees.filter(e => e.active && e.approvalStatus === 'aprovado');
+  // Filtro por função: vale para o plantão e para os ajustes de dia.
+  const [sector, setSector] = useState<SectorFilter>('todos');
+  const active = filterBySector(allActive, sector);
 
   const moveMonth = (delta: number) => {
     const d = new Date(year, month + delta, 1);
@@ -69,6 +73,15 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
         <Button variant="outline" size="icon" onClick={() => moveMonth(-1)} aria-label="Mês anterior"><ChevronLeft className="h-4 w-4" /></Button>
         <span className="min-w-40 text-center font-medium">{MONTHS[month][0].toUpperCase() + MONTHS[month].slice(1)} de {year}</span>
         <Button variant="outline" size="icon" onClick={() => moveMonth(1)} aria-label="Próximo mês"><ChevronRight className="h-4 w-4" /></Button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por função">
+        {sectorFilterOptions(allActive).map(o => (
+          <Button key={o.value} size="sm" variant={sector === o.value ? 'default' : 'outline'} className="h-8"
+            aria-pressed={sector === o.value} onClick={() => setSector(o.value)}>
+            {o.label} <span className="ml-1 opacity-70">{o.count}</span>
+          </Button>
+        ))}
       </div>
 
       <TabsContent value="plantao" className="mt-0 space-y-3">
@@ -115,6 +128,21 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
     setBusy(null);
   };
 
+  // Marca ou tira o plantão do sábado de todos da lista (respeitando o filtro) numa gravação só.
+  const bulk = async (saturday: string, mark: boolean) => {
+    if (!shiftTemplate) return toast.error('Defina o modelo de plantão na aba Modelos.');
+    const targets = bulkShiftTargets(employees.map(emp => ({
+      user_id: emp.user_id,
+      worksSaturdayByDefault: !!admin.templates.find(t => t.id === emp.workScheduleId)?.days[6]?.works,
+      weekScheduleId: weekOf(emp.user_id, saturday)?.schedule_id ?? null,
+    })), shiftTemplate.id, mark);
+    if (targets.length === 0) return toast.info(mark ? 'Todos da lista já estão de plantão ou trabalham no sábado pela escala.' : 'Ninguém da lista está de plantão nesse sábado.');
+    setBusy(`bulk|${saturday}`);
+    if (mark) await admin.setWeekMany(targets, mondayOf(saturday), shiftTemplate.id);
+    else await admin.clearWeekMany(targets, mondayOf(saturday));
+    setBusy(null);
+  };
+
   const changeDefault = async (emp: Employee, value: string) => {
     if (await admin.setDefaultSchedule(emp.user_id, value === NO_SCHEDULE ? null : value)) reloadEmployees();
   };
@@ -136,11 +164,31 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
               <th className="p-2 text-left font-medium">Escala padrão</th>
               {saturdays.map(s => <th key={s} className="p-2 text-center font-medium">{fmtDateBR(s).slice(0, 5)}</th>)}
             </tr>
+            {shiftTemplate && employees.length > 1 && (
+              <tr className="border-t">
+                <td colSpan={2} className="p-2 text-xs text-muted-foreground">Todos da lista ({employees.length})</td>
+                {saturdays.map(s => (
+                  <td key={s} className="p-1">
+                    <div className="flex gap-1 justify-center">
+                      <button type="button" disabled={busy !== null} onClick={() => void bulk(s, true)}
+                        aria-label={`Marcar plantão de todos em ${fmtDateBR(s)}`}
+                        className="rounded bg-success/15 px-1.5 py-1 text-[10px] font-semibold text-success hover:bg-success/25 disabled:opacity-50">SIM</button>
+                      <button type="button" disabled={busy !== null} onClick={() => void bulk(s, false)}
+                        aria-label={`Tirar plantão de todos em ${fmtDateBR(s)}`}
+                        className="rounded bg-destructive/10 px-1.5 py-1 text-[10px] font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-50">NÃO</button>
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            )}
           </thead>
           <tbody>
             {employees.map(emp => (
               <tr key={emp.user_id} className="border-t">
-                <td className="p-2 font-medium">{emp.name}</td>
+                <td className="p-2">
+                  <div className="font-medium">{emp.name}</div>
+                  {SECTOR_LABELS[emp.sector] && <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector]}</div>}
+                </td>
                 <td className="p-2 min-w-56">
                   <Select value={emp.workScheduleId ?? NO_SCHEDULE} onValueChange={v => void changeDefault(emp, v)}>
                     <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
@@ -204,7 +252,8 @@ function OverridesPanel({ employees, admin, monthStart, monthEnd }: {
   const [draft, setDraft] = useState<ScheduleOverride>(() => emptyOverride(getTodayDate()));
   const [lunch, setLunch] = useState(true);
   const names = new Map(employees.map(e => [e.user_id, e.name]));
-  const list = admin.overrides.filter(o => o.date >= monthStart && o.date <= monthEnd);
+  // Só os ajustes de quem está no filtro de função.
+  const list = admin.overrides.filter(o => o.date >= monthStart && o.date <= monthEnd && names.has(o.user_id));
 
   const save = async () => {
     if (!draft.user_id) return toast.error('Selecione o colaborador.');
