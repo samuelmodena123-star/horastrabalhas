@@ -92,6 +92,20 @@
       "when": 1797736737517,
       "tag": "0012_ranking_for_everyone",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797736797517,
+      "tag": "0013_gestor_sector",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797736857517,
+      "tag": "0014_gestor_admin_access",
+      "breakpoints": true
     }
   ]
 }

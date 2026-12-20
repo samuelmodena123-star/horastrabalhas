@@ -16,7 +16,11 @@ export interface Employee {
 export const SECTOR_LABELS: Record<string, string> = {
   assistente_administrativo: 'Assistente Administrativo',
   analista_fiscal: 'Analista Fiscal',
+  gestor: 'Gestor(a) / Supervisor(a)',
 };
+
+/** Função da gestão: no banco, quem tem essa função recebe automaticamente o papel de admin. */
+export const MANAGER_SECTOR = 'gestor';
 
 const BASE_COLUMNS = 'user_id, name, sector, active, saturday_compensation, approval_status';
 

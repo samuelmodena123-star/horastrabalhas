@@ -547,7 +547,7 @@ export type Database = {
         | "folga"
         | "urgente"
       app_role: "admin" | "user"
-      app_sector: "assistente_administrativo" | "analista_fiscal"
+      app_sector: "assistente_administrativo" | "analista_fiscal" | "gestor"
       task_status: "pendente" | "em_andamento" | "concluida" | "aprovada"
     }
     CompositeTypes: {
@@ -685,7 +685,7 @@ export const Constants = {
         "urgente",
       ],
       app_role: ["admin", "user"],
-      app_sector: ["assistente_administrativo", "analista_fiscal"],
+      app_sector: ["assistente_administrativo", "analista_fiscal", "gestor"],
       task_status: ["pendente", "em_andamento", "concluida", "aprovada"],
     },
   },

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
+import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
 import { Search, Pencil, Shield, ShieldOff, UserCheck, UserX } from 'lucide-react';
 
@@ -45,12 +45,21 @@ export function EmployeesManager({ employees, error, reload }: Props) {
 
   const saveEdit = async () => {
     if (!editing) return;
+    const before = employees.find(e => e.user_id === editing.user_id);
+    const wasManager = before?.sector === MANAGER_SECTOR;
+    const isManager = editing.sector === MANAGER_SECTOR;
+    // Sair da função de gestor tira o acesso de admin; não deixe alguém fazer isso consigo mesmo por engano.
+    if (editing.user_id === user?.id && wasManager && !isManager) {
+      return toast.error('Você não pode tirar a sua própria função de gestor(a): perderia o acesso de administrador.');
+    }
     const { error } = await supabase
       .from('profiles')
       .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(error.message);
-    toast.success('Cadastro atualizado');
+    if (isManager && !wasManager) toast.success(`${editing.name} agora é Gestor(a) / Supervisor(a), com acesso de administrador`);
+    else if (wasManager && !isManager) toast.success(`${editing.name} saiu da gestão e perdeu o acesso de administrador`);
+    else toast.success('Cadastro atualizado');
     setEditing(null);
     reload();
   };
@@ -67,6 +76,9 @@ export function EmployeesManager({ employees, error, reload }: Props) {
 
   const toggleAdmin = async (emp: Employee) => {
     if (emp.user_id === user?.id) return toast.error('Você não pode alterar seu próprio perfil de acesso');
+    if (emp.sector === MANAGER_SECTOR && emp.isAdmin) {
+      return toast.error('O acesso de administrador vem da função Gestor(a) / Supervisor(a). Para tirá-lo, troque a função no botão Editar.');
+    }
     if (emp.isAdmin) {
       const { error } = await supabase
         .from('user_roles').delete().eq('user_id', emp.user_id).eq('role', 'admin');
@@ -174,10 +186,14 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 <Select value={editing.sector} onValueChange={v => setEditing({ ...editing, sector: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="assistente_administrativo">Assistente Administrativo</SelectItem>
-                    <SelectItem value="analista_fiscal">Analista Fiscal</SelectItem>
+                    {Object.entries(SECTOR_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {editing.sector === MANAGER_SECTOR && (
+                  <p className="text-xs text-muted-foreground">Gestor(a) / Supervisor(a) tem todos os acessos do administrador enquanto estiver aprovado e ativo.</p>
+                )}
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <Label className="text-sm">Acesso ativo</Label>
