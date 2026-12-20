@@ -1,0 +1,61 @@
+# Roda todas as verificações a cada pull request e a cada push na main.
+# Assim um problema aparece no PR, antes de chegar ao Lovable.
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  app:
+    name: App (tipos, lint, testes, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Lint
+        run: npm run lint
+      - name: Testes
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  lockfile:
+    name: bun.lock em dia (é o que o Lovable usa)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      # Falha se package.json e bun.lock discordarem: foi o que impediu o Lovable de abrir o projeto.
+      - run: bun install --frozen-lockfile
+
+  banco:
+    name: Regras do banco (Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes do banco
+        run: |
+          scripts/db-test/run.sh | tee resultado.txt
+          # Cada verificação termina em OK; FALHOU ou ERROR reprova o PR.
+          if grep -E "FALHOU|ERROR" resultado.txt; then exit 1; fi
