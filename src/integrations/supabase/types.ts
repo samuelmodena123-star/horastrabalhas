@@ -323,6 +323,30 @@ export type Database = {
         }
         Relationships: []
       }
+      workweek_history: {
+        Row: {
+          valid_until: string
+          weekly_minutes: number
+          saturday_minutes: number
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          valid_until: string
+          weekly_minutes: number
+          saturday_minutes: number
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          valid_until?: string
+          weekly_minutes?: number
+          saturday_minutes?: number
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       payroll_closings: {
         Row: {
           reference_month: string
@@ -749,13 +773,17 @@ export type Database = {
         Args: Record<string, never>
         Returns: Json
       }
+      change_workweek: {
+        Args: { p_weekly: number; p_saturday: number; p_from: string; p_note?: string }
+        Returns: undefined
+      }
       review_schedule_request: {
         Args: { p_request_id: string; p_approve: boolean; p_note?: string }
         Returns: undefined
       }
       team_schedule: {
         Args: { p_from: string; p_to: string }
-        Returns: { user_id: string; name: string; date: string; works: boolean; source: string }[]
+        Returns: { user_id: string; name: string; sector: string; date: string; works: boolean; source: string }[]
       }
       is_active_colleague: {
         Args: { p_user: string }

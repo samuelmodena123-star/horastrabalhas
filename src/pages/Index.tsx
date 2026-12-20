@@ -28,7 +28,6 @@ import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 import { PushToggle } from '@/components/PushToggle';
 import { ScheduleRequestPanel } from '@/components/ScheduleRequestPanel';
-import { TeamSchedule } from '@/components/TeamSchedule';
 
 // O painel do admin só é baixado por quem é admin, e só quando abre a aba.
 const AdminPanel = lazy(() => import('@/components/AdminPanel').then(m => ({ default: m.AdminPanel })));
@@ -142,8 +141,6 @@ const Index = () => {
           <TabsContent value="dashboard" className="space-y-6 mt-0">
             <AnnouncementsBoard />
             <Dashboard key={revision} records={records} />
-            {/* Quem trabalha nos sábados e as folgas/trocas da equipe: é o que todos consultam ao abrir o app. */}
-            <TeamSchedule />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">

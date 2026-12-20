@@ -6,7 +6,7 @@ import { getPayrollClosingDay, getPayrollPeriod, setPayrollClosingDay } from '@/
 const db = vi.hoisted(() => ({ single: vi.fn(), update: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { from: () => ({
-    select: () => ({ eq: () => ({ single: db.single }) }),
+    select: () => ({ eq: () => ({ single: db.single }), order: async () => ({ data: [], error: null }) }),
     update: (values: unknown) => {
       db.update(values);
       return { eq: () => ({ select: () => ({ single: db.single }) }) };

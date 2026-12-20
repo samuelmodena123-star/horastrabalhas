@@ -12,7 +12,13 @@ interface PayrollSettingsContextValue {
   punchEditToleranceMinutes: number;
   savePunchTolerance: (minutes: number) => Promise<void>;
   saveClosingDay: (day: number) => Promise<void>;
-  saveSchedule: (weekly: number, saturday: number) => Promise<void>;
+  /**
+   * Muda a jornada da regra geral. Com `from`, vale dessa data em diante e os dias anteriores
+   * continuam com a jornada antiga (migração 0028); sem a 0028, muda para todas as datas.
+   */
+  saveSchedule: (weekly: number, saturday: number, from?: string) => Promise<void>;
+  /** Jornadas antigas da regra geral, da mais recente para a mais antiga. null = banco sem a 0028. */
+  workweekHistory: WorkweekPeriod[] | null;
   /** Fechamentos de meses específicos ("AAAA-MM" → "AAAA-MM-DD"). */
   closingOverrides: Record<string, string>;
   /** null = sem a migração 0023 (a tela esconde o recurso). */
@@ -26,6 +32,8 @@ interface PayrollSettingsContextValue {
 }
 
 export interface AppModules { ranking: boolean; tasks: boolean }
+/** Uma jornada antiga da regra geral: valeu até `validUntil` (inclusive). */
+export interface WorkweekPeriod { validUntil: string; weeklyMinutes: number; saturdayMinutes: number; note: string | null }
 
 /** Traduz o erro do Supabase num motivo que a pessoa entende; o código técnico vai junto para suporte. */
 export function describeSettingsError(err: unknown): string {
@@ -51,9 +59,20 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [closingOverridesAvailable, setClosingOverridesAvailable] = useState(true);
   const [modules, setModules] = useState<AppModules>({ ranking: true, tasks: true });
   const [modulesAvailable, setModulesAvailable] = useState(true);
+  const [workweekHistory, setWorkweekHistory] = useState<WorkweekPeriod[] | null>(null);
   const [loading, setLoading] = useState(true);
   // Guarda o motivo da falha para mostrar na tela: sem ele não dá para saber se é permissão, sessão ou rede.
   const [error, setError] = useState<string | null>(null);
+
+  // Jornadas antigas (0028). Sem a migração, a tela de Configurações esconde o histórico.
+  const loadWorkweekHistory = useCallback(async () => {
+    const history = await supabase.from('workweek_history')
+      .select('valid_until, weekly_minutes, saturday_minutes, note').order('valid_until', { ascending: false });
+    if (history.error && !isPendingMigrationError(history.error)) throw history.error;
+    setWorkweekHistory(history.error ? null : (history.data ?? []).map(h => ({
+      validUntil: h.valid_until, weeklyMinutes: h.weekly_minutes, saturdayMinutes: h.saturday_minutes, note: h.note,
+    })));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,13 +98,14 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
       if (mods.error && !isPendingMigrationError(mods.error)) throw mods.error;
       setModulesAvailable(!mods.error);
       setModules(mods.data ? { ranking: mods.data.module_ranking, tasks: mods.data.module_tasks } : { ranking: true, tasks: true });
+      await loadWorkweekHistory();
     } catch (err) {
       console.error('Erro ao carregar app_settings:', err);
       setError(describeSettingsError(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadWorkweekHistory]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -100,8 +120,20 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setRevision(value => value + 1);
   }, []);
 
-  const saveSchedule = useCallback(async (weekly: number, saturday: number) => {
+  const saveSchedule = useCallback(async (weekly: number, saturday: number, from?: string) => {
     if (weekly < 60 || weekly > 4200 || saturday < 0 || saturday > weekly) throw new Error('Valores inválidos');
+    if (from) {
+      // Com a 0028: o banco guarda a jornada antiga até a véspera e só então troca a atual.
+      const { error: rpcError } = await supabase.rpc('change_workweek', { p_weekly: weekly, p_saturday: saturday, p_from: from });
+      if (rpcError && !isPendingMigrationError(rpcError)) throw rpcError;
+      if (!rpcError) {
+        setWorkSchedule(weekly, saturday);
+        setSchedule(getWorkSchedule());
+        await loadWorkweekHistory();
+        setRevision(value => value + 1);
+        return;
+      }
+    }
     const { data, error: queryError } = await supabase.from('app_settings')
       .update({ weekly_minutes: weekly, saturday_minutes: saturday, updated_at: new Date().toISOString() })
       .eq('id', 1).select('weekly_minutes, saturday_minutes').single();
@@ -109,7 +141,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
     setSchedule(getWorkSchedule());
     setRevision(value => value + 1);
-  }, []);
+  }, [loadWorkweekHistory]);
 
   const saveClosingOverride = useCallback(async (year: number, month: number, closingDate: string | null) => {
     const key = monthKey(year, month);
@@ -155,7 +187,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, punchEditToleranceMinutes, savePunchTolerance, closingOverrides, closingOverridesAvailable, saveClosingOverride, modules, modulesAvailable, saveModules }}>
+    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, workweekHistory, punchEditToleranceMinutes, savePunchTolerance, closingOverrides, closingOverridesAvailable, saveClosingOverride, modules, modulesAvailable, saveModules }}>
       {children}
     </PayrollSettingsContext.Provider>
   );

@@ -69,6 +69,7 @@ SELECT pg_temp.confere('Gestão vê quem leu', (SELECT count(*) FROM public.anno
 -- Escala da equipe
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 SELECT pg_temp.confere('Colaborador vê quem trabalha no sábado (já trocado)', (SELECT string_agg(name || ':' || works, ',') FROM public.team_schedule('2099-01-10', '2099-01-10') WHERE name IN ('Fábio', 'Gina')), 'Fábio:true,Gina:false');
+SELECT pg_temp.confere('Escala da equipe traz a função (0027)', (SELECT sector FROM public.team_schedule('2099-01-10', '2099-01-10') WHERE name = 'Fábio'), (SELECT sector::text FROM public.profiles WHERE name = 'Fábio'));
 SELECT pg_temp.confere('Escala da equipe não inclui desativados', (SELECT count(*) FROM public.team_schedule('2099-01-10', '2099-01-10') WHERE name = 'Ivo')::text, '0');
 SELECT pg_temp.confere('Período longo demais é recusado', pg_temp.tentar($q$SELECT * FROM public.team_schedule('2099-01-01', '2099-06-01')$q$), 'BLOQUEOU');
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);

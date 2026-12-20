@@ -16,21 +16,23 @@ import { DbStatus } from './DbStatus';
 import { BackupExport } from './BackupExport';
 
 export function SettingsManager() {
-  const { weeklyMinutes, saturdayMinutes, saveSchedule, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
+  const { weeklyMinutes, saturdayMinutes, saveSchedule, workweekHistory, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
   const [weekly, setWeekly] = useState(weeklyMinutes / 60);
   const [saturday, setSaturday] = useState(saturdayMinutes / 60);
+  // A partir de quando vale a jornada nova: os dias antes dela continuam com a antiga.
+  const [validFrom, setValidFrom] = useState(getTodayDate);
   const [tolerance, setTolerance] = useState(punchEditToleranceMinutes);
   const [saving, setSaving] = useState(false);
 
   const wMin = Math.round(weekly * 60);
   const sMin = Math.round(saturday * 60);
-  const validSchedule = wMin >= 60 && wMin <= 4200 && sMin >= 0 && sMin <= wMin;
+  const validSchedule = wMin >= 60 && wMin <= 4200 && sMin >= 0 && sMin <= wMin && (!workweekHistory || !!validFrom);
   const saveSched = async () => {
     if (!validSchedule) return toast.error('Verifique as horas: o sábado não pode passar da carga semanal');
     setSaving(true);
     try {
-      await saveSchedule(wMin, sMin);
-      toast.success(`Escala atualizada: ${weekly}h semanais`);
+      await saveSchedule(wMin, sMin, workweekHistory ? validFrom : undefined);
+      toast.success(workweekHistory ? `Jornada de ${weekly}h semanais a partir de ${fmtDateBR(validFrom)}` : `Escala atualizada: ${weekly}h semanais`);
     } catch {
       toast.error('Não foi possível salvar');
     } finally {
@@ -58,9 +60,9 @@ export function SettingsManager() {
       <ClosingSettings />
 
       <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
-        <div className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" /> Escala de trabalho</div>
+        <div className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" /> Jornada da regra geral</div>
         <p className="text-xs text-muted-foreground">
-          Defina a carga semanal e quantas horas são feitas aos sábados. O restante é dividido entre segunda e sexta.
+          Vale para quem não tem escala cadastrada. Defina a carga semanal e quantas horas são feitas aos sábados (0 = sábado de folga). O restante é dividido entre segunda e sexta.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
@@ -77,9 +79,28 @@ export function SettingsManager() {
             Dia útil: <strong>{formatMinutesToTime(Math.round((wMin - sMin) / 5))}</strong> · Sábado: <strong>{formatMinutesToTime(sMin)}</strong> · Quem compensa o sábado: <strong>{formatMinutesToTime(Math.round(wMin / 5))}</strong>/dia
           </p>
         )}
+        {workweekHistory && (
+          <div className="space-y-1.5">
+            <Label htmlFor="workweek-from" className="text-xs">Vale a partir de</Label>
+            <Input id="workweek-from" type="date" value={validFrom} onChange={e => setValidFrom(e.target.value)} disabled={saving} />
+            <p className="text-xs text-muted-foreground">Os dias antes dessa data continuam com a jornada que valia na época, e o banco de horas deles não muda.</p>
+          </div>
+        )}
         <div className="flex justify-end">
-          <Button onClick={saveSched} disabled={saving || !validSchedule}>{saving ? 'Salvando...' : 'Salvar escala'}</Button>
+          <Button onClick={saveSched} disabled={saving || !validSchedule}>{saving ? 'Salvando...' : 'Salvar jornada'}</Button>
         </div>
+        {workweekHistory && workweekHistory.length > 0 && (
+          <div className="text-xs text-muted-foreground">
+            <div className="font-medium text-foreground">Jornadas anteriores</div>
+            <ul className="mt-1 space-y-0.5">
+              {workweekHistory.map(h => (
+                <li key={h.validUntil}>
+                  Até {fmtDateBR(h.validUntil)}: {formatMinutesToTime(h.weeklyMinutes)} por semana, {h.saturdayMinutes > 0 ? `${formatMinutesToTime(h.saturdayMinutes)} no sábado` : 'sábado de folga'}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <ModulesSettings />
       <BackupExport />

@@ -27,6 +27,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { describeDbError } from '@/utils/dbErrors';
+import { TeamSchedule } from '@/components/TeamSchedule';
 import { toast } from 'sonner';
 
 interface TaskRow {
@@ -201,6 +202,9 @@ export function Dashboard({ records }: Props) {
           </CardContent>
         </Card>}
       </div>
+
+      {/* Escala da equipe logo abaixo dos números: é o que todos consultam ao abrir o app. */}
+      <TeamSchedule />
 
       {showRanking && <Card className="shadow-card">
         <CardHeader className="pb-3">

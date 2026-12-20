@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 interface WeeklyProgressProps {
   currentMinutes: number;
   targetMinutes?: number;
-  /** A meta veio da escala do colaborador (e não da regra geral de 44h). */
+  /** A meta veio da escala do colaborador (e não da regra geral). */
   fromSchedule?: boolean;
 }
 
@@ -35,7 +35,7 @@ export function WeeklyProgress({ currentMinutes, targetMinutes = getWorkSchedule
             <p className="text-sm text-muted-foreground">
               {fromSchedule
                 ? <>Meta: {formatMinutesToTime(targetMinutes)} nesta semana, pela sua escala</>
-                : <>Meta: {formatMinutesToTime(targetMinutes)} semanais ({formatMinutesToTime(getExpectedMinutesForDay('work'))}/dia + {formatMinutesToTime(saturdayMinutes)} sáb)</>}
+                : <>Meta: {formatMinutesToTime(targetMinutes)} semanais ({formatMinutesToTime(getExpectedMinutesForDay('work'))}/dia{saturdayMinutes > 0 ? ` + ${formatMinutesToTime(saturdayMinutes)} sáb` : ', sábado livre'})</>}
             </p>
           </div>
         </div>
