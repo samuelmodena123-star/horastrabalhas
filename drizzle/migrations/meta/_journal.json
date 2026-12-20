@@ -92,6 +92,34 @@
       "when": 1797736737517,
       "tag": "0012_ranking_for_everyone",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797736797517,
+      "tag": "0013_gestor_sector",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797736857517,
+      "tag": "0014_gestor_admin_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797736917517,
+      "tag": "0015_admin_delete_employee",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797736977517,
+      "tag": "0016_security_hardening",
+      "breakpoints": true
     }
   ]
 }

@@ -6,11 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
 import { PalettePicker } from './PalettePicker';
 import logoSymbol from '@/assets/logo-symbol.png';
-
-const sectorLabels: Record<string, string> = {
-  assistente_administrativo: 'Assistente Administrativo',
-  analista_fiscal: 'Analista Fiscal',
-};
+import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
 
 export function Header() {
   const { profile, isAdmin, signOut } = useAuth();

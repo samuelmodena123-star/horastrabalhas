@@ -18,11 +18,7 @@ import {
   Grade,
 } from '@/utils/rankingUtils';
 import { Trophy, Clock, AlertTriangle, CalendarX, Sparkles } from 'lucide-react';
-
-const sectorLabels: Record<string, string> = {
-  assistente_administrativo: 'Assistente Administrativo',
-  analista_fiscal: 'Analista Fiscal',
-};
+import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
 
 const GRADE_ORDER: Grade[] = ['S', 'A', 'B', 'C', 'D'];
 

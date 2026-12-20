@@ -13,9 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
+import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
-import { Search, Pencil, Shield, ShieldOff, UserCheck, UserX } from 'lucide-react';
+import { Search, Pencil, Shield, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
+import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
 
 interface Props {
   employees: Employee[];
@@ -28,6 +29,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Employee | null>(null);
+  const [deleting, setDeleting] = useState<Employee | null>(null);
 
   const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
   const filtered = employees.filter(e =>
@@ -45,17 +47,30 @@ export function EmployeesManager({ employees, error, reload }: Props) {
 
   const saveEdit = async () => {
     if (!editing) return;
+    const before = employees.find(e => e.user_id === editing.user_id);
+    const wasManager = before?.sector === MANAGER_SECTOR;
+    const isManager = editing.sector === MANAGER_SECTOR;
+    // Sair da função de gestor tira o acesso de admin; não deixe alguém fazer isso consigo mesmo por engano.
+    if (editing.user_id === user?.id && before && editing.active !== before.active) {
+      return toast.error('Você não pode desativar a sua própria conta');
+    }
+    if (editing.user_id === user?.id && wasManager && !isManager) {
+      return toast.error('Você não pode tirar a sua própria função de gestor(a): perderia o acesso de administrador.');
+    }
     const { error } = await supabase
       .from('profiles')
       .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(error.message);
-    toast.success('Cadastro atualizado');
+    if (isManager && !wasManager) toast.success(`${editing.name} agora é Gestor(a) / Supervisor(a), com acesso de administrador`);
+    else if (wasManager && !isManager) toast.success(`${editing.name} saiu da gestão e perdeu o acesso de administrador`);
+    else toast.success('Cadastro atualizado');
     setEditing(null);
     reload();
   };
 
   const toggleActive = async (emp: Employee) => {
+    if (emp.user_id === user?.id) return toast.error('Você não pode desativar a sua própria conta');
     const { error } = await supabase
       .from('profiles')
       .update({ active: !emp.active })
@@ -67,6 +82,9 @@ export function EmployeesManager({ employees, error, reload }: Props) {
 
   const toggleAdmin = async (emp: Employee) => {
     if (emp.user_id === user?.id) return toast.error('Você não pode alterar seu próprio perfil de acesso');
+    if (emp.sector === MANAGER_SECTOR && emp.isAdmin) {
+      return toast.error('O acesso de administrador vem da função Gestor(a) / Supervisor(a). Para tirá-lo, troque a função no botão Editar.');
+    }
     if (emp.isAdmin) {
       const { error } = await supabase
         .from('user_roles').delete().eq('user_id', emp.user_id).eq('role', 'admin');
@@ -105,6 +123,9 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setApproval(emp, 'aprovado')}><UserCheck className="h-4 w-4" /> Aprovar</Button>
                 <Button size="sm" variant="outline" onClick={() => setApproval(emp, 'rejeitado')}><UserX className="h-4 w-4" /> Recusar</Button>
+                <Button size="icon" variant="ghost" className="h-9 w-9" title="Apagar cadastro" aria-label={`Apagar ${emp.name}`} onClick={() => setDeleting(emp)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
               </div>
             </div>
           ))}
@@ -155,10 +176,25 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               >
                 {emp.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-success" />}
               </Button>
+              {emp.user_id !== user?.id && (
+                <Button
+                  variant="ghost" size="icon" className="h-8 w-8"
+                  title="Apagar colaborador" aria-label={`Apagar ${emp.name}`}
+                  onClick={() => setDeleting(emp)}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              )}
             </div>
           </div>
         ))}
       </div>
+
+      <DeleteEmployeeDialog
+        employee={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => { setDeleting(null); reload(); }}
+      />
 
       <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
         <DialogContent className="max-w-md">
@@ -174,10 +210,14 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 <Select value={editing.sector} onValueChange={v => setEditing({ ...editing, sector: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="assistente_administrativo">Assistente Administrativo</SelectItem>
-                    <SelectItem value="analista_fiscal">Analista Fiscal</SelectItem>
+                    {Object.entries(SECTOR_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {editing.sector === MANAGER_SECTOR && (
+                  <p className="text-xs text-muted-foreground">Gestor(a) / Supervisor(a) tem todos os acessos do administrador enquanto estiver aprovado e ativo.</p>
+                )}
               </div>
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <Label className="text-sm">Acesso ativo</Label>

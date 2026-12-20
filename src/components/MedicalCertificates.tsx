@@ -11,6 +11,7 @@ import { Employee } from '@/hooks/useEmployees';
 import { getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
+import { SIGNED_URL_SECONDS } from '@/utils/storageLinks';
 import { Stethoscope, Upload, Eye, Check, X, Trash2 } from 'lucide-react';
 
 interface Cert {
@@ -83,7 +84,7 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
   };
 
   const view = async (c: Cert) => {
-    const { data, error } = await supabase.storage.from('atestados').createSignedUrl(c.file_path, 300);
+    const { data, error } = await supabase.storage.from('atestados').createSignedUrl(c.file_path, SIGNED_URL_SECONDS);
     if (error || !data) return toast.error('Não foi possível abrir o arquivo');
     window.open(data.signedUrl, '_blank', 'noopener');
   };

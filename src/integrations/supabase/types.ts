@@ -497,6 +497,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_employee: {
+        Args: { p_user_id: string }
+        Returns: { arquivos: string[]; login_removido: boolean }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -547,7 +551,7 @@ export type Database = {
         | "folga"
         | "urgente"
       app_role: "admin" | "user"
-      app_sector: "assistente_administrativo" | "analista_fiscal"
+      app_sector: "assistente_administrativo" | "analista_fiscal" | "gestor"
       task_status: "pendente" | "em_andamento" | "concluida" | "aprovada"
     }
     CompositeTypes: {
@@ -685,7 +689,7 @@ export const Constants = {
         "urgente",
       ],
       app_role: ["admin", "user"],
-      app_sector: ["assistente_administrativo", "analista_fiscal"],
+      app_sector: ["assistente_administrativo", "analista_fiscal", "gestor"],
       task_status: ["pendente", "em_andamento", "concluida", "aprovada"],
     },
   },

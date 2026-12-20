@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ANNOUNCEMENT_URL_REFRESH_MS, ANNOUNCEMENT_URL_SECONDS } from '@/utils/storageLinks';
 import { Announcement } from '@/hooks/useAnnouncements';
 import { Button } from '@/components/ui/button';
 
@@ -13,10 +14,10 @@ export function AnnouncementAttachment({ announcement }: { announcement: Announc
   const { data: url, isLoading, error, refetch } = useQuery({
     queryKey: ['announcement-file', user?.id, announcement.attachment_path],
     enabled: !!announcement.attachment_path,
-    staleTime: 240_000,
-    refetchInterval: 240_000,
+    staleTime: ANNOUNCEMENT_URL_REFRESH_MS,
+    refetchInterval: ANNOUNCEMENT_URL_REFRESH_MS,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from('avisos').createSignedUrl(announcement.attachment_path!, 300, isImage ? undefined : { download: announcement.attachment_name || 'aviso.pdf' });
+      const { data, error } = await supabase.storage.from('avisos').createSignedUrl(announcement.attachment_path!, ANNOUNCEMENT_URL_SECONDS, isImage ? undefined : { download: announcement.attachment_name || 'aviso.pdf' });
       if (error) throw error;
       return data.signedUrl;
     },
