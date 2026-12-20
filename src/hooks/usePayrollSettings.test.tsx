@@ -86,3 +86,11 @@ describe('saved payroll settings', () => {
     expect(screen.queryByTestId('period')).toBeNull();
   });
 });
+describe('describeSettingsError', () => {
+  it('explica a falta de acesso e mostra o código técnico', async () => {
+    const { describeSettingsError } = await import('./usePayrollSettings');
+    expect(describeSettingsError({ code: 'PGRST116', message: 'no rows' })).toMatch(/aguardando aprovação.*\(PGRST116 · no rows\)/);
+    expect(describeSettingsError({ status: 401, message: 'JWT expired' })).toMatch(/sessão expirou/);
+    expect(describeSettingsError(new Error('Failed to fetch'))).toMatch(/conexão.*Failed to fetch/);
+  });
+});
