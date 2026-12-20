@@ -13,7 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SECTOR_LABELS } from '@/hooks/useEmployees';
 import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
-import { useHourBankBefore } from '@/hooks/useHourBank';
+import { describeAdjustment, useBankAdjustments, useHourBankAt, useHourBankBefore } from '@/hooks/useHourBank';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import { RhMirrorCheck } from './RhMirrorCheck';
@@ -73,6 +73,11 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
   const hours = useMemo(() => calculatePayrollHours(records, start, end, todayIso, compensation, schedule), [records, start, end, todayIso, compensation, schedule]);
   // Banco de horas como no espelho do RH: saldo anterior (do banco) + saldo do período = saldo atual.
   const bankBefore = useHourBankBefore(user?.id, start);
+  // Saldo atual direto do banco: já inclui os acertos da gestão lançados dentro do período.
+  const bankEnd = useHourBankAt(user?.id, end);
+  const adjustments = useBankAdjustments(user?.id, { from: start, to: end }).query.data;
+  const periodAdjustments = Array.isArray(adjustments) ? adjustments : [];
+  const bankNow = bankEnd.data ?? (bankBefore.data == null ? null : bankBefore.data + totals.balance);
 
   const formatBalance = (mins: number) => {
     if (mins === 0) return '00:00';
@@ -154,7 +159,7 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
               {[
                 ['Saldo anterior', bankBefore.data],
                 ['Saldo do período', totals.balance],
-                ['Saldo atual', bankBefore.data + totals.balance],
+                ['Saldo atual', bankNow ?? bankBefore.data + totals.balance],
               ].map(([label, minutes]) => (
                 <div key={label as string}>
                   <div className="text-xs text-muted-foreground">{label}</div>
@@ -166,12 +171,24 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
             </div>
           </div>
         )}
+        {bankBefore.data != null && periodAdjustments.length > 0 && (
+          <div className="rounded-lg border border-dashed p-3 text-xs space-y-1">
+            <div className="font-medium text-sm">Acertos do banco neste período</div>
+            {periodAdjustments.map(a => (
+              <div key={a.id} className="flex justify-between gap-2">
+                <span>{format(new Date(a.date + 'T00:00:00'), 'dd/MM/yyyy')} · {a.note}</span>
+                <b className="tabular-nums shrink-0">{describeAdjustment(a, formatBalance)}</b>
+              </div>
+            ))}
+            <p className="text-muted-foreground">O saldo atual já considera esses acertos lançados pela gestão.</p>
+          </div>
+        )}
         {bankBefore.isError && <p className="text-xs text-destructive">Não foi possível calcular o banco de horas.</p>}
         <RhMirrorCheck
           userId={user?.id} start={start} end={end} rows={rows}
           app={{
             bankBefore: bankBefore.data ?? null,
-            bankNow: bankBefore.data == null ? null : bankBefore.data + totals.balance,
+            bankNow,
             normal: hours.normal, overtime: hours.overtime, compensated: hours.compensated,
           }}
         />

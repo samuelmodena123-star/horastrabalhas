@@ -151,6 +151,39 @@ export type Database = {
         }
         Relationships: []
       }
+      hour_bank_adjustments: {
+        Row: {
+          id: string
+          user_id: string
+          date: string
+          kind: string
+          minutes: number
+          note: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          date: string
+          kind: string
+          minutes: number
+          note: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          date?: string
+          kind?: string
+          minutes?: number
+          note?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       medical_certificates: {
         Row: {
           created_at: string

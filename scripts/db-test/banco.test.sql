@@ -34,4 +34,22 @@ SELECT pg_temp.confere('Colaborador não muda o próprio saldo inicial', bank_op
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 UPDATE public.profiles SET bank_opening_minutes = -1529 WHERE user_id = '00000000-0000-0000-0000-00000000000f';
 SELECT pg_temp.confere('Admin define saldo inicial -25:29: soma no banco', public.hour_bank('00000000-0000-0000-0000-00000000000f', '2026-07-12')::text, '-2429');
+
+-- Acertos do banco (0024).
+SELECT pg_temp.confere('Admin lança -1h (extras pagas em 07/07)', pg_temp.tentar($q$INSERT INTO public.hour_bank_adjustments (user_id, date, kind, minutes, note) VALUES ('00000000-0000-0000-0000-00000000000f', '2026-07-07', 'lancamento', -60, 'Extras pagas')$q$), 'PERMITIU');
+SELECT pg_temp.confere('Lançamento entra no banco a partir da data', public.hour_bank('00000000-0000-0000-0000-00000000000f', '2026-07-12')::text, '-2489');
+SELECT pg_temp.confere('Antes da data o lançamento não conta', public.hour_bank('00000000-0000-0000-0000-00000000000f', '2026-07-06')::text, '-1529');
+SELECT pg_temp.confere('Admin zera o banco em 08/07', pg_temp.tentar($q$INSERT INTO public.hour_bank_adjustments (user_id, date, kind, minutes, note) VALUES ('00000000-0000-0000-0000-00000000000f', '2026-07-08', 'definir', 0, 'Banco zerado pelo RH')$q$), 'PERMITIU');
+SELECT pg_temp.confere('No dia do zerar, o saldo é 0', public.hour_bank('00000000-0000-0000-0000-00000000000f', '2026-07-08')::text, '0');
+SELECT pg_temp.confere('Depois do zerar só contam os dias seguintes (-8h)', public.hour_bank('00000000-0000-0000-0000-00000000000f', '2026-07-12')::text, '-480');
+SELECT pg_temp.confere('Dois "definir" no mesmo dia são recusados', pg_temp.tentar($q$INSERT INTO public.hour_bank_adjustments (user_id, date, kind, minutes, note) VALUES ('00000000-0000-0000-0000-00000000000f', '2026-07-08', 'definir', 60, 'De novo')$q$), 'BLOQUEOU');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+SELECT pg_temp.confere('Colaborador vê os próprios acertos', (SELECT count(*) FROM public.hour_bank_adjustments)::text, '2');
+SELECT pg_temp.confere('Colaborador não lança acerto', pg_temp.tentar($q$INSERT INTO public.hour_bank_adjustments (user_id, date, kind, minutes, note) VALUES (auth.uid(), '2026-07-09', 'lancamento', 600, 'Quero horas')$q$), 'BLOQUEOU');
+DELETE FROM public.hour_bank_adjustments;
+SELECT pg_temp.confere('Colaborador não apaga acerto', (SELECT count(*) FROM public.hour_bank_adjustments)::text, '2');
+SELECT pg_temp.confere('Colaborador não altera acerto', pg_temp.tentar($q$UPDATE public.hour_bank_adjustments SET minutes = 0$q$), 'BLOQUEOU');
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000009', false);
+SELECT pg_temp.confere('Colega não vê os acertos', (SELECT count(*) FROM public.hour_bank_adjustments)::text, '0');
 RESET ROLE;

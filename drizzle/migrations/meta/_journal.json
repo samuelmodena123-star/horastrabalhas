@@ -169,6 +169,13 @@
       "when": 1798082757517,
       "tag": "0023_payroll_closings",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798169157517,
+      "tag": "0024_hour_bank_adjustments",
+      "breakpoints": true
     }
   ]
 }

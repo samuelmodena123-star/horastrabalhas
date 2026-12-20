@@ -19,6 +19,7 @@ import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
 import { Search, Pencil, Shield, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
 import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
+import { HourBankAdjustments } from './HourBankAdjustments';
 
 interface Props {
   employees: Employee[];
@@ -212,7 +213,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       />
 
       <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Editar colaborador</DialogTitle></DialogHeader>
           {editing && (
             <div className="space-y-3">
@@ -262,6 +263,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                   <p className="text-xs text-muted-foreground">Saldo que a pessoa já tinha no RH antes do início da contagem (ex.: -25:29 ou +3:00). Use 00:00 se não houver.</p>
                 </div>
               )}
+              <HourBankAdjustments userId={editing.user_id} />
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
                   <Label className="text-sm">Compensar sábado na semana</Label>

@@ -148,6 +148,14 @@ A aba **Espelho de Ponto** mostra, dia a dia do período de folha:
 - O administrador pode mudar essa data em **Colaboradores → Editar → Início da contagem das horas**.
 - No mesmo lugar fica o **saldo inicial do banco de horas** (ex.: -25:29), para quem já tinha saldo no RH antes de usar o app.
 
+### Banco de horas de um mês para o outro
+- O **saldo do período** zera a cada folha. O **banco de horas** acumula: saldo anterior + saldo do período = saldo atual, que vira o saldo anterior do mês seguinte.
+- O banco é recalculado no servidor desde o início da contagem, então uma correção num dia antigo já aparece nos meses seguintes.
+- **Acertos do banco** (Colaboradores → Editar): quando o RH paga horas extras ou zera o banco, o administrador lança:
+  - **Lançar horas**: soma ou tira horas numa data (ex.: -12:30, extras pagas);
+  - **Definir saldo**: no fim daquele dia o saldo passa a ser exatamente o valor (ex.: 00:00 para zerar); o que veio antes deixa de contar.
+- O colaborador vê os acertos do período no espelho, com o motivo. Só a gestão lança ou apaga, e acerto não se edita: apaga e lança de novo.
+
 ### Conferir com o espelho do RH
 - Em **Espelho de Ponto → Conferir com o RH**, o colaborador tira uma **foto do espelho** que o RH entrega. A IA do Lovable Cloud lê as datas, batidas, totais e o banco de horas.
 - Antes de salvar, a pessoa **confere e corrige** o que foi lido. Também dá para **digitar à mão**, sem foto.
@@ -391,6 +399,7 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `historico.test.sql`: o histórico registra quem fez cada alteração, ninguém o edita, e some ao apagar o colaborador.
 - `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
 - `fechamento.test.sql`: só o administrador define o fechamento de um mês.
+- `banco.test.sql` também confere os acertos: lançamento a partir da data, "definir saldo" recomeçando o banco e só a gestão lançando.
 
 O banco de produção nunca é usado nesses testes.
 
@@ -427,10 +436,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0021 | Histórico de alterações do ponto |
 | 0022 | Pedidos de ajuste do ponto |
 | 0023 | Fechamento da folha por mês |
+| 0024 | Acertos do banco de horas (extras pagas, banco zerado) |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023 tem o próprio arquivo: `aplicar_migracao_0023.sql`.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023 e a 0024 têm arquivos próprios: `aplicar_migracao_0023.sql` e `aplicar_migracao_0024.sql`.
 
 ## Estrutura de pastas
 
