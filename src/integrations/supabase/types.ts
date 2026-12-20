@@ -62,6 +62,96 @@ export type Database = {
         }
         Relationships: []
       }
+      announcement_reads: {
+        Row: {
+          announcement_id: string
+          user_id: string
+          read_at: string
+        }
+        Insert: {
+          announcement_id: string
+          user_id: string
+          read_at?: string
+        }
+        Update: {
+          announcement_id?: string
+          user_id?: string
+          read_at?: string
+        }
+        Relationships: []
+      }
+      schedule_requests: {
+        Row: {
+          id: string
+          user_id: string
+          kind: string
+          date: string
+          swap_with: string | null
+          swap_date: string | null
+          reason: string
+          status: string
+          review_note: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          kind: string
+          date: string
+          swap_with?: string | null
+          swap_date?: string | null
+          reason: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          kind?: string
+          date?: string
+          swap_with?: string | null
+          swap_date?: string | null
+          reason?: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          endpoint?: string
+          p256dh?: string
+          auth?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           attachment_name: string | null
@@ -658,6 +748,18 @@ export type Database = {
       db_status: {
         Args: Record<string, never>
         Returns: Json
+      }
+      review_schedule_request: {
+        Args: { p_request_id: string; p_approve: boolean; p_note?: string }
+        Returns: undefined
+      }
+      team_schedule: {
+        Args: { p_from: string; p_to: string }
+        Returns: { user_id: string; name: string; date: string; works: boolean; source: string }[]
+      }
+      is_active_colleague: {
+        Args: { p_user: string }
+        Returns: boolean
       }
       review_adjustment: {
         Args: { p_request_id: string; p_approve: boolean; p_note?: string }

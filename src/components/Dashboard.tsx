@@ -26,6 +26,8 @@ import {
   Trophy,
   Lightbulb,
 } from 'lucide-react';
+import { describeDbError } from '@/utils/dbErrors';
+import { toast } from 'sonner';
 
 interface TaskRow {
   id: string;
@@ -59,7 +61,11 @@ export function Dashboard({ records }: Props) {
       .from('tasks')
       .select('id, title, points, status, due_date, assigned_to')
       .order('due_date', { ascending: true })
-      .then(({ data }) => setTasks((data || []) as TaskRow[]));
+      .then(({ data, error }) => {
+        // Sem as tarefas, os quadros mostrariam zero como se não houvesse nada: avisa.
+        if (error) toast.error(`Não foi possível carregar as tarefas. ${describeDbError(error)}`);
+        setTasks((data || []) as TaskRow[]);
+      });
   }, [showTasks]);
 
   const myRecords = useMemo(

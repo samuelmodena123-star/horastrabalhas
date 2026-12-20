@@ -21,7 +21,21 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const open = all.find(c => new URL(c.url).origin === self.location.origin);
-    if (open) return open.focus();
-    return self.clients.openWindow('/');
+    // Notificação de push leva para a tela certa (ex.: /?aba=register).
+    const url = event.notification.data?.url || '/';
+    if (open) { await open.focus(); if (url !== '/' && 'navigate' in open) await open.navigate(url); return; }
+    return self.clients.openWindow(url);
   })());
+});
+
+// Notificação enviada pela gestão (aviso novo, mudança de escala, pedido de folga).
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Ponto Fiscal', body: event.data?.text() }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Ponto Fiscal', {
+    body: data.body || '',
+    icon: '/icon-512.png',
+    badge: '/icon-512.png',
+    data: { url: data.url || '/' },
+  }));
 });

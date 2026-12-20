@@ -26,6 +26,9 @@ import { PunchReminders } from '@/components/PunchReminders';
 import { usePunchReminders } from '@/hooks/usePunchReminders';
 import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
+import { PushToggle } from '@/components/PushToggle';
+import { ScheduleRequestPanel } from '@/components/ScheduleRequestPanel';
+import { TeamSchedule } from '@/components/TeamSchedule';
 
 // O painel do admin só é baixado por quem é admin, e só quando abre a aba.
 const AdminPanel = lazy(() => import('@/components/AdminPanel').then(m => ({ default: m.AdminPanel })));
@@ -145,7 +148,10 @@ const Index = () => {
             <AnnouncementsBoard />
             <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
             <PunchReminders {...reminders} />
+            <PushToggle />
             <MySchedule />
+            <ScheduleRequestPanel />
+            <TeamSchedule />
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">

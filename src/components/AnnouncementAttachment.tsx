@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, ExternalLink } from 'lucide-react';
+import { Download, ExternalLink, FileText } from 'lucide-react';
+import { PdfViewer } from './PdfViewer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ANNOUNCEMENT_URL_REFRESH_MS, ANNOUNCEMENT_URL_SECONDS } from '@/utils/storageLinks';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 export function AnnouncementAttachment({ announcement }: { announcement: Announcement }) {
   const { user } = useAuth();
   const [imageError, setImageError] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const isImage = announcement.attachment_type === 'image/png' || announcement.attachment_type === 'image/jpeg';
   const { data: url, isLoading, error, refetch } = useQuery({
     queryKey: ['announcement-file', user?.id, announcement.attachment_path],
@@ -30,7 +32,19 @@ export function AnnouncementAttachment({ announcement }: { announcement: Announc
           <img src={url} alt={announcement.attachment_name || 'Imagem do aviso'} onError={() => setImageError(true)} className="max-h-72 w-full rounded-lg border object-contain bg-background" />
         </a>
       )}
-      {!isImage && url && <Button variant="outline" size="sm" asChild className="max-w-full"><a href={url}><Download className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">Baixar PDF: {announcement.attachment_name}</span></a></Button>}
+      {/* PDF: lê dentro do app; baixar é opcional. */}
+      {!isImage && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="max-w-full" onClick={() => setViewing(true)}>
+            <FileText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">Ver PDF: {announcement.attachment_name}</span>
+          </Button>
+          {url && <Button variant="ghost" size="sm" asChild><a href={url}><Download className="mr-2 h-4 w-4" />Baixar</a></Button>}
+        </div>
+      )}
+      {!isImage && (
+        <PdfViewer open={viewing} onOpenChange={setViewing} path={announcement.attachment_path}
+          name={announcement.attachment_name || 'aviso.pdf'} downloadUrl={url} />
+      )}
       {isLoading && <p className="text-xs text-muted-foreground">Carregando anexo...</p>}
       {(error || imageError) && <div className="text-sm text-destructive">Não foi possível abrir o anexo. <Button variant="link" size="sm" onClick={() => { setImageError(false); refetch(); }}>Tentar novamente</Button></div>}
       {url && isImage && imageError && <a className="inline-flex max-w-full items-center gap-2 text-sm text-primary underline" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 shrink-0" /><span className="truncate">Abrir {announcement.attachment_name}</span></a>}

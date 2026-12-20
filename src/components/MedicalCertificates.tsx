@@ -13,6 +13,7 @@ import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import { SIGNED_URL_SECONDS } from '@/utils/storageLinks';
 import { Stethoscope, Send, Eye, Check, X, Trash2 } from 'lucide-react';
+import { describeDbError } from '@/utils/dbErrors';
 
 interface Cert {
   id: string; user_id: string; start_date: string; end_date: string;
@@ -47,6 +48,8 @@ interface Props {
 export function MedicalCertificates({ admin, employees = [], onApproved, embedded }: Props) {
   const { user } = useAuth();
   const [list, setList] = useState<Cert[]>([]);
+  // Erro ao carregar fica na tela: lista vazia sem aviso parece "nenhum atestado".
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState({ user_id: '', start: getTodayDate(), end: getTodayDate(), note: '' });
   const [busy, setBusy] = useState(false);
   const names = new Map(employees.map(e => [e.user_id, e.name]));
@@ -55,7 +58,8 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
     if (!user) return;
     let q = supabase.from('medical_certificates').select('*').order('created_at', { ascending: false });
     if (!admin) q = q.eq('user_id', user.id);
-    const { data } = await q;
+    const { data, error } = await q;
+    setLoadError(error ? `Não foi possível carregar os atestados. ${describeDbError(error)}` : null);
     setList((data || []) as Cert[]);
   }, [user, admin]);
   useEffect(() => { load(); }, [load]);
@@ -152,6 +156,7 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {loadError && <p className="text-sm text-destructive">{loadError}</p>}
         <p className="text-xs text-muted-foreground">
           {admin
             ? 'O app não guarda mais o documento do atestado: ele fica com o RH. Aqui só as datas, para o ponto não contar falta.'

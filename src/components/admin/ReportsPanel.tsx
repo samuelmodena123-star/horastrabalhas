@@ -16,6 +16,7 @@ import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
 import { FileText, FileSpreadsheet, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { describeDbError } from '@/utils/dbErrors';
 
 interface Props {
   employees: Employee[];
@@ -33,7 +34,10 @@ export function ReportsPanel({ employees, records }: Props) {
   const showTasks = modules?.tasks !== false;
 
   useEffect(() => {
-    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks(data || []));
+    supabase.from('tasks').select('assigned_to, status, points').then(({ data, error }) => {
+      if (error) toast.error(`Não foi possível carregar as tarefas do relatório. ${describeDbError(error)}`);
+      setTasks(data || []);
+    });
   }, []);
 
   // Escala de todos os colaboradores no período (o admin recebe a de todos).
@@ -50,7 +54,8 @@ export function ReportsPanel({ employees, records }: Props) {
       result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation, schedule: scheduleFor(e.user_id) }),
       tasks: { open: mine.length - done.length, done: done.length, points: sumApprovedPoints(mine) },
     };
-  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today, scheduleFor]);
+  // Com o ranking ligado, a lista segue a nota; desligado, a nota não aparece e a ordem é por nome.
+  }).sort((a, b) => showRanking ? b.result.score - a.result.score : a.name.localeCompare(b.name)), [employees, records, tasks, start, end, today, scheduleFor, showRanking]);
 
   const totals = useMemo(() => rows.reduce((acc, r) => ({
     worked: acc.worked + r.result.workedMinutes,

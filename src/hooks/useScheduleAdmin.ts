@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { describeDbError } from '@/utils/dbErrors';
 import { toast } from 'sonner';
+import { sendPush } from '@/utils/push';
+import { getTodayDate } from '@/utils/timeUtils';
 
 export interface ScheduleTemplateDay {
   weekday: number;
@@ -91,6 +93,21 @@ export function useScheduleAdmin(from: string, to: string) {
     await refresh(...keys);
     return true;
   };
+  /**
+   * Mudança de escala que ainda vai acontecer: além do aviso no mural (feito pelo banco),
+   * manda uma notificação para o celular de quem foi afetado.
+   */
+  const notify = (ok: boolean, userIds: string[], lastDay: string) => {
+    if (ok && userIds.length > 0 && lastDay >= getTodayDate()) {
+      sendPush({ userIds }, 'Sua escala mudou', 'Confira os próximos dias em Minha escala.', '/?aba=register');
+    }
+    return ok;
+  };
+  const weekEnd = (weekStart: string) => {
+    const d = new Date(weekStart + 'T00:00:00');
+    d.setDate(d.getDate() + 6);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
 
   return {
     templates: templates.data ?? [],
@@ -103,31 +120,31 @@ export function useScheduleAdmin(from: string, to: string) {
       .filter(Boolean).map(e => describeDbError(e as { code?: string; message?: string }))[0] ?? null,
 
     /** Plantão: a semana inteira segue o modelo de plantão (ex.: Opção 2). */
-    setWeek: (userId: string, weekStart: string, scheduleId: string) => run(
+    setWeek: async (userId: string, weekStart: string, scheduleId: string) => notify(await run(
       () => supabase.from('schedule_weeks').upsert({ user_id: userId, week_start: weekStart, schedule_id: scheduleId }),
-      'Escala da semana salva', 'schedule-weeks'),
-    clearWeek: (userId: string, weekStart: string) => run(
+      'Escala da semana salva', 'schedule-weeks'), [userId], weekEnd(weekStart)),
+    clearWeek: async (userId: string, weekStart: string) => notify(await run(
       () => supabase.from('schedule_weeks').delete().eq('user_id', userId).eq('week_start', weekStart),
-      'Semana voltou para a escala padrão', 'schedule-weeks'),
+      'Semana voltou para a escala padrão', 'schedule-weeks'), [userId], weekEnd(weekStart)),
 
     /** Plantão de vários colaboradores na mesma semana, numa gravação só (um aviso só na tela). */
-    setWeekMany: (userIds: string[], weekStart: string, scheduleId: string) => run(
+    setWeekMany: async (userIds: string[], weekStart: string, scheduleId: string) => notify(await run(
       () => supabase.from('schedule_weeks').upsert(userIds.map(user_id => ({ user_id, week_start: weekStart, schedule_id: scheduleId }))),
-      `Plantão marcado para ${userIds.length} colaborador(es)`, 'schedule-weeks'),
-    clearWeekMany: (userIds: string[], weekStart: string) => run(
+      `Plantão marcado para ${userIds.length} colaborador(es)`, 'schedule-weeks'), userIds, weekEnd(weekStart)),
+    clearWeekMany: async (userIds: string[], weekStart: string) => notify(await run(
       () => supabase.from('schedule_weeks').delete().in('user_id', userIds).eq('week_start', weekStart),
-      `${userIds.length} colaborador(es) voltaram para a escala padrão`, 'schedule-weeks'),
+      `${userIds.length} colaborador(es) voltaram para a escala padrão`, 'schedule-weeks'), userIds, weekEnd(weekStart)),
 
     setDefaultSchedule: (userId: string, scheduleId: string | null) => run(
       () => supabase.from('profiles').update({ work_schedule_id: scheduleId }).eq('user_id', userId),
       'Escala padrão atualizada', 'employees'),
 
-    saveOverride: (o: ScheduleOverride) => run(
+    saveOverride: async (o: ScheduleOverride) => notify(await run(
       () => supabase.from('schedule_overrides').upsert(o),
-      'Ajuste salvo', 'schedule-overrides'),
-    deleteOverride: (userId: string, date: string) => run(
+      'Ajuste salvo', 'schedule-overrides'), [o.user_id], o.date),
+    deleteOverride: async (userId: string, date: string) => notify(await run(
       () => supabase.from('schedule_overrides').delete().eq('user_id', userId).eq('date', date),
-      'Ajuste removido', 'schedule-overrides'),
+      'Ajuste removido', 'schedule-overrides'), [userId], date),
 
     /** Cria ou atualiza um modelo com os 7 dias da semana. */
     saveTemplate: async (template: { id?: string; name: string; days: ScheduleTemplateDay[] }) => {

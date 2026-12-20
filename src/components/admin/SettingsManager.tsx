@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { CalendarCog, Clock, Trash2 } from 'lucide-react';
 import { ModulesSettings } from './ModulesSettings';
 import { DbStatus } from './DbStatus';
+import { BackupExport } from './BackupExport';
 
 export function SettingsManager() {
   const { weeklyMinutes, saturdayMinutes, saveSchedule, punchEditToleranceMinutes, savePunchTolerance } = usePayrollSettings();
@@ -81,6 +82,7 @@ export function SettingsManager() {
         </div>
       </div>
       <ModulesSettings />
+      <BackupExport />
       <DbStatus />
     </div>
   );
