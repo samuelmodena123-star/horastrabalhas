@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule } from '@/utils/timeUtils';
+import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule, setPayrollClosingOverrides, getPayrollClosingOverrides, monthKey } from '@/utils/timeUtils';
+import { isPendingMigrationError } from '@/utils/dbErrors';
 import { Button } from '@/components/ui/button';
 
 interface PayrollSettingsContextValue {
@@ -12,6 +13,12 @@ interface PayrollSettingsContextValue {
   savePunchTolerance: (minutes: number) => Promise<void>;
   saveClosingDay: (day: number) => Promise<void>;
   saveSchedule: (weekly: number, saturday: number) => Promise<void>;
+  /** Fechamentos de meses específicos ("AAAA-MM" → "AAAA-MM-DD"). */
+  closingOverrides: Record<string, string>;
+  /** null = sem a migração 0023 (a tela esconde o recurso). */
+  closingOverridesAvailable: boolean;
+  /** Define (data) ou remove (null) o fechamento de um mês. */
+  saveClosingOverride: (year: number, month: number, closingDate: string | null) => Promise<void>;
 }
 
 /** Traduz o erro do Supabase num motivo que a pessoa entende; o código técnico vai junto para suporte. */
@@ -34,6 +41,8 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [schedule, setSchedule] = useState(getWorkSchedule);
   const [punchEditToleranceMinutes, setPunchEditToleranceMinutes] = useState(15);
   const [revision, setRevision] = useState(0);
+  const [closingOverrides, setClosingOverridesState] = useState<Record<string, string>>(getPayrollClosingOverrides);
+  const [closingOverridesAvailable, setClosingOverridesAvailable] = useState(true);
   const [loading, setLoading] = useState(true);
   // Guarda o motivo da falha para mostrar na tela: sem ele não dá para saber se é permissão, sessão ou rede.
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +59,13 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
       setWorkSchedule(data.weekly_minutes, data.saturday_minutes);
       setSchedule(getWorkSchedule());
       setPunchEditToleranceMinutes(data.punch_edit_tolerance_minutes ?? 15);
+      // Fechamentos por mês: se o banco ainda não tem a 0023, segue só com o fechamento padrão.
+      const closings = await supabase.from('payroll_closings').select('reference_month, closing_date');
+      if (closings.error && !isPendingMigrationError(closings.error)) throw closings.error;
+      setClosingOverridesAvailable(!closings.error);
+      const map = Object.fromEntries((closings.data ?? []).map(c => [c.reference_month.slice(0, 7), c.closing_date]));
+      setPayrollClosingOverrides(map);
+      setClosingOverridesState(map);
     } catch (err) {
       console.error('Erro ao carregar app_settings:', err);
       setError(describeSettingsError(err));
@@ -82,6 +98,20 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setRevision(value => value + 1);
   }, []);
 
+  const saveClosingOverride = useCallback(async (year: number, month: number, closingDate: string | null) => {
+    const key = monthKey(year, month);
+    const { error: queryError } = closingDate
+      ? await supabase.from('payroll_closings').upsert({ reference_month: `${key}-01`, closing_date: closingDate, updated_at: new Date().toISOString() })
+      : await supabase.from('payroll_closings').delete().eq('reference_month', `${key}-01`);
+    if (queryError) throw queryError;
+    const next = { ...getPayrollClosingOverrides() };
+    if (closingDate) next[key] = closingDate; else delete next[key];
+    setPayrollClosingOverrides(next);
+    setClosingOverridesState(next);
+    // revision faz as telas recalcularem os períodos.
+    setRevision(value => value + 1);
+  }, []);
+
   const savePunchTolerance = useCallback(async (minutes: number) => {
     if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw new Error('Use de 0 a 1440 minutos');
     const { data, error } = await supabase.from('app_settings')
@@ -104,7 +134,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, punchEditToleranceMinutes, savePunchTolerance }}>
+    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, punchEditToleranceMinutes, savePunchTolerance, closingOverrides, closingOverridesAvailable, saveClosingOverride }}>
       {children}
     </PayrollSettingsContext.Provider>
   );

@@ -166,9 +166,9 @@ O administrador também gera, em **Relatórios**:
 As bibliotecas de PDF e Excel só são baixadas quando alguém exporta, para o app abrir mais rápido.
 
 ### Período de folha
-O período segue o **dia de fechamento** configurado pelo administrador:
-- fechamento num dia fixo (de 1 a 28), por exemplo de 21/11 a 20/12; ou
-- fechamento no último dia do mês (em fevereiro, no dia 28).
+O período segue o **fechamento** configurado pelo administrador em **Configurações → Fechamento da folha**:
+- **padrão**: num dia fixo (de 1 a 28), por exemplo de 21/11 a 20/12, ou no último dia do mês (em fevereiro, no dia 28);
+- **mês específico**: quando o RH fecha a folha de um mês numa data diferente, o administrador define a data só daquele mês (ex.: folha de novembro fecha em 20/11). O mês seguinte começa no dia depois, então nenhum dia fica de fora nem conta duas vezes. O app não deixa salvar uma data que inverta um período.
 
 ## Cálculo das horas
 
@@ -276,7 +276,7 @@ A aba **Administração** tem estas seções:
 | **Punições** | Registrar punições e avisar o colaborador. |
 | **Atestados** | Dar baixa ou recusar atestados. |
 | **Escalas** | Plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
-| **Configurações** | Dia de fechamento da folha, horas por semana, horas no sábado e prazo de correção das batidas, em minutos. |
+| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado e prazo de correção das batidas, em minutos. |
 
 ### Apagar colaborador
 - O botão de lixeira fica na lista de colaboradores e nos cadastros pendentes. Ele não aparece na sua própria conta.
@@ -390,6 +390,7 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `rh.test.sql`: cada um grava e vê só o próprio espelho do RH.
 - `historico.test.sql`: o histórico registra quem fez cada alteração, ninguém o edita, e some ao apagar o colaborador.
 - `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
+- `fechamento.test.sql`: só o administrador define o fechamento de um mês.
 
 O banco de produção nunca é usado nesses testes.
 
@@ -425,10 +426,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0020 | Espelho do RH importado |
 | 0021 | Histórico de alterações do ponto |
 | 0022 | Pedidos de ajuste do ponto |
+| 0023 | Fechamento da folha por mês |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023 tem o próprio arquivo: `aplicar_migracao_0023.sql`.
 
 ## Estrutura de pastas
 

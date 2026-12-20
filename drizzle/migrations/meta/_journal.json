@@ -162,6 +162,13 @@
       "when": 1797996357517,
       "tag": "0022_adjustment_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798082757517,
+      "tag": "0023_payroll_closings",
+      "breakpoints": true
     }
   ]
 }

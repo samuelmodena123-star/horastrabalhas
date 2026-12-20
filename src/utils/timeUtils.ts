@@ -142,14 +142,38 @@ export function getPayrollClosingDay(year = new Date().getFullYear(), month = ne
   return date.getMonth() === 1 ? 28 : date.getDate();
 }
 
+/**
+ * Fechamentos definidos para um mês específico (chave "AAAA-MM" → data de fechamento "AAAA-MM-DD").
+ * Servem para acompanhar a folha do RH quando ela não fecha sempre no mesmo dia.
+ * O período de um mês vai do dia seguinte ao fechamento do mês anterior até o fechamento dele,
+ * então os períodos continuam encostados, sem buraco e sem dia repetido.
+ */
+let closingOverrides: Record<string, string> = {};
+export function setPayrollClosingOverrides(map: Record<string, string>) {
+  closingOverrides = { ...map };
+}
+export function getPayrollClosingOverrides(): Record<string, string> {
+  return { ...closingOverrides };
+}
+export const monthKey = (year: number, month: number) => {
+  const d = new Date(year, month, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+const fmtIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Data de fechamento do período do mês (o fechamento específico, se houver; senão o padrão). */
+export function getPayrollClosingDate(year: number, month: number): string {
+  const ref = new Date(year, month, 1);
+  const custom = closingOverrides[monthKey(ref.getFullYear(), ref.getMonth())];
+  if (custom) return custom;
+  return fmtIso(new Date(ref.getFullYear(), ref.getMonth(), getPayrollClosingDay(ref.getFullYear(), ref.getMonth())));
+}
+
 export function getPayrollPeriod(year: number, month: number): { start: string; end: string } {
-  const previousMonth = new Date(year, month - 1, 1);
-  const startDate = new Date(previousMonth.getFullYear(), previousMonth.getMonth(),
-    getPayrollClosingDay(previousMonth.getFullYear(), previousMonth.getMonth()) + 1);
-  const endDate = new Date(year, month, getPayrollClosingDay(year, month));
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return { start: fmt(startDate), end: fmt(endDate) };
+  const previousEnd = new Date(getPayrollClosingDate(year, month - 1) + 'T00:00:00');
+  previousEnd.setDate(previousEnd.getDate() + 1);
+  return { start: fmtIso(previousEnd), end: getPayrollClosingDate(year, month) };
 }
 
 /** Datas após o fechamento pertencem ao período seguinte, sem lacunas entre períodos. */
@@ -157,14 +181,31 @@ export function getPayrollPeriodForDate(dateString: string): { year: number; mon
   const date = new Date(dateString + 'T00:00:00');
   let year = date.getFullYear();
   let month = date.getMonth();
-  if (date.getDate() > getPayrollClosingDay(year, month)) {
-    month += 1;
-    if (month > 11) {
-      month = 0;
-      year += 1;
-    }
+  // Começa no mês do calendário e anda para frente ou para trás até achar o período que contém a data.
+  for (let i = 0; i < 3; i++) {
+    const { start, end } = getPayrollPeriod(year, month);
+    if (dateString > end) month += 1;
+    else if (dateString < start) month -= 1;
+    else break;
+    const d = new Date(year, month, 1);
+    year = d.getFullYear();
+    month = d.getMonth();
   }
   return { year, month };
+}
+
+/**
+ * Confere um fechamento específico antes de salvar: ele precisa ficar depois do fechamento
+ * do mês anterior e antes do fechamento do mês seguinte, senão algum período ficaria invertido.
+ * Devolve a mensagem do problema, ou null se estiver tudo certo.
+ */
+export function checkClosingOverride(year: number, month: number, closingDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(closingDate)) return 'Informe a data de fechamento.';
+  const before = getPayrollClosingDate(year, month - 1);
+  const after = getPayrollClosingDate(year, month + 1);
+  if (closingDate <= before) return `O fechamento precisa ser depois do fechamento do mês anterior (${before.split('-').reverse().join('/')}).`;
+  if (closingDate >= after) return `O fechamento precisa ser antes do fechamento do mês seguinte (${after.split('-').reverse().join('/')}).`;
+  return null;
 }
 
 /**
