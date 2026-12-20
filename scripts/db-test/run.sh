@@ -18,4 +18,4 @@ $P -d "$DB" -f scripts/db-test/supabase-shim.sql
 for f in supabase/migrations/*.sql $(ls drizzle/migrations/*.sql | sort); do
   $P -d "$DB" -f "$f" >/dev/null 2>&1 || { echo "Falhou ao aplicar $f:"; $P -d "$DB" -f "$f" 2>&1 | grep ERROR; exit 1; }
 done
-psql -q -d "$DB" -f scripts/db-test/permissoes.sql 2>&1 | grep -v '^$' | grep -v '^ 0000'
+psql -q -d "$DB" -f scripts/db-test/permissoes.sql 2>&1 | grep -v '^$' | grep -v '^ 0000' | sed -E 's/^-\[ RECORD.*//; s/^\?column\? +\| / /' | grep -v '^$'

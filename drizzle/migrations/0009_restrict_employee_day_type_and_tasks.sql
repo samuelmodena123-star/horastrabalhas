@@ -1,7 +1,8 @@
--- Fecha três brechas em que o funcionário (não admin) conseguia, pela tela ou pela API:
+-- Fecha quatro brechas em que o funcionário (não admin) conseguia, pela tela ou pela API:
 --   1. lançar atestado, feriado, férias ou compensação no próprio dia, abonando a falta sozinho;
 --   2. registrar um dia útil como "sábado" (sem desconto de almoço) ou vice-versa;
---   3. alterar pontos, título, responsável etc. da própria tarefa, ou marcá-la como aprovada.
+--   3. alterar pontos, título, responsável etc. da própria tarefa, ou marcá-la como aprovada;
+--   4. ativar a compensação de sábado ou trocar o setor no próprio perfil.
 -- auth.uid() nulo significa acesso do servidor (service_role / editor SQL), que segue liberado.
 
 -- 1 e 2: o tipo do dia de um funcionário é sempre o da agenda normal.
@@ -47,3 +48,23 @@ END $$;
 CREATE TRIGGER guard_task_assignee_update BEFORE UPDATE ON public.tasks
 FOR EACH ROW EXECUTE FUNCTION public.guard_task_assignee_update();
 REVOKE EXECUTE ON FUNCTION public.guard_task_assignee_update() FROM public, anon, authenticated;
+
+-- 4: o funcionário não pode mudar no próprio perfil o que é configuração do administrador.
+--    saturday_compensation muda as horas esperadas no sábado; sector define quais avisos ele vê.
+--    Mantém a proteção que já existia para approval_status e active.
+CREATE OR REPLACE FUNCTION public.protect_profile_admin_fields()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.has_role(auth.uid(), 'admin') THEN
+    IF TG_OP = 'INSERT' THEN
+      NEW.approval_status := 'pendente';
+      NEW.saturday_compensation := false;
+    ELSE
+      NEW.approval_status := OLD.approval_status;
+      NEW.active := OLD.active;
+      NEW.saturday_compensation := OLD.saturday_compensation;
+      NEW.sector := OLD.sector;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
