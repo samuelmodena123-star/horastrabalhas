@@ -10,6 +10,7 @@ import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutes
 import { expectedMinutesOn, punchesOn } from '@/utils/schedule';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { useAuth } from '@/hooks/useAuth';
+import { RecordHistory } from './RecordHistory';
 import { Calendar, Save, Trash2, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -89,7 +90,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
   return (
     <Card className="shadow-card animate-fade-in">
       <CardHeader className="pb-4">
-        <CardTitle className="flex items-start gap-3 text-lg"><Calendar className="h-5 w-5 text-primary shrink-0 mt-1" /><div><span className="capitalize">{formatDate(selectedDate)}</span>{today && <span className="ml-2 text-xs font-normal text-success">Hoje</span>}</div></CardTitle>
+        <CardTitle className="flex items-start gap-3 text-lg"><Calendar className="h-5 w-5 text-primary shrink-0 mt-1" /><div><span className="capitalize">{formatDate(selectedDate)}</span>{today && <span className="ml-2 text-xs font-normal text-success">Hoje</span>}</div>{existingRecord && user && <div className="ml-auto"><RecordHistory userId={existingRecord.userId ?? user.id} date={selectedDate} /></div>}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">

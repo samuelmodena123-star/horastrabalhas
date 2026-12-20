@@ -351,6 +351,42 @@ export type Database = {
         }
         Relationships: []
       }
+      time_record_history: {
+        Row: {
+          id: number
+          record_id: string
+          user_id: string
+          date: string
+          action: string
+          changed_by: string | null
+          changed_at: string
+          old_values: Json | null
+          new_values: Json | null
+        }
+        Insert: {
+          id?: number
+          record_id: string
+          user_id: string
+          date: string
+          action: string
+          changed_by?: string | null
+          changed_at?: string
+          old_values?: Json | null
+          new_values?: Json | null
+        }
+        Update: {
+          id?: number
+          record_id?: string
+          user_id?: string
+          date?: string
+          action?: string
+          changed_by?: string | null
+          changed_at?: string
+          old_values?: Json | null
+          new_values?: Json | null
+        }
+        Relationships: []
+      }
       time_records: {
         Row: {
           created_at: string
