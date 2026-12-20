@@ -107,10 +107,12 @@ O colaborador vê o tipo do dia, mas não pode mudá-lo. O banco também recusa 
 ## Jornada, escalas e plantões
 
 ### Regra geral (sem escala)
-Quem não tem escala segue a jornada configurada pelo administrador. O padrão é **44h por semana**, com **4h no sábado**:
-- Dia útil: (horas da semana − horas do sábado) ÷ 5. Com 44h e 4h, dá 8h por dia.
-- Sábado: as horas do sábado configuradas.
-- **Compensação de sábado:** o colaborador não trabalha no sábado e cumpre a jornada da semana de segunda a sexta (44h ÷ 5 = 8h48 por dia). O administrador liga e desliga isso por colaborador.
+Quem não tem escala segue a jornada configurada pelo administrador. Com a migração 0028, ela acompanha o **fim da escala 6x1**:
+- **Até 15/12/2026:** 44h por semana, com 4h no sábado. Dia útil: (44h − 4h) ÷ 5 = 8h.
+- **A partir de 16/12/2026:** **42h por semana, de segunda a sexta (8h24 por dia), sábado de folga**. A nova regra garante dois dias de descanso, e no primeiro ano as 42h podem ser distribuídas em cinco dias de 8h24.
+- Cada dia usa a jornada que valia **naquela data**: os meses antigos e o banco de horas deles não mudam.
+- **Compensação de sábado:** o colaborador não trabalha no sábado e cumpre a jornada da semana de segunda a sexta (44h ÷ 5 = 8h48 até 15/12/2026; 42h ÷ 5 = 8h24 depois). O administrador liga e desliga isso por colaborador.
+- Em **Configurações → Jornada da regra geral**, o administrador muda as horas e escolhe **a partir de quando** valem. Exemplo: 40h a partir de 16/12/2027, próxima etapa prevista. A tela lista as jornadas anteriores.
 
 ### Escalas (modelos)
 O administrador cria **modelos de escala**: para cada dia da semana, se a pessoa trabalha e em quais horários. Já vêm dois modelos prontos:
@@ -128,7 +130,7 @@ Para cada colaborador e cada data, o app escolhe a jornada nesta ordem de priori
 1. **Ajuste do dia:** uma exceção pontual, como uma folga extra ou um horário diferente.
 2. **Plantão da semana:** a semana inteira (segunda a domingo) segue o modelo de plantão.
 3. **Escala padrão** do colaborador (por exemplo, a Opção 1).
-4. **Regra geral** (44h), para quem não tem escala.
+4. **Regra geral** (42h desde 16/12/2026; 44h antes), para quem não tem escala.
 
 ### Plantão de sábado
 Funciona como a planilha "Escala de plantão (sábado)":
@@ -305,7 +307,7 @@ A aba **Administração** tem estas seções:
 | **Relatórios** | Totais da equipe no período e exportações em PDF ou Excel. |
 | **Atestados** | Aprovar ou recusar os atestados avisados e apagar arquivos antigos. |
 | **Escalas** | Pedidos de folga e troca (aprovar ou recusar), plantão do mês (grade SIM/NÃO), escala padrão de cada colaborador, ajustes de um dia e editor de modelos. |
-| **Configurações** | Fechamento da folha (padrão e de meses específicos), horas por semana, horas no sábado, prazo de correção das batidas, **módulos do app** (Ranking, Tarefas e premiações), **cópia de segurança** e **Status do banco**. |
+| **Configurações** | Fechamento da folha (padrão e de meses específicos), jornada da regra geral (horas por semana, horas no sábado e a partir de quando valem), prazo de correção das batidas, **módulos do app** (Ranking, Tarefas e premiações), **cópia de segurança** e **Status do banco**. |
 
 ### Cópia de segurança
 Em **Configurações**, **Baixar cópia de segurança** gera uma planilha Excel com todos os dados do app, uma aba por assunto (colaboradores, pontos, escalas, avisos, pedidos, configurações...). Serve para guardar fora do Lovable Cloud. Ela tem dados de todos os colaboradores: guarde num lugar seguro. Anexos não entram.
@@ -427,6 +429,7 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
 - `fechamento.test.sql`: só o administrador define o fechamento de um mês.
 - `comunicacao.test.sql`: pedidos de folga e troca (só para dia futuro, só em nome próprio, colega ativo, só a gestão aprova, a escala muda sozinha), leitura dos avisos, escala da equipe sem desativados e inscrições de notificação.
+- `jornada.test.sql`: regra geral com 44h até 15/12/2026 e 42h (8h24, sábado de folga) depois, semana da virada, quem compensa o sábado, só a gestão muda a jornada, e uma mudança futura (40h) sem alterar o passado.
 - `controle.test.sql`: punições fora, atestado sem arquivo, módulos só pela gestão, status do banco e aviso automático de escala (só para a pessoa, substituído ao refazer, nada para dias passados).
 - `banco.test.sql` também confere os acertos: lançamento a partir da data, "definir saldo" recomeçando o banco e só a gestão lançando.
 
@@ -469,10 +472,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0025 | Controle interno: punições removidas, atestado sem arquivo, módulos opcionais, aviso automático de escala e status do banco |
 | 0026 | Pedidos de folga e troca, confirmação de leitura dos avisos, escala da equipe e notificações no celular |
 | 0027 | Escala da equipe traz a função de cada pessoa (para o filtro Analistas / Assistentes) |
+| 0028 | Jornada de 42h (fim da escala 6x1) a partir de 16/12/2026, com histórico: os dias anteriores continuam com 44h |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. A 0023, a 0024, a 0025, a 0026 e a 0027 têm arquivos próprios: `aplicar_migracao_0023.sql`, `aplicar_migracao_0024.sql`, `aplicar_migracao_0025.sql`, `aplicar_migracao_0026.sql` e `aplicar_migracao_0027.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0028, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0028.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 
