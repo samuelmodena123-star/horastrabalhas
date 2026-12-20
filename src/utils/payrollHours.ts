@@ -1,12 +1,11 @@
 import { TimeRecord } from '@/types/timeRecord';
-import { getDayOfWeek, getWorkSchedule } from './timeUtils';
+import { getDayOfWeek } from './timeUtils';
 import { expectedMinutesOn, isBeforeTrackingStart, ScheduleLookup } from './schedule';
 
 const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Carga da semana que termina no domingo informado (segunda a sábado anteriores). */
 function weekMinutesBefore(sunday: string, compensation: boolean, schedule?: ScheduleLookup): number {
-  if (!schedule) return getWorkSchedule().weeklyMinutes;
   const day = new Date(sunday + 'T00:00:00');
   let total = 0;
   for (let i = 6; i >= 1; i--) {
@@ -17,7 +16,11 @@ function weekMinutesBefore(sunday: string, compensation: boolean, schedule?: Sch
   return total;
 }
 
-/** DSR previsto pela escala: carga da semana / 6; feriados usam a jornada da data.
+/**
+ * DSR previsto pela escala: carga da semana ÷ 6; feriados usam a jornada da data.
+ * O ÷ 6 vale também na semana de 5 dias: é a mesma conta do divisor da hora (42h ÷ 6 × 30 = 210;
+ * 44h ÷ 6 × 30 = 220; 40h ÷ 6 × 30 = 200). Com 42h, o DSR é de 7h; com 44h, 7h20.
+ * Sem escala, cada dia da semana usa a jornada da regra geral daquela data.
  * Não calcula valores monetários, reflexos de extras ou descontos legais por faltas.
  * Com `schedule`, a jornada de cada dia vem da escala do colaborador.
  */

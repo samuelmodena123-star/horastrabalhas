@@ -112,7 +112,7 @@ Quem não tem escala segue a jornada configurada pelo administrador. Com a migra
 - **A partir de 16/12/2026:** **42h por semana, de segunda a sexta (8h24 por dia), sábado de folga**. A nova regra garante dois dias de descanso, e no primeiro ano as 42h podem ser distribuídas em cinco dias de 8h24.
 - Cada dia usa a jornada que valia **naquela data**: os meses antigos e o banco de horas deles não mudam.
 - **Compensação de sábado:** o colaborador não trabalha no sábado e cumpre a jornada da semana de segunda a sexta (44h ÷ 5 = 8h48 até 15/12/2026; 42h ÷ 5 = 8h24 depois). O administrador liga e desliga isso por colaborador.
-- Em **Configurações → Jornada da regra geral**, o administrador muda as horas e escolhe **a partir de quando** valem. Exemplo: 40h a partir de 16/12/2027, próxima etapa prevista. A tela lista as jornadas anteriores.
+- Em **Configurações → Jornada da regra geral**, o administrador muda as horas e escolhe **a partir de quando** valem. Exemplo: 40h a partir de 16/12/2027, próxima etapa prevista. Pode cadastrar antes da data: a meta da semana e o DSR só mudam quando ela chegar. A tela lista as jornadas anteriores.
 
 ### Escalas (modelos)
 O administrador cria **modelos de escala**: para cada dia da semana, se a pessoa trabalha e em quais horários. Já vêm dois modelos prontos:
@@ -204,7 +204,7 @@ O período segue o **fechamento** configurado pelo administrador em **Configura�
   - Com as 4 batidas, o intervalo de almoço é de no mínimo **1h**. Se o almoço registrado for menor, o app desconta 1h mesmo assim.
 - **Saldo:** trabalhado − esperado. O esperado vem da escala ou da regra geral.
 - **Horas normais e extras:** o que passa da jornada prevista é extra.
-- **DSR previsto:** a carga da semana (segunda a sábado) ÷ 6, lançado no domingo. É uma **estimativa pela escala**, não um cálculo de folha.
+- **DSR previsto:** a carga da semana (segunda a sábado) ÷ 6, lançado no domingo. O ÷ 6 continua certo na semana de 5 dias: é a mesma conta do divisor da hora (42h ÷ 6 × 30 = 210). Com 42h o DSR é de 7h; com 44h era 7h20. Cada semana usa a jornada que valia nela. É uma **estimativa pela escala**, não um cálculo de folha.
 - **Feriado trabalhado:** as horas ficam separadas, para o adicional de 100%.
 - **Atestado, férias e feriado** não geram falta.
 

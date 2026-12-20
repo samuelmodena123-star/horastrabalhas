@@ -47,26 +47,44 @@ export function calculateWorkedMinutes(record: Partial<TimeRecord>): number {
 }
 
 /**
- * Escala configurável pelo admin: carga semanal e horas de sábado.
+ * Jornada da regra geral (quem não tem escala), configurável pelo admin: carga semanal e horas de sábado.
  * Dia útil = (semanal − sábado) / 5. Com compensação de sábado: semanal / 5 e sábado livre.
+ * `weeklyMinutes`/`saturdayMinutes` são a jornada mais recente; as antigas ficam em `workweekHistory`
+ * (migração 0028), cada uma com o último dia em que valeu. As contas de uma data usam a daquela data.
  */
 let weeklyMinutes = 44 * 60;
 let saturdayMinutes = 4 * 60;
+let workweekHistory: { validUntil: string; weeklyMinutes: number; saturdayMinutes: number }[] = [];
 export function setWorkSchedule(weekly: number, saturday: number) {
   weeklyMinutes = Math.max(60, Math.round(weekly || 2640));
   saturdayMinutes = Math.min(weeklyMinutes, Math.max(0, Math.round(saturday ?? 240)));
 }
+/** Jornada mais recente (a que a tela de Configurações edita). */
 export function getWorkSchedule() {
   return { weeklyMinutes, saturdayMinutes };
 }
+/** Guarda as jornadas antigas da regra geral (em qualquer ordem). */
+export function setWorkweekHistory(history: { validUntil: string; weeklyMinutes: number; saturdayMinutes: number }[]) {
+  workweekHistory = [...history].sort((a, b) => a.validUntil.localeCompare(b.validUntil));
+}
+/**
+ * Jornada da regra geral que vale numa data: a primeira antiga que ainda valia nela, ou a mais
+ * recente. Assim uma mudança cadastrada para o futuro (ex.: 40h em 16/12/2027) não muda a meta de hoje.
+ */
+export function getWorkScheduleOn(date: string) {
+  const old = workweekHistory.find(h => h.validUntil >= date);
+  return old ? { weeklyMinutes: old.weeklyMinutes, saturdayMinutes: old.saturdayMinutes } : getWorkSchedule();
+}
 export const COMPENSATED_WORKDAY_MINUTES = 8 * 60 + 48;
 
-export function getExpectedMinutesForDay(dayType: DayType, compensation = false): number {
+/** Minutos previstos de um dia pela regra geral. Sem `date`, usa a jornada que vale hoje. */
+export function getExpectedMinutesForDay(dayType: DayType, compensation = false, date: string = getTodayDate()): number {
+  const rule = getWorkScheduleOn(date);
   switch (dayType) {
     case 'work':
-      return Math.round(compensation ? weeklyMinutes / 5 : (weeklyMinutes - saturdayMinutes) / 5);
+      return Math.round(compensation ? rule.weeklyMinutes / 5 : (rule.weeklyMinutes - rule.saturdayMinutes) / 5);
     case 'saturday':
-      return compensation ? 0 : saturdayMinutes;
+      return compensation ? 0 : rule.saturdayMinutes;
     default:
       return 0;
   }

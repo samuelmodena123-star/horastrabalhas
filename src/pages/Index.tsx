@@ -145,7 +145,7 @@ const Index = () => {
 
           <TabsContent value="register" className="space-y-6 mt-0">
             <AnnouncementsBoard />
-            <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
+            <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} weekDate={week.start} />
             <PunchReminders {...reminders} />
             <PushToggle />
             <MySchedule />
