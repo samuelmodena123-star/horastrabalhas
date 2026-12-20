@@ -15,7 +15,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
-import { Search, Pencil, Shield, ShieldOff, UserCheck, UserX } from 'lucide-react';
+import { Search, Pencil, Shield, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
+import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
 
 interface Props {
   employees: Employee[];
@@ -28,6 +29,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Employee | null>(null);
+  const [deleting, setDeleting] = useState<Employee | null>(null);
 
   const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
   const filtered = employees.filter(e =>
@@ -117,6 +119,9 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setApproval(emp, 'aprovado')}><UserCheck className="h-4 w-4" /> Aprovar</Button>
                 <Button size="sm" variant="outline" onClick={() => setApproval(emp, 'rejeitado')}><UserX className="h-4 w-4" /> Recusar</Button>
+                <Button size="icon" variant="ghost" className="h-9 w-9" title="Apagar cadastro" aria-label={`Apagar ${emp.name}`} onClick={() => setDeleting(emp)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
               </div>
             </div>
           ))}
@@ -167,10 +172,25 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               >
                 {emp.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-success" />}
               </Button>
+              {emp.user_id !== user?.id && (
+                <Button
+                  variant="ghost" size="icon" className="h-8 w-8"
+                  title="Apagar colaborador" aria-label={`Apagar ${emp.name}`}
+                  onClick={() => setDeleting(emp)}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              )}
             </div>
           </div>
         ))}
       </div>
+
+      <DeleteEmployeeDialog
+        employee={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => { setDeleting(null); reload(); }}
+      />
 
       <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
         <DialogContent className="max-w-md">
