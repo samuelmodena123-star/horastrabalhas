@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { describeDbError } from '@/utils/dbErrors';
 import { toast } from 'sonner';
 
 export interface ScheduleTemplateDay {
@@ -85,7 +86,7 @@ export function useScheduleAdmin(from: string, to: string) {
   };
   const run = async (action: () => PromiseLike<{ error: { message: string } | null }>, success: string, ...keys: string[]) => {
     const { error } = await action();
-    if (error) { toast.error(error.message); return false; }
+    if (error) { toast.error(describeDbError(error)); return false; }
     toast.success(success);
     await refresh(...keys);
     return true;
@@ -97,6 +98,9 @@ export function useScheduleAdmin(from: string, to: string) {
     weeks: weeks.data ?? [],
     overrides: overrides.data ?? [],
     loading: templates.isLoading || weeks.isLoading || overrides.isLoading,
+    /** Erro ao carregar (ex.: banco sem a migração 0011), já traduzido para mostrar na tela. */
+    loadError: [templates.error, shiftTemplateId.error, weeks.error, overrides.error]
+      .filter(Boolean).map(e => describeDbError(e as { code?: string; message?: string }))[0] ?? null,
 
     /** Plantão: a semana inteira segue o modelo de plantão (ex.: Opção 2). */
     setWeek: (userId: string, weekStart: string, scheduleId: string) => run(
@@ -122,10 +126,10 @@ export function useScheduleAdmin(from: string, to: string) {
       let id = template.id;
       if (id) {
         const { error } = await supabase.from('work_schedules').update({ name: template.name }).eq('id', id);
-        if (error) { toast.error(error.message); return false; }
+        if (error) { toast.error(describeDbError(error)); return false; }
       } else {
         const { data, error } = await supabase.from('work_schedules').insert({ name: template.name }).select('id').single();
-        if (error) { toast.error(error.message); return false; }
+        if (error) { toast.error(describeDbError(error)); return false; }
         id = data.id;
       }
       const rows = template.days.map(d => ({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { describeDbError } from '@/utils/dbErrors';
 
 export interface Employee {
   user_id: string;
@@ -58,7 +59,7 @@ export function useEmployees() {
     ]);
     if (p.error) {
       // Não zera a lista que já estava na tela: mostra o erro.
-      setError(p.error.message);
+      setError(describeDbError(p.error));
       setLoading(false);
       return;
     }

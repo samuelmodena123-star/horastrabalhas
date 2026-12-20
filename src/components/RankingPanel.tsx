@@ -19,6 +19,7 @@ import {
 } from '@/utils/rankingUtils';
 import { Trophy, Clock, AlertTriangle, CalendarX, Sparkles } from 'lucide-react';
 import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
+import { describeDbError } from '@/utils/dbErrors';
 
 const GRADE_ORDER: Grade[] = ['S', 'A', 'B', 'C', 'D'];
 
@@ -28,7 +29,7 @@ const GRADE_ORDER: Grade[] = ['S', 'A', 'B', 'C', 'D'];
  * ela traz só o necessário para a nota (minutos, atraso, justificativa), sem os horários dos colegas.
  */
 export function RankingPanel() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
   const { start, end } = getPayrollPeriod(period.year, period.month);
   const today = getTodayDate();
@@ -66,6 +67,13 @@ export function RankingPanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {query.error && (
+            <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              {isAdmin
+                ? describeDbError(query.error as { code?: string; message?: string })
+                : 'O ranking está indisponível no momento. Avise o administrador.'}
+            </p>
+          )}
           {mine && (
             <div className={`rounded-xl border p-4 ${GRADE_COLORS[mine.result.grade]}`}>
               <div className="flex items-center justify-between gap-4 flex-wrap">

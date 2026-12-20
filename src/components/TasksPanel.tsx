@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { describeDbError } from '@/utils/dbErrors';
 import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
@@ -111,7 +112,7 @@ export function TasksPanel() {
       due_date: newTask.due_date || null,
       created_by: user?.id ?? null,
     });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success('Tarefa criada');
     setTaskOpen(false);
     setNewTask({ title: '', description: '', points: 10, assigned_to: '', due_date: '' });
@@ -123,14 +124,14 @@ export function TasksPanel() {
       .from('tasks')
       .update({ status, completed_at: status === 'concluida' || status === 'aprovada' ? new Date().toISOString() : null })
       .eq('id', task.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success(`Tarefa marcada como ${STATUS_LABELS[status].toLowerCase()}`);
     loadAll();
   };
 
   const removeTask = async (id: string) => {
     const { error } = await supabase.from('tasks').delete().eq('id', id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success('Tarefa excluída');
     loadAll();
   };
@@ -145,7 +146,7 @@ export function TasksPanel() {
       reference_month: getTodayDate(),
       created_by: user?.id ?? null,
     });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success('Premiação registrada');
     setRewardOpen(false);
     setNewReward({ user_id: '', title: '', description: '', points: 0 });
@@ -154,7 +155,7 @@ export function TasksPanel() {
 
   const removeReward = async (id: string) => {
     const { error } = await supabase.from('rewards').delete().eq('id', id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success('Premiação removida');
     loadAll();
   };
