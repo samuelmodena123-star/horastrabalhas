@@ -92,3 +92,25 @@ export function scheduledDayMinutes(day: { works: boolean; entry1?: string | nul
   if (!day.entry2 || !day.exit2) return Math.max(0, parseTime(day.exit1) - parseTime(day.entry1));
   return Math.max(0, parseTime(day.exit2) - parseTime(day.entry1) - (parseTime(day.entry2) - parseTime(day.exit1)));
 }
+
+const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Sábados de um mês (month: 0 = janeiro), para a grade de plantão. */
+export function saturdaysOfMonth(year: number, month: number): string[] {
+  const list: string[] = [];
+  const d = new Date(year, month, 1);
+  while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
+  while (d.getMonth() === month) {
+    list.push(localIso(d));
+    d.setDate(d.getDate() + 7);
+  }
+  return list;
+}
+
+/** Segunda-feira da semana da data (a semana vai de segunda a domingo). É a chave de schedule_weeks. */
+export function mondayOf(date: string): string {
+  const d = new Date(date + 'T00:00:00');
+  const weekday = d.getDay();
+  d.setDate(d.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+  return localIso(d);
+}

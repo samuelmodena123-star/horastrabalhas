@@ -10,9 +10,10 @@ import { ReportsPanel } from './admin/ReportsPanel';
 import { AnnouncementsManager } from './admin/AnnouncementsManager';
 import { PenaltiesManager } from './admin/PenaltiesManager';
 import { SettingsManager } from './admin/SettingsManager';
+import { SchedulesManager } from './admin/SchedulesManager';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings } from 'lucide-react';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -38,7 +39,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="employees" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5">
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
@@ -59,6 +60,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             </TabsTrigger>
             <TabsTrigger value="certificates" className="gap-1.5 text-xs sm:text-sm">
               <Stethoscope className="h-4 w-4" /> Atestados
+            </TabsTrigger>
+            <TabsTrigger value="schedules" className="gap-1.5 text-xs sm:text-sm">
+              <CalendarClock className="h-4 w-4" /> Escalas
             </TabsTrigger>
             <TabsTrigger value="settings" className="gap-1.5 text-xs sm:text-sm">
               <Settings className="h-4 w-4" /> Configurações
@@ -93,6 +97,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsContent>
           <TabsContent value="certificates" className="mt-0">
             <MedicalCertificates admin employees={employees} onApproved={onReload} embedded />
+          </TabsContent>
+          <TabsContent value="schedules" className="mt-0">
+            <SchedulesManager employees={employees} reloadEmployees={reload} />
           </TabsContent>
           <TabsContent value="settings" className="mt-0">
             <SettingsManager />

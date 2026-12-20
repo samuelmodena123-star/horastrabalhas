@@ -22,6 +22,7 @@ import { RankingPanel } from '@/components/RankingPanel';
 import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
+import { MySchedule } from '@/components/MySchedule';
 import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 
@@ -128,6 +129,7 @@ const Index = () => {
           <TabsContent value="register" className="space-y-6 mt-0">
             <AnnouncementsBoard />
             <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
+            <MySchedule />
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">

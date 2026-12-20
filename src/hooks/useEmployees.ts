@@ -8,6 +8,8 @@ export interface Employee {
   active: boolean;
   isAdmin: boolean;
   saturdayCompensation: boolean;
+  /** Escala padrão (modelo); null = regra geral de 44h. */
+  workScheduleId: string | null;
   approvalStatus: string;
 }
 
@@ -22,7 +24,7 @@ export function useEmployees() {
 
   const load = useCallback(async () => {
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation, approval_status').order('name'),
+      supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation, approval_status, work_schedule_id').order('name'),
       supabase.from('user_roles').select('user_id, role'),
     ]);
     const admins = new Set((r.data || []).filter((x: any) => x.role === 'admin').map((x: any) => x.user_id));
@@ -34,6 +36,7 @@ export function useEmployees() {
         active: e.active !== false,
         isAdmin: admins.has(e.user_id),
         saturdayCompensation: !!e.saturday_compensation,
+        workScheduleId: e.work_schedule_id ?? null,
         approvalStatus: e.approval_status || 'pendente',
       })),
     );

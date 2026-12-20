@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { TimeRecord } from '@/types/timeRecord';
-import { DaySchedule, ScheduleLookup, buildScheduleLookups, expectedMinutesOn, punchesOn, scheduledDayMinutes } from './schedule';
+import { DaySchedule, ScheduleLookup, buildScheduleLookups, expectedMinutesOn, mondayOf, punchesOn, saturdaysOfMonth, scheduledDayMinutes } from './schedule';
 import { evaluatePeriod, isLate } from './rankingUtils';
 import { buildMirrorRows, mirrorRowToCells } from './mirrorUtils';
 import { calculatePayrollHours } from './payrollHours';
@@ -90,5 +90,17 @@ describe('semana', () => {
   it('começa na segunda e termina no sábado, em data local', () => {
     expect(getWeekBounds('2026-07-08')).toEqual({ start: '2026-07-06', end: '2026-07-11' });
     expect(getWeekBounds('2026-07-12')).toEqual({ start: '2026-07-06', end: '2026-07-11' });
+  });
+});
+
+describe('grade de plantão', () => {
+  it('lista os sábados de julho de 2026 (como na planilha)', () => {
+    expect(saturdaysOfMonth(2026, 6)).toEqual(['2026-07-04', '2026-07-11', '2026-07-18', '2026-07-25']);
+  });
+  it('a semana do sábado começa na segunda anterior (folga da Opção 2)', () => {
+    expect(mondayOf('2026-07-11')).toBe('2026-07-06');
+    expect(mondayOf('2026-07-06')).toBe('2026-07-06');
+    expect(mondayOf('2026-07-12')).toBe('2026-07-06');
+    expect(mondayOf('2026-08-01')).toBe('2026-07-27'); // atravessa o mês
   });
 });
