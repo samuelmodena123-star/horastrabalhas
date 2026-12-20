@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule, setPayrollClosingOverrides, getPayrollClosingOverrides, monthKey } from '@/utils/timeUtils';
+import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule, setWorkweekHistory, setPayrollClosingOverrides, getPayrollClosingOverrides, monthKey } from '@/utils/timeUtils';
 import { isPendingMigrationError } from '@/utils/dbErrors';
 import { Button } from '@/components/ui/button';
 
@@ -59,7 +59,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [closingOverridesAvailable, setClosingOverridesAvailable] = useState(true);
   const [modules, setModules] = useState<AppModules>({ ranking: true, tasks: true });
   const [modulesAvailable, setModulesAvailable] = useState(true);
-  const [workweekHistory, setWorkweekHistory] = useState<WorkweekPeriod[] | null>(null);
+  const [workweekHistory, setWorkweekHistoryState] = useState<WorkweekPeriod[] | null>(null);
   const [loading, setLoading] = useState(true);
   // Guarda o motivo da falha para mostrar na tela: sem ele não dá para saber se é permissão, sessão ou rede.
   const [error, setError] = useState<string | null>(null);
@@ -69,9 +69,12 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     const history = await supabase.from('workweek_history')
       .select('valid_until, weekly_minutes, saturday_minutes, note').order('valid_until', { ascending: false });
     if (history.error && !isPendingMigrationError(history.error)) throw history.error;
-    setWorkweekHistory(history.error ? null : (history.data ?? []).map(h => ({
+    const list = history.error ? null : (history.data ?? []).map(h => ({
       validUntil: h.valid_until, weeklyMinutes: h.weekly_minutes, saturdayMinutes: h.saturday_minutes, note: h.note,
-    })));
+    }));
+    // As contas feitas no navegador (meta da semana, DSR sem escala) usam a jornada de cada data.
+    setWorkweekHistory(list ?? []);
+    setWorkweekHistoryState(list);
   }, []);
 
   const load = useCallback(async () => {

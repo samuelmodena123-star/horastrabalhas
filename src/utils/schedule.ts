@@ -37,7 +37,7 @@ export function expectedMinutesOn(date: string, compensation = false, schedule?:
   if (day) return day.expectedMinutes;
   const weekday = getDayOfWeek(date);
   if (weekday === 0) return 0;
-  return getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation);
+  return getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation, date);
 }
 
 /** Entrada prevista para medir atraso. Na regra antiga é sempre 08:00. */
