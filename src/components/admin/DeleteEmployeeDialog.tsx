@@ -62,7 +62,7 @@ export function DeleteEmployeeDialog({ employee, onClose, onDeleted }: Props) {
             <div className="space-y-2 text-sm">
               <p>
                 Isso apaga <strong>de vez</strong> o login e todos os dados da pessoa: registros de ponto,
-                atestados (com os arquivos), tarefas, premiações, punições e escalas. Não dá para desfazer.
+                atestados (e arquivos antigos, se houver), tarefas, premiações e escalas. Não dá para desfazer.
               </p>
               <p>
                 Registros de ponto costumam ter que ser guardados por anos. Se a pessoa só saiu da empresa,

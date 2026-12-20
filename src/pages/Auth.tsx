@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import logo from '@/assets/logo.png';
+import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -130,6 +131,7 @@ const Auth = () => {
         </CardHeader>
 
         <CardContent>
+          <p className="mb-4 rounded-lg border bg-muted/40 px-3 py-2 text-center text-xs text-muted-foreground">{INTERNAL_CONTROL_NOTICE}</p>
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <>

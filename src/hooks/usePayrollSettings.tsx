@@ -19,7 +19,13 @@ interface PayrollSettingsContextValue {
   closingOverridesAvailable: boolean;
   /** Define (data) ou remove (null) o fechamento de um mês. */
   saveClosingOverride: (year: number, month: number, closingDate: string | null) => Promise<void>;
+  /** Módulos que a gestão pode desligar (migração 0025). Sem a migração, ficam ligados. */
+  modules: AppModules;
+  modulesAvailable: boolean;
+  saveModules: (modules: AppModules) => Promise<void>;
 }
+
+export interface AppModules { ranking: boolean; tasks: boolean }
 
 /** Traduz o erro do Supabase num motivo que a pessoa entende; o código técnico vai junto para suporte. */
 export function describeSettingsError(err: unknown): string {
@@ -43,6 +49,8 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0);
   const [closingOverrides, setClosingOverridesState] = useState<Record<string, string>>(getPayrollClosingOverrides);
   const [closingOverridesAvailable, setClosingOverridesAvailable] = useState(true);
+  const [modules, setModules] = useState<AppModules>({ ranking: true, tasks: true });
+  const [modulesAvailable, setModulesAvailable] = useState(true);
   const [loading, setLoading] = useState(true);
   // Guarda o motivo da falha para mostrar na tela: sem ele não dá para saber se é permissão, sessão ou rede.
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +74,11 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
       const map = Object.fromEntries((closings.data ?? []).map(c => [c.reference_month.slice(0, 7), c.closing_date]));
       setPayrollClosingOverrides(map);
       setClosingOverridesState(map);
+      // Módulos: consulta separada, para a tela continuar abrindo enquanto a 0025 não foi aplicada.
+      const mods = await supabase.from('app_settings').select('module_ranking, module_tasks').eq('id', 1).single();
+      if (mods.error && !isPendingMigrationError(mods.error)) throw mods.error;
+      setModulesAvailable(!mods.error);
+      setModules(mods.data ? { ranking: mods.data.module_ranking, tasks: mods.data.module_tasks } : { ranking: true, tasks: true });
     } catch (err) {
       console.error('Erro ao carregar app_settings:', err);
       setError(describeSettingsError(err));
@@ -120,6 +133,14 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setPunchEditToleranceMinutes(data.punch_edit_tolerance_minutes);
   }, []);
 
+  const saveModules = useCallback(async (next: AppModules) => {
+    const { data, error } = await supabase.from('app_settings')
+      .update({ module_ranking: next.ranking, module_tasks: next.tasks }).eq('id', 1)
+      .select('module_ranking, module_tasks').single();
+    if (error || !data) throw error || new Error('Não foi possível salvar');
+    setModules({ ranking: data.module_ranking, tasks: data.module_tasks });
+  }, []);
+
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando configurações...</div>;
   if (error) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
@@ -134,7 +155,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, punchEditToleranceMinutes, savePunchTolerance, closingOverrides, closingOverridesAvailable, saveClosingOverride }}>
+    <PayrollSettingsContext.Provider value={{ closingDay, ...schedule, revision, saveClosingDay, saveSchedule, punchEditToleranceMinutes, savePunchTolerance, closingOverrides, closingOverridesAvailable, saveClosingOverride, modules, modulesAvailable, saveModules }}>
       {children}
     </PayrollSettingsContext.Provider>
   );

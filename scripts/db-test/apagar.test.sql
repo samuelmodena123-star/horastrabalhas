@@ -9,7 +9,10 @@ UPDATE public.profiles SET approval_status = 'aprovado';
 SET session_replication_role = replica;  -- semeia dados sem passar pelos gatilhos de regra
 INSERT INTO public.time_records (user_id, date, entry1) VALUES ('00000000-0000-0000-0000-00000000000b', '2026-07-06', '08:00'), ('00000000-0000-0000-0000-00000000000c', '2026-07-06', '08:00');
 INSERT INTO public.medical_certificates (user_id, start_date, end_date, file_path, status) VALUES ('00000000-0000-0000-0000-00000000000b', '2026-07-01', '2026-07-01', '0000000b/atestado.pdf', 'pendente');
-INSERT INTO public.penalties (user_id, kind, reason, points, occurred_on) VALUES ('00000000-0000-0000-0000-00000000000b', 'advertencia', 'x', 1, '2026-07-01');
+-- Escala da Bia: ao apagar, sai junto (cascata) sem tentar avisar quem já não existe.
+INSERT INTO public.work_schedules (id, name) VALUES ('55555555-5555-5555-5555-555555555555', 'Plantão');
+INSERT INTO public.schedule_weeks (user_id, week_start, schedule_id) VALUES ('00000000-0000-0000-0000-00000000000b', '2099-01-05', '55555555-5555-5555-5555-555555555555');
+INSERT INTO public.schedule_overrides (user_id, date, works) VALUES ('00000000-0000-0000-0000-00000000000b', '2099-01-07', false);
 INSERT INTO public.rewards (user_id, title, points) VALUES ('00000000-0000-0000-0000-00000000000b', 'Prêmio', 5);
 INSERT INTO public.tasks (title, points, assigned_to) VALUES ('Tarefa', 1, '00000000-0000-0000-0000-00000000000b');
 SET session_replication_role = DEFAULT;
@@ -30,7 +33,8 @@ SELECT 'Nada da Bia sobrou:                  ' || CASE WHEN
   AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = '00000000-0000-0000-0000-00000000000b')
   AND NOT EXISTS (SELECT 1 FROM public.time_records WHERE user_id = '00000000-0000-0000-0000-00000000000b')
   AND NOT EXISTS (SELECT 1 FROM public.medical_certificates WHERE user_id = '00000000-0000-0000-0000-00000000000b')
-  AND NOT EXISTS (SELECT 1 FROM public.penalties WHERE user_id = '00000000-0000-0000-0000-00000000000b')
+  AND NOT EXISTS (SELECT 1 FROM public.schedule_weeks WHERE user_id = '00000000-0000-0000-0000-00000000000b')
+  AND NOT EXISTS (SELECT 1 FROM public.announcements WHERE target_user = '00000000-0000-0000-0000-00000000000b')
   AND NOT EXISTS (SELECT 1 FROM public.rewards WHERE user_id = '00000000-0000-0000-0000-00000000000b')
   AND NOT EXISTS (SELECT 1 FROM public.tasks WHERE assigned_to = '00000000-0000-0000-0000-00000000000b')
   AND NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = '00000000-0000-0000-0000-00000000000b')

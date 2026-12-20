@@ -124,6 +124,8 @@ export type Database = {
         Row: {
           saturday_shift_schedule_id: string | null
           id: number
+          module_ranking: boolean
+          module_tasks: boolean
           payroll_closing_day: number
           punch_edit_tolerance_minutes: number
           saturday_minutes: number
@@ -134,6 +136,8 @@ export type Database = {
         Insert: {
           saturday_shift_schedule_id?: string | null
           id?: number
+          module_ranking?: boolean
+          module_tasks?: boolean
           payroll_closing_day?: number
           punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
@@ -143,6 +147,8 @@ export type Database = {
         Update: {
           saturday_shift_schedule_id?: string | null
           id?: number
+          module_ranking?: boolean
+          module_tasks?: boolean
           payroll_closing_day?: number
           punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
@@ -189,7 +195,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           end_date: string
-          file_path: string
+          file_path: string | null
           id: string
           note: string | null
           reviewed_at: string | null
@@ -203,7 +209,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_date: string
-          file_path: string
+          file_path?: string | null
           id?: string
           note?: string | null
           reviewed_at?: string | null
@@ -216,7 +222,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           end_date?: string
-          file_path?: string
+          file_path?: string | null
           id?: string
           note?: string | null
           reviewed_at?: string | null
@@ -242,40 +248,6 @@ export type Database = {
           reference_month?: string
           closing_date?: string
           updated_at?: string
-        }
-        Relationships: []
-      }
-      penalties: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          kind: string
-          occurred_on: string
-          points: number
-          reason: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind?: string
-          occurred_on?: string
-          points?: number
-          reason: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          kind?: string
-          occurred_on?: string
-          points?: number
-          reason?: string
-          user_id?: string
         }
         Relationships: []
       }
@@ -683,6 +655,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      db_status: {
+        Args: Record<string, never>
+        Returns: Json
+      }
       review_adjustment: {
         Args: { p_request_id: string; p_approve: boolean; p_note?: string }
         Returns: undefined

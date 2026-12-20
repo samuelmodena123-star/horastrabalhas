@@ -12,16 +12,17 @@ import { getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import { SIGNED_URL_SECONDS } from '@/utils/storageLinks';
-import { Stethoscope, Upload, Eye, Check, X, Trash2 } from 'lucide-react';
+import { Stethoscope, Send, Eye, Check, X, Trash2 } from 'lucide-react';
 
 interface Cert {
   id: string; user_id: string; start_date: string; end_date: string;
-  file_path: string; note: string | null; status: string; created_at: string;
+  /** Só em atestados antigos: o app não guarda mais o arquivo (dado de saúde fica com o RH). */
+  file_path: string | null; note: string | null; status: string; created_at: string;
 }
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  pendente: { label: 'Aguardando baixa', cls: 'bg-warning/15 text-warning border-warning/30' },
-  aprovado: { label: 'Baixado', cls: 'bg-success/15 text-success border-success/30' },
+  pendente: { label: 'Aguardando a gestão', cls: 'bg-warning/15 text-warning border-warning/30' },
+  aprovado: { label: 'Aprovado', cls: 'bg-success/15 text-success border-success/30' },
   rejeitado: { label: 'Recusado', cls: 'bg-destructive/15 text-destructive border-destructive/30' },
 };
 
@@ -36,7 +37,7 @@ function daysBetween(a: string, b: string): string[] {
 }
 
 interface Props {
-  /** Modo administrador: vê todos, dá baixa e anexa para qualquer colaborador. */
+  /** Modo administrador: vê todos, aprova e lança para qualquer colaborador. */
   admin?: boolean;
   employees?: Employee[];
   onApproved?: () => void;
@@ -46,7 +47,6 @@ interface Props {
 export function MedicalCertificates({ admin, employees = [], onApproved, embedded }: Props) {
   const { user } = useAuth();
   const [list, setList] = useState<Cert[]>([]);
-  const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({ user_id: '', start: getTodayDate(), end: getTodayDate(), note: '' });
   const [busy, setBusy] = useState(false);
   const names = new Map(employees.map(e => [e.user_id, e.name]));
@@ -63,27 +63,23 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
   const send = async () => {
     const target = admin ? form.user_id : user?.id;
     if (!target) return toast.error('Escolha o colaborador');
-    if (!file) return toast.error('Anexe o arquivo do atestado');
     if (form.end < form.start) return toast.error('A data final deve ser depois da inicial');
     setBusy(true);
-    const ext = file.name.split('.').pop() || 'pdf';
-    const path = `${target}/${Date.now()}.${ext}`;
-    const up = await supabase.storage.from('atestados').upload(path, file);
-    if (up.error) { setBusy(false); return toast.error('Falha ao enviar o arquivo'); }
+    // Sem arquivo: o documento fica com o RH. Aqui só as datas, para o ponto não contar falta.
     const { data, error } = await supabase.from('medical_certificates').insert({
-      user_id: target, start_date: form.start, end_date: form.end, file_path: path,
+      user_id: target, start_date: form.start, end_date: form.end, file_path: null,
       note: form.note || null, created_by: user?.id,
     }).select().single();
     setBusy(false);
     if (error) return toast.error('Não foi possível registrar o atestado');
-    toast.success(admin ? 'Atestado anexado' : 'Atestado enviado. Aguarde a baixa do administrador.');
-    setFile(null);
+    toast.success(admin ? 'Atestado lançado' : 'Atestado avisado. Aguarde a aprovação da gestão.');
     setForm({ ...form, note: '' });
     if (admin && data) await approve(data as Cert);
     load();
   };
 
   const view = async (c: Cert) => {
+    if (!c.file_path) return;
     const { data, error } = await supabase.storage.from('atestados').createSignedUrl(c.file_path, SIGNED_URL_SECONDS);
     if (error || !data) return toast.error('Não foi possível abrir o arquivo');
     window.open(data.signedUrl, '_blank', 'noopener');
@@ -127,10 +123,23 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
     }
     const { error } = await supabase.from('medical_certificates').delete().eq('id', c.id);
     if (error) return toast.error('Não foi possível remover o atestado');
-    await supabase.storage.from('atestados').remove([c.file_path]);
+    if (c.file_path) await supabase.storage.from('atestados').remove([c.file_path]);
     toast.success('Atestado removido');
     load();
     onApproved?.();
+  };
+
+  // Arquivos de atestado enviados antes da mudança: a gestão apaga de uma vez (LGPD).
+  const legacy = list.filter(c => c.file_path);
+  const purgeFiles = async () => {
+    if (!window.confirm(`Apagar ${legacy.length} arquivo(s) de atestado guardados no app? As datas dos atestados continuam.`)) return;
+    const paths = legacy.map(c => c.file_path!);
+    const { error } = await supabase.storage.from('atestados').remove(paths);
+    if (error) return toast.error('Não foi possível apagar os arquivos');
+    const { error: updateError } = await supabase.from('medical_certificates').update({ file_path: null }).in('id', legacy.map(c => c.id));
+    if (updateError) return toast.error('Arquivos apagados, mas não foi possível atualizar a lista');
+    toast.success('Arquivos de atestado apagados');
+    load();
   };
 
   const Container = embedded ? 'section' : Card;
@@ -143,6 +152,17 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          {admin
+            ? 'O app não guarda mais o documento do atestado: ele fica com o RH. Aqui só as datas, para o ponto não contar falta.'
+            : 'Avise as datas do atestado. O documento você entrega ao RH, como de costume; a gestão aprova aqui e os dias deixam de contar como falta.'}
+        </p>
+        {admin && legacy.length > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm flex-wrap">
+            <span>{legacy.length} atestado(s) antigo(s) ainda têm arquivo guardado no app.</span>
+            <Button size="sm" variant="outline" className="gap-1" onClick={() => void purgeFiles()}><Trash2 className="h-4 w-4" />Apagar arquivos antigos</Button>
+          </div>
+        )}
         <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
           <div className="grid sm:grid-cols-2 gap-3">
             {admin && (
@@ -158,18 +178,16 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
               <Input type="date" value={form.start} onChange={e => setForm({ ...form, start: e.target.value, end: form.end < e.target.value ? e.target.value : form.end })} /></div>
             <div className="space-y-1.5"><Label className="text-xs">Até</Label>
               <Input type="date" value={form.end} onChange={e => setForm({ ...form, end: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Arquivo (foto ou PDF, até 10 MB)</Label>
-              <Input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></div>
-            <div className="space-y-1.5"><Label className="text-xs">Observação</Label>
+            <div className="space-y-1.5 sm:col-span-2"><Label className="text-xs">Observação</Label>
               <Input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="Opcional" /></div>
           </div>
           <div className="flex justify-end">
-            <Button onClick={send} disabled={busy} className="gap-1.5"><Upload className="h-4 w-4" /> {admin ? 'Anexar e dar baixa' : 'Enviar atestado'}</Button>
+            <Button onClick={send} disabled={busy} className="gap-1.5"><Send className="h-4 w-4" /> {admin ? 'Lançar atestado' : 'Avisar atestado'}</Button>
           </div>
         </div>
 
         <div className="space-y-2">
-          {list.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">Nenhum atestado enviado.</p>}
+          {list.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">Nenhum atestado avisado.</p>}
           {list.map(c => (
             <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 flex-wrap">
               <div className="min-w-0">
@@ -181,10 +199,10 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
                 {c.note && <p className="text-xs text-muted-foreground">{c.note}</p>}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" className="gap-1" onClick={() => view(c)}><Eye className="h-4 w-4" /> Ver</Button>
+                {admin && c.file_path && <Button variant="ghost" size="sm" className="gap-1" onClick={() => view(c)}><Eye className="h-4 w-4" /> Ver arquivo</Button>}
                 {admin && c.status === 'pendente' && (
                   <>
-                    <Button size="sm" className="gap-1" onClick={() => approve(c)}><Check className="h-4 w-4" /> Dar baixa</Button>
+                    <Button size="sm" className="gap-1" onClick={() => approve(c)}><Check className="h-4 w-4" /> Aprovar</Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => reject(c)} title="Recusar"><X className="h-4 w-4 text-destructive" /></Button>
                   </>
                 )}
