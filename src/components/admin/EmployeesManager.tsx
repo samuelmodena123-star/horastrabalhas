@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Database } from '@/integrations/supabase/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -44,7 +45,7 @@ export function EmployeesManager({ employees, reload }: Props) {
     if (!editing) return;
     const { error } = await supabase
       .from('profiles')
-      .update({ name: editing.name.trim(), sector: editing.sector as any, active: editing.active, saturday_compensation: editing.saturdayCompensation })
+      .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(error.message);
     toast.success('Cadastro atualizado');

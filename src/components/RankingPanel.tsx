@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { TimeRecord } from '@/types/timeRecord';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import {
   formatMinutesToTime,
@@ -12,11 +12,10 @@ import {
   getTodayDate,
 } from '@/utils/timeUtils';
 import {
-  evaluatePeriod,
+  buildRanking,
   GRADE_COLORS,
   GRADE_LABELS,
   Grade,
-  RankingResult,
 } from '@/utils/rankingUtils';
 import { Trophy, Clock, AlertTriangle, CalendarX, Sparkles } from 'lucide-react';
 
@@ -25,56 +24,30 @@ const sectorLabels: Record<string, string> = {
   analista_fiscal: 'Analista Fiscal',
 };
 
-interface Employee {
-  user_id: string;
-  name: string;
-  sector: string;
-  active?: boolean;
-  saturday_compensation?: boolean;
-}
-
-interface Row extends Employee {
-  result: RankingResult;
-  rewardPoints: number;
-}
-
 const GRADE_ORDER: Grade[] = ['S', 'A', 'B', 'C', 'D'];
 
-export function RankingPanel({ records }: { records: TimeRecord[] }) {
+/**
+ * Ranking de todos os colaboradores ativos.
+ * Os dados vêm da função ranking_period do banco, que qualquer colaborador aprovado pode chamar:
+ * ela traz só o necessário para a nota (minutos, atraso, justificativa), sem os horários dos colegas.
+ */
+export function RankingPanel() {
   const { user } = useAuth();
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [rewardPoints, setRewardPoints] = useState<Record<string, number>>({});
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
-
-  useEffect(() => {
-    supabase.from('profiles').select('user_id, name, sector, active, saturday_compensation').then(({ data }) => {
-      if (data) setEmployees(data as Employee[]);
-    });
-    supabase.from('rewards').select('user_id, points').then(({ data }) => {
-      if (data) {
-        const map: Record<string, number> = {};
-        data.forEach((r: any) => { map[r.user_id] = (map[r.user_id] || 0) + (r.points || 0); });
-        setRewardPoints(map);
-      }
-    });
-  }, []);
-
   const { start, end } = getPayrollPeriod(period.year, period.month);
   const today = getTodayDate();
 
-  const rows: Row[] = useMemo(() => {
-    return employees
-      .filter(e => e.active !== false)
-      .map(e => {
-        const own = records.filter(r => (r as any).userId === e.user_id);
-        return {
-          ...e,
-          result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturday_compensation }),
-          rewardPoints: rewardPoints[e.user_id] || 0,
-        };
-      })
-      .sort((a, b) => b.result.score - a.result.score);
-  }, [employees, records, start, end, today, rewardPoints]);
+  const query = useQuery({
+    queryKey: ['ranking-period', start, end],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('ranking_period', { p_from: start, p_to: end });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const rows = useMemo(() => buildRanking(query.data ?? [], start, end, today), [query.data, start, end, today]);
 
   const mine = rows.find(r => r.user_id === user?.id);
 
@@ -140,7 +113,7 @@ export function RankingPanel({ records }: { records: TimeRecord[] }) {
 
               <p className="text-xs mt-3 text-muted-foreground">
                 A nota considera 70% o cumprimento das horas do período e 30% a pontualidade
-                (dias sem registro e entradas após as 08:00).
+                (dias sem registro e entradas mais de 10 min depois do horário previsto na escala).
               </p>
             </div>
           )}

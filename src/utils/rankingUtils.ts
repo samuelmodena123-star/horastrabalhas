@@ -1,9 +1,6 @@
 import { TimeRecord } from '@/types/timeRecord';
-import {
-  countBusinessDaysInRange,
-  getExpectedMinutesForDay,
-  parseTime,
-} from '@/utils/timeUtils';
+import { parseTime } from '@/utils/timeUtils';
+import { expectedMinutesOn, scheduledEntry, ScheduleLookup, STANDARD_ENTRY } from '@/utils/schedule';
 
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'D';
 
@@ -23,8 +20,8 @@ export const GRADE_COLORS: Record<Grade, string> = {
   D: 'bg-destructive/15 text-destructive border-destructive/30',
 };
 
-/** Horário padrão de entrada — depois disso conta como atraso. */
-export const STANDARD_ENTRY = '08:00';
+/** Sem escala, a entrada prevista é 08:00; com escala, vem do horário do dia. */
+export { STANDARD_ENTRY };
 export const LATE_TOLERANCE_MINUTES = 10;
 /** A partir deste número de atrasos no período, cada atraso extra tira pontos direto da nota. */
 export const MULTIPLE_LATE_THRESHOLD = 3;
@@ -47,8 +44,10 @@ export interface RankingResult {
 }
 
 export interface EvaluateOptions {
-  /** Colaborador compensa as 4h do sábado durante a semana. */
+  /** Colaborador compensa as 4h do sábado durante a semana (regra antiga, sem escala). */
   saturdayCompensation?: boolean;
+  /** Escala do colaborador. Sem ela, vale a regra antiga de 44h. */
+  schedule?: ScheduleLookup;
 }
 
 export function scoreToGrade(score: number): Grade {
@@ -59,8 +58,22 @@ export function scoreToGrade(score: number): Grade {
   return 'D';
 }
 
-export function isLate(r: TimeRecord): boolean {
-  return !!r.entry1 && parseTime(r.entry1) > parseTime(STANDARD_ENTRY) + LATE_TOLERANCE_MINUTES;
+/**
+ * Atraso: entrada depois do horário previsto + tolerância.
+ * `late` vem pronto quando o dado chega do ranking geral, que não traz os horários de outros colaboradores.
+ */
+export function isLate(r: TimeRecord & { late?: boolean }, expectedEntry: string = STANDARD_ENTRY): boolean {
+  if (r.late !== undefined) return r.late;
+  return !!r.entry1 && parseTime(r.entry1) > parseTime(expectedEntry) + LATE_TOLERANCE_MINUTES;
+}
+
+function* eachDate(start: string, end: string) {
+  const cursor = new Date(start + 'T00:00:00');
+  const last = new Date(end + 'T00:00:00');
+  while (cursor <= last) {
+    yield `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+    cursor.setDate(cursor.getDate() + 1);
+  }
 }
 
 /** Penalidade extra por atrasos repetidos: 3 atrasos = -5, 4 = -10, ... */
@@ -82,26 +95,26 @@ export function evaluatePeriod(
   options: EvaluateOptions = {},
 ): RankingResult {
   const comp = !!options.saturdayCompensation;
+  const schedule = options.schedule;
   const effectiveEnd = today < periodEnd ? today : periodEnd;
   const inRange = records.filter(r => r.date >= periodStart && r.date <= effectiveEnd);
-
-  const { workDays, saturdays: rawSaturdays } = countBusinessDaysInRange(periodStart, effectiveEnd);
-  const saturdays = comp ? 0 : rawSaturdays;
+  const byDate = new Map(inRange.map(r => [r.date, r]));
 
   const isExcused = (r: TimeRecord) =>
     r.dayType === 'holiday' || r.dayType === 'holiday_work' || r.dayType === 'medical' || r.dayType === 'vacation';
-  const excusedRecords = inRange.filter(r => isExcused(r) && !(comp && isSat(r.date)));
 
-  const expectedDays = Math.max(0, workDays + saturdays - excusedRecords.length);
-
-  const expectedMinutesRaw =
-    workDays * getExpectedMinutesForDay('work', comp) +
-    saturdays * getExpectedMinutesForDay('saturday', comp);
-  const excusedMinutes = excusedRecords.reduce(
-    (sum, r) => sum + getExpectedMinutesForDay(isSat(r.date) ? 'saturday' : 'work', comp),
-    0,
-  );
-  const expectedMinutes = Math.max(0, expectedMinutesRaw - excusedMinutes);
+  // Percorre o período dia a dia: a escala diz quanto era esperado em cada data.
+  // Dias abonados (feriado, atestado, férias) saem do esperado.
+  let expectedDays = 0;
+  let expectedMinutes = 0;
+  for (const date of eachDate(periodStart, effectiveEnd)) {
+    const expected = expectedMinutesOn(date, comp, schedule);
+    if (expected === 0) continue;
+    const record = byDate.get(date);
+    if (record && isExcused(record)) continue;
+    expectedDays++;
+    expectedMinutes += expected;
+  }
 
   const workedMinutes = inRange.reduce((s, r) => s + r.totalMinutes, 0);
   const balanceMinutes = workedMinutes - expectedMinutes;
@@ -116,9 +129,9 @@ export function evaluatePeriod(
 
   const workedDaysRecords = inRange.filter(r => r.dayType === 'work' || r.dayType === 'saturday' || r.dayType === 'compensation');
   const justifiedDays = workedDaysRecords.filter(r => !!r.justification?.trim()).length;
-  const registeredDays = workedDaysRecords.length;
+  const registeredDays = workedDaysRecords.filter(r => expectedMinutesOn(r.date, comp, schedule) > 0).length;
   const missingDays = Math.max(0, expectedDays - registeredDays);
-  const lateDays = workedDaysRecords.filter(r => !r.justification?.trim() && isLate(r)).length;
+  const lateDays = workedDaysRecords.filter(r => !r.justification?.trim() && isLate(r, scheduledEntry(r.date, schedule))).length;
 
   let punctualityScore = 100;
   if (expectedDays > 0) {
@@ -164,7 +177,7 @@ export function getRankingInsights(r: RankingResult): RankingInsight[] {
   } else if (r.lateDays > 0) {
     list.push({
       level: 'warn',
-      text: `${r.lateDays} atraso(s) após ${STANDARD_ENTRY} (+${LATE_TOLERANCE_MINUTES} min). A partir de ${MULTIPLE_LATE_THRESHOLD} atrasos a nota cai mais.`,
+      text: `${r.lateDays} atraso(s) após o horário de entrada previsto (+${LATE_TOLERANCE_MINUTES} min). A partir de ${MULTIPLE_LATE_THRESHOLD} atrasos a nota cai mais.`,
     });
   }
   if (r.missingDays > 0) {
@@ -184,6 +197,67 @@ export function getRankingInsights(r: RankingResult): RankingInsight[] {
   return list;
 }
 
-function isSat(dateString: string): boolean {
-  return new Date(dateString + 'T00:00:00').getDay() === 6;
+/** Uma linha da função ranking_period do banco: um colaborador num dia. */
+export interface RankingDayRow {
+  user_id: string;
+  name: string;
+  sector: string;
+  saturday_compensation: boolean;
+  date: string;
+  expected_minutes: number;
+  day_type: string | null;
+  total_minutes: number;
+  late: boolean;
+  justified: boolean;
+  reward_points: number;
+}
+
+export interface RankingPerson {
+  user_id: string;
+  name: string;
+  sector: string;
+  rewardPoints: number;
+  result: RankingResult;
+}
+
+/**
+ * Monta o ranking a partir das linhas do banco.
+ * O banco já resolveu a escala (minutos previstos) e o atraso de cada dia, e não manda
+ * os horários das batidas. Aqui as linhas viram "registros" e uma escala para o evaluatePeriod,
+ * assim a regra da nota continua num lugar só.
+ */
+export function buildRanking(rows: RankingDayRow[], periodStart: string, periodEnd: string, today: string): RankingPerson[] {
+  const byUser = new Map<string, RankingDayRow[]>();
+  for (const row of rows) {
+    const list = byUser.get(row.user_id) ?? [];
+    list.push(row);
+    byUser.set(row.user_id, list);
+  }
+  return [...byUser.values()].map(days => {
+    const first = days[0];
+    const expected = new Map(days.map(d => [d.date, d.expected_minutes]));
+    const schedule: ScheduleLookup = date => {
+      const minutes = expected.get(date);
+      return minutes === undefined ? undefined : {
+        userId: first.user_id, date, works: minutes > 0, expectedMinutes: minutes, punches: 4, source: 'padrao',
+        entry1: null, exit1: null, entry2: null, exit2: null,
+      };
+    };
+    const records = days.filter(d => d.day_type).map(d => ({
+      id: `${d.user_id}-${d.date}`,
+      userId: d.user_id,
+      date: d.date,
+      dayType: d.day_type as TimeRecord['dayType'],
+      totalMinutes: d.total_minutes,
+      justification: d.justified ? 'justificado' : undefined,
+      late: d.late,
+    }));
+    return {
+      user_id: first.user_id,
+      name: first.name,
+      sector: first.sector,
+      rewardPoints: first.reward_points,
+      result: evaluatePeriod(records, periodStart, periodEnd, today, { saturdayCompensation: first.saturday_compensation, schedule }),
+    };
+  }).sort((a, b) => b.result.score - a.result.score);
 }

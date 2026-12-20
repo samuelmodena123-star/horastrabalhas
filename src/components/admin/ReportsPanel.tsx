@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { sumApprovedPoints } from '@/utils/taskPoints';
 import { Button } from '@/components/ui/button';
 import { TimeRecord } from '@/types/timeRecord';
 import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
@@ -7,8 +8,9 @@ import {
   formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate, getTodayDate,
 } from '@/utils/timeUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { evaluatePeriod, GRADE_COLORS } from '@/utils/rankingUtils';
-import { exportMirrorPdf, exportMirrorExcel, MirrorPerson } from '@/utils/exportReports';
+import type { MirrorPerson } from '@/utils/exportReports';
 import { fmtBalance, fmtDateBR } from '@/utils/mirrorUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
 import { FileText, FileSpreadsheet, Download } from 'lucide-react';
@@ -26,8 +28,11 @@ export function ReportsPanel({ employees, records }: Props) {
   const [tasks, setTasks] = useState<{ assigned_to: string | null; status: string; points: number }[]>([]);
 
   useEffect(() => {
-    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks((data || []) as any));
+    supabase.from('tasks').select('assigned_to, status, points').then(({ data }) => setTasks(data || []));
   }, []);
+
+  // Escala de todos os colaboradores no período (o admin recebe a de todos).
+  const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
   const rows = useMemo(() => employees.filter(e => e.active).map(e => {
     const own = records.filter(r => r.userId === e.user_id);
@@ -35,11 +40,12 @@ export function ReportsPanel({ employees, records }: Props) {
     const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');
     return {
       ...e, own,
-      hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation),
-      result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation }),
-      tasks: { open: mine.length - done.length, done: done.length, points: done.reduce((s, t) => s + (t.points || 0), 0) },
+      schedule: scheduleFor(e.user_id),
+      hours: calculatePayrollHours(own, start, end, today, e.saturdayCompensation, scheduleFor(e.user_id)),
+      result: evaluatePeriod(own, start, end, today, { saturdayCompensation: e.saturdayCompensation, schedule: scheduleFor(e.user_id) }),
+      tasks: { open: mine.length - done.length, done: done.length, points: sumApprovedPoints(mine) },
     };
-  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today]);
+  }).sort((a, b) => b.result.score - a.result.score), [employees, records, tasks, start, end, today, scheduleFor]);
 
   const totals = useMemo(() => rows.reduce((acc, r) => ({
     worked: acc.worked + r.result.workedMinutes,
@@ -61,15 +67,16 @@ export function ReportsPanel({ employees, records }: Props) {
 
   const people = (): MirrorPerson[] => rows.map(r => ({
     name: r.name, sector: SECTOR_LABELS[r.sector] || r.sector, records: r.own,
-    compensation: r.saturdayCompensation, ranking: r.result, tasks: r.tasks,
+    compensation: r.saturdayCompensation, schedule: r.schedule, ranking: r.result, tasks: r.tasks,
   }));
 
   const ctx = { start, end, today };
   const closing = fmtDateBR(end);
   const file = `relatorio-geral-${start}-a-${end}`;
-  const run = (fn: () => void) => {
+  // As bibliotecas de PDF e Excel são grandes: só são baixadas quando alguém exporta.
+  const run = async (fn: (lib: typeof import('@/utils/exportReports')) => void | Promise<void>) => {
     if (rows.length === 0) return toast.error('Sem colaboradores no período');
-    try { fn(); } catch { toast.error('Não foi possível gerar o arquivo'); }
+    try { await fn(await import('@/utils/exportReports')); } catch { toast.error('Não foi possível gerar o arquivo'); }
   };
 
   const balance = totals.worked - totals.expected;
@@ -102,13 +109,13 @@ export function ReportsPanel({ employees, records }: Props) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="gap-1.5" onClick={() => run(() => exportMirrorPdf([], ctx, closing, `${file}-resumo`, summary()))}>
+        <Button size="sm" className="gap-1.5" onClick={() => run(({ exportMirrorPdf }) => exportMirrorPdf([], ctx, closing, `${file}-resumo`, summary()))}>
           <FileText className="h-4 w-4" /> PDF resumo
         </Button>
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorPdf(people(), ctx, closing, file, summary()))}>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(({ exportMirrorPdf }) => exportMirrorPdf(people(), ctx, closing, file, summary()))}>
           <Download className="h-4 w-4" /> PDF completo (com espelhos)
         </Button>
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(() => exportMirrorExcel(people(), ctx, closing, file, summary()))}>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => run(({ exportMirrorExcel }) => exportMirrorExcel(people(), ctx, closing, file, summary()))}>
           <FileSpreadsheet className="h-4 w-4" /> Excel
         </Button>
       </div>

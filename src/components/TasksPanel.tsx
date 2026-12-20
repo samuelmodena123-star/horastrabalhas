@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,10 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
 import { CheckCircle2, ClipboardList, Plus, Trash2, Trophy, Medal, Award, Star } from 'lucide-react';
+import { earnsPoints, TaskStatus } from '@/utils/taskPoints';
 
-type TaskStatus = 'pendente' | 'em_andamento' | 'concluida' | 'aprovada';
 
 interface Task {
   id: string;
@@ -42,7 +43,7 @@ interface Employee {
 const STATUS_LABELS: Record<TaskStatus, string> = {
   pendente: 'Pendente',
   em_andamento: 'Em andamento',
-  concluida: 'Concluída',
+  concluida: 'Aguardando aprovação',
   aprovada: 'Aprovada',
 };
 
@@ -82,13 +83,13 @@ export function TasksPanel() {
     loadAll();
   }, []);
 
-  const nameOf = (id: string | null) =>
-    employees.find(e => e.user_id === id)?.name || (id ? 'Colaborador' : 'Sem responsável');
+  const nameOf = useCallback((id: string | null) =>
+    employees.find(e => e.user_id === id)?.name || (id ? 'Colaborador' : 'Sem responsável'), [employees]);
 
   const ranking = useMemo(() => {
     const map = new Map<string, number>();
     tasks.forEach(t => {
-      if (t.assigned_to && (t.status === 'aprovada' || t.status === 'concluida')) {
+      if (t.assigned_to && earnsPoints(t.status)) {
         map.set(t.assigned_to, (map.get(t.assigned_to) || 0) + t.points);
       }
     });
@@ -96,7 +97,7 @@ export function TasksPanel() {
     return Array.from(map.entries())
       .map(([id, points]) => ({ id, points, name: nameOf(id) }))
       .sort((a, b) => b.points - a.points);
-  }, [tasks, rewards, employees]);
+  }, [tasks, rewards, nameOf]);
 
   const visibleTasks = tasks.filter(t => (filter === 'minhas' ? t.assigned_to === user?.id : true));
 
@@ -141,7 +142,7 @@ export function TasksPanel() {
       title: newReward.title.trim(),
       description: newReward.description.trim() || null,
       points: Number(newReward.points) || 0,
-      reference_month: new Date().toISOString().split('T')[0],
+      reference_month: getTodayDate(),
       created_by: user?.id ?? null,
     });
     if (error) return toast.error(error.message);

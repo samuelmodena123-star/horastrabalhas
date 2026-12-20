@@ -13,6 +13,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Employee } from '@/hooks/useEmployees';
+import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
 import { Award, Plus, Trash2, Sparkles } from 'lucide-react';
 
@@ -35,7 +36,7 @@ export function RewardsManager({ employees }: { employees: Employee[] }) {
     title: '',
     description: '',
     points: 10,
-    reference_month: new Date().toISOString().slice(0, 7),
+    reference_month: getTodayDate().slice(0, 7),
   });
 
   const load = useCallback(async () => {

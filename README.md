@@ -1,4 +1,4 @@
-# Ponto Certo (44)
+# Ponto Fiscal
 
 crie uma ferramenta para controle de ponto de funcionario com 2 entradas e 2 saidas, e com opções como atestado, feriado, dia util, aos sabados somente 2 registro entrada e saida. Jornada de 44h
 

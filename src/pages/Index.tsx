@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { DatePicker } from '@/components/DatePicker';
 import { TimeRecordForm } from '@/components/TimeRecordForm';
@@ -9,18 +10,23 @@ import { MonthlySummary } from '@/components/MonthlySummary';
 import { TimeMirror } from '@/components/TimeMirror';
 import { useTimeRecords } from '@/hooks/useTimeRecords';
 import { useAuth } from '@/hooks/useAuth';
-import { getTodayDate, getPayrollPeriodForDate } from '@/utils/timeUtils';
+import { getTodayDate, getPayrollPeriodForDate, getWeekBounds } from '@/utils/timeUtils';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { expectedMinutesOn } from '@/utils/schedule';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashboard } from 'lucide-react';
-import { AdminPanel } from '@/components/AdminPanel';
 import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
+import { MySchedule } from '@/components/MySchedule';
 import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
+
+// O painel do admin só é baixado por quem é admin, e só quando abre a aba.
+const AdminPanel = lazy(() => import('@/components/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
 const Index = () => {
   const today = getPunchToday();
@@ -28,6 +34,15 @@ const Index = () => {
   const [viewMonth, setViewMonth] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { user, isAdmin, profile } = useAuth();
+  // A aba aberta fica na URL (?aba=ranking). Assim ela sobrevive a um recarregamento
+  // da página e dá para mandar o link de uma aba específica.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ['dashboard', 'register', 'mirror', 'tasks', 'ranking', ...(isAdmin ? ['admin'] : [])];
+  const requestedTab = searchParams.get('aba');
+  const activeTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : 'dashboard';
+  const changeTab = (tab: string) => {
+    setSearchParams(tab === 'dashboard' ? {} : { aba: tab }, { replace: true });
+  };
   const { revision } = usePayrollSettings();
   useEffect(() => {
     setViewMonth(getPayrollPeriodForDate(getTodayDate()));
@@ -48,6 +63,19 @@ const Index = () => {
 
   const existingRecord = getRecordByDateForCurrentUser(selectedDate);
   const weeklyTotal = getWeeklyTotal(selectedDate, user?.id);
+  // Meta da semana pela escala do colaborador (segunda a sábado da data escolhida).
+  const week = getWeekBounds(selectedDate);
+  const { forUser: weekScheduleFor } = useScheduleDays(week.start, week.end);
+  const weekSchedule = weekScheduleFor(user?.id);
+  const usesSchedule = !!weekSchedule?.(week.start) && weekSchedule(week.start)!.source !== 'regra_geral';
+  const weeklyTarget = weekSchedule
+    ? Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(week.start + 'T00:00:00');
+        d.setDate(d.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return expectedMinutesOn(iso, profile?.saturday_compensation || false, weekSchedule);
+      }).reduce((a, b) => a + b, 0)
+    : undefined;
   const monthRecords = getRecordsForMonth(viewMonth.year, viewMonth.month, user?.id);
   const monthlyTotal = getMonthlyTotal(viewMonth.year, viewMonth.month, user?.id);
 
@@ -65,8 +93,8 @@ const Index = () => {
       <Header />
       
       <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
-        <Tabs defaultValue="dashboard" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-6 max-w-5xl' : 'grid-cols-2 sm:grid-cols-5 max-w-3xl'}`}>
+        <Tabs value={activeTab} onValueChange={changeTab} className="space-y-6">
+          <TabsList className={`grid h-auto w-full ${isAdmin ? 'grid-cols-2 sm:grid-cols-6 max-w-5xl' : 'grid-cols-2 sm:grid-cols-5 max-w-3xl'}`}>
             <TabsTrigger value="dashboard" className="gap-2">
               <LayoutDashboard className="h-4 w-4" />
               Início
@@ -102,7 +130,8 @@ const Index = () => {
 
           <TabsContent value="register" className="space-y-6 mt-0">
             <AnnouncementsBoard />
-            <WeeklyProgress currentMinutes={weeklyTotal} />
+            <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
+            <MySchedule />
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">
@@ -160,7 +189,7 @@ const Index = () => {
           <TabsContent value="mirror" className="mt-0">
             <TimeMirror
               key={revision}
-              records={records.filter(r => (r as any).userId === user?.id)}
+              records={records.filter(r => r.userId === user?.id)}
               initialPeriod={viewMonth}
               employeeName={profile?.name || user?.email || undefined}
               compensation={profile?.saturday_compensation || false}
@@ -172,17 +201,19 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="ranking" className="mt-0">
-            <RankingPanel key={revision} records={records} />
+            <RankingPanel key={revision} />
           </TabsContent>
 
           {isAdmin && (
             <TabsContent value="admin" className="mt-0">
-              <AdminPanel
-                records={records}
-                onUpdate={updateRecord}
-                onDelete={deleteRecord}
-                onReload={fetchRecords}
-              />
+              <Suspense fallback={<p className="py-8 text-center text-sm text-muted-foreground">Carregando painel…</p>}>
+                <AdminPanel
+                  records={records}
+                  onUpdate={updateRecord}
+                  onDelete={deleteRecord}
+                  onReload={fetchRecords}
+                />
+              </Suspense>
             </TabsContent>
           )}
         </Tabs>

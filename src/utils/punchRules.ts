@@ -2,9 +2,13 @@ import { DayType, TimeRecord } from '@/types/timeRecord';
 
 export const PUNCH_FIELDS = ['entry1', 'exit1', 'entry2', 'exit2'] as const;
 export type PunchField = typeof PUNCH_FIELDS[number];
-export function punchFields(dayType: DayType, saturday: boolean): readonly PunchField[] {
-  if (dayType === 'saturday' || (dayType === 'holiday_work' && saturday)) return PUNCH_FIELDS.slice(0, 2);
-  return dayType === 'work' || dayType === 'holiday_work' ? PUNCH_FIELDS : [];
+/**
+ * Batidas do dia. `punches` vem da escala do colaborador (ver punchesOn em schedule.ts):
+ * 2 para jornada sem almoço, 4 com almoço. Atestado, feriado etc. não têm batidas.
+ */
+export function punchFields(dayType: DayType, punches: 2 | 4): readonly PunchField[] {
+  if (dayType !== 'work' && dayType !== 'saturday' && dayType !== 'holiday_work') return [];
+  return punches === 2 ? PUNCH_FIELDS.slice(0, 2) : PUNCH_FIELDS;
 }
 export function canCorrectPunch(record: TimeRecord | undefined, field: PunchField, tolerance: number, now = Date.now()): boolean {
   const stamp = record?.punchRecordedAt?.[field];

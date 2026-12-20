@@ -1,10 +1,27 @@
 import { TimeRecord } from '@/types/timeRecord';
-import { getDayOfWeek, getExpectedMinutesForDay, getWorkSchedule } from './timeUtils';
+import { getDayOfWeek, getWorkSchedule } from './timeUtils';
+import { expectedMinutesOn, ScheduleLookup } from './schedule';
 
-/** DSR previsto pela escala: referência semanal / 6; feriados usam a jornada da data.
+const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Carga da semana que termina no domingo informado (segunda a sábado anteriores). */
+function weekMinutesBefore(sunday: string, compensation: boolean, schedule?: ScheduleLookup): number {
+  if (!schedule) return getWorkSchedule().weeklyMinutes;
+  const day = new Date(sunday + 'T00:00:00');
+  let total = 0;
+  for (let i = 6; i >= 1; i--) {
+    const d = new Date(day);
+    d.setDate(day.getDate() - i);
+    total += expectedMinutesOn(isoDate(d), compensation, schedule);
+  }
+  return total;
+}
+
+/** DSR previsto pela escala: carga da semana / 6; feriados usam a jornada da data.
  * Não calcula valores monetários, reflexos de extras ou descontos legais por faltas.
+ * Com `schedule`, a jornada de cada dia vem da escala do colaborador.
  */
-export function calculatePayrollHours(records: TimeRecord[], start: string, end: string, today: string, compensation = false) {
+export function calculatePayrollHours(records: TimeRecord[], start: string, end: string, today: string, compensation = false, schedule?: ScheduleLookup) {
   let normal = 0;
   let overtime = 0;
   let holiday100 = 0;
@@ -12,13 +29,13 @@ export function calculatePayrollHours(records: TimeRecord[], start: string, end:
   const cursor = new Date(start + 'T00:00:00');
   const last = new Date((today < end ? today : end) + 'T00:00:00');
   while (cursor <= last) {
-    const date = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+    const date = isoDate(cursor);
     const weekday = getDayOfWeek(date);
     const record = records.find(r => r.date === date);
-    const expected = weekday === 0 ? 0 : getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation);
+    const expected = expectedMinutesOn(date, compensation, schedule);
     const holiday = record?.dayType === 'holiday' || record?.dayType === 'holiday_work';
     // Domingo e feriado na mesma data não duplicam o descanso.
-    if (weekday === 0) rest += getWorkSchedule().weeklyMinutes / 6;
+    if (weekday === 0) rest += weekMinutesBefore(date, compensation, schedule) / 6;
     else if (holiday) rest += expected;
     const worked = Math.max(0, record?.totalMinutes || 0);
     if (record?.dayType === 'holiday_work') holiday100 += worked;

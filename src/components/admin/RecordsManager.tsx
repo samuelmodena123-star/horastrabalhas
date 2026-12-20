@@ -15,10 +15,12 @@ import { TimeRecord, DayType, DAY_TYPE_LABELS, DAY_TYPE_COLORS } from '@/types/t
 import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
 import {
   formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate,
-  getTodayDate, countBusinessDaysInRange, getExpectedMinutesForDay,
+  getTodayDate,
   calculateWorkedMinutes,
 } from '@/utils/timeUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { buildMirrorRows } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import {
   Search, Pencil, Trash2, Plus, ArrowLeft, ChevronRight, Clock,
@@ -53,16 +55,16 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { start, end } = getPayrollPeriod(period.year, period.month);
-  const { workDays, saturdays } = countBusinessDaysInRange(start, end);
-  const expectedTotal =
-    workDays * getExpectedMinutesForDay('work') + saturdays * getExpectedMinutesForDay('saturday');
+  // Esperado de cada colaborador no período, pela escala dele (sem escala: regra antiga de 44h).
+  const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
   const stats = useMemo(() => employees.map(emp => {
-    const own = records.filter(r =>
-      (r as any).userId === emp.user_id && r.date >= start && r.date <= end);
+    const own = records.filter(r => r.userId === emp.user_id && r.date >= start && r.date <= end);
     const total = own.reduce((s, r) => s + r.totalMinutes, 0);
-    return { ...emp, total, balance: total - expectedTotal, records: own };
-  }), [employees, records, start, end, expectedTotal]);
+    const expectedTotal = buildMirrorRows(own, start, end, end, emp.saturdayCompensation, scheduleFor(emp.user_id))
+      .reduce((s, row) => s + row.expected, 0);
+    return { ...emp, total, expectedTotal, balance: total - expectedTotal, records: own };
+  }), [employees, records, start, end, scheduleFor]);
 
   const filtered = stats.filter(e =>
     e.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -120,8 +122,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
           onChange={(year, month) => setPeriod({ year, month })}
         />
         <div className="text-xs text-muted-foreground mt-2">
-          Carga esperada: <span className="font-semibold text-foreground">{formatMinutesToTime(expectedTotal)}</span>
-          {' · '}{workDays} dias úteis + {saturdays} sáb.
+          A carga esperada de cada colaborador segue a escala dele.
         </div>
       </div>
 
@@ -205,7 +206,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
               </div>
               <div className="rounded-lg border bg-card p-3">
                 <div className="text-xs text-muted-foreground">Esperado</div>
-                <div className="text-lg font-bold">{formatMinutesToTime(expectedTotal)}</div>
+                <div className="text-lg font-bold">{formatMinutesToTime(current.expectedTotal)}</div>
               </div>
               <div className={`rounded-lg border p-3 ${current.balance >= 0 ? 'bg-success/10 border-success/30' : 'bg-destructive/10 border-destructive/30'}`}>
                 <div className="text-xs text-muted-foreground">Saldo</div>

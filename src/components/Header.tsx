@@ -1,10 +1,11 @@
-import { Clock, LogOut, User, Shield } from 'lucide-react';
+import { LogOut, User, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
-import { getWorkSchedule } from '@/utils/timeUtils';
+import { PalettePicker } from './PalettePicker';
+import logoSymbol from '@/assets/logo-symbol.png';
 
 const sectorLabels: Record<string, string> = {
   assistente_administrativo: 'Assistente Administrativo',
@@ -21,20 +22,19 @@ export function Header() {
   };
 
   return (
-    <header className="bg-card border-b border-border sticky top-0 z-10 shadow-sm">
+    <header className="dark bg-black text-foreground border-b-2 border-primary sticky top-0 z-10 shadow-sm">
       <div className="container max-w-6xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl gradient-primary">
-              <Clock className="h-6 w-6 text-primary-foreground" />
-            </div>
+            <img src={logoSymbol} alt="MA Setor Fiscal" className="h-8 w-auto sm:h-10" />
             <div>
-              <h1 className="text-xl font-bold text-foreground">Controle de Ponto</h1>
-              <p className="text-sm text-muted-foreground">Jornada de {Math.round(getWorkSchedule().weeklyMinutes / 6) / 10}h semanais</p>
+              <h1 className="text-sm sm:text-xl font-bold text-foreground">Ponto Fiscal</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground">Registro de jornada</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+          <PalettePicker />
           <ThemeToggle />
           {profile && (
             <div className="flex items-center gap-3">

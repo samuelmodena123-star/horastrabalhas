@@ -1,9 +1,10 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { TimeRecord } from '@/types/timeRecord';
 import { formatMinutesToTime } from '@/utils/timeUtils';
+import { ScheduleLookup } from '@/utils/schedule';
 import { RankingResult, GRADE_LABELS, getRankingInsights } from '@/utils/rankingUtils';
 import {
   buildMirrorRows, mirrorTotals, mirrorRowToCells, MIRROR_HEADER, fmtBalance, fmtDateBR,
@@ -14,6 +15,8 @@ export interface MirrorPerson {
   sector: string;
   records: TimeRecord[];
   compensation?: boolean;
+  /** Escala do colaborador; sem ela, vale a regra antiga de 44h. */
+  schedule?: ScheduleLookup;
   ranking?: RankingResult;
   tasks?: { open: number; done: number; points: number; rewardPoints?: number };
 }
@@ -23,8 +26,8 @@ interface Ctx { start: string; end: string; today: string }
 const safe = (s: string) => s.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
 
 function summaryLines(p: MirrorPerson, ctx: Ctx): string[] {
-  const t = mirrorTotals(buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation));
-  const h = calculatePayrollHours(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
+  const t = mirrorTotals(buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule));
+  const h = calculatePayrollHours(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
   const lines = [
     `Colaborador: ${p.name}   Setor: ${p.sector}${p.compensation ? '   (Compensa sábado)' : ''}`,
     `Trabalhado: ${formatMinutesToTime(t.worked)}   Esperado: ${formatMinutesToTime(t.expected)}   Saldo: ${fmtBalance(t.balance)}`,
@@ -50,7 +53,7 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
   if (p.ranking) {
     getRankingInsights(p.ranking).forEach(i => { doc.text(`• ${i.text}`, 14, y); y += 5; });
   }
-  const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
+  const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
   autoTable(doc, {
     startY: y + 2,
     head: [MIRROR_HEADER],
@@ -59,7 +62,8 @@ function addPersonToPdf(doc: jsPDF, p: MirrorPerson, ctx: Ctx, closing: string) 
     headStyles: { fillColor: [245, 245, 245], textColor: [60, 60, 60], fontStyle: 'bold' }, theme: 'plain', alternateRowStyles: { fillColor: [250, 250, 250] }, bodyStyles: { textColor: [40, 40, 40] },
     columnStyles: { 8: { cellWidth: 55 } },
   });
-  const finalY = (doc as any).lastAutoTable.finalY + 18;
+  // O jspdf-autotable grava a posição final da tabela no próprio documento.
+  const finalY = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18;
   if (finalY < doc.internal.pageSize.getHeight() - 10) {
     doc.line(14, finalY, 90, finalY); doc.text('Assinatura do colaborador', 14, finalY + 4);
     doc.line(110, finalY, 190, finalY); doc.text('Assinatura do responsável', 110, finalY + 4);
@@ -85,36 +89,48 @@ export function exportMirrorPdf(people: MirrorPerson[], ctx: Ctx, closing: strin
   doc.save(`${fileName}.pdf`);
 }
 
-export function exportMirrorExcel(people: MirrorPerson[], ctx: Ctx, closing: string, fileName: string, summary?: string[][]) {
-  const wb = XLSX.utils.book_new();
+/** Baixa um arquivo gerado no navegador. */
+function download(data: BlobPart, type: string, fileName: string) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function addSheet(wb: ExcelJS.Workbook, name: string, rows: (string | number)[][], widths: number[]) {
+  const ws = wb.addWorksheet(name);
+  ws.addRows(rows);
+  ws.columns = widths.map(width => ({ width }));
+}
+
+export async function exportMirrorExcel(people: MirrorPerson[], ctx: Ctx, closing: string, fileName: string, summary?: string[][]) {
+  const wb = new ExcelJS.Workbook();
   if (summary) {
-    const ws = XLSX.utils.aoa_to_sheet([
+    addSheet(wb, 'Resumo', [
       ['Relatório geral de colaboradores'],
       [`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`],
       [],
       ...summary,
-    ]);
-    ws['!cols'] = summary[0].map(() => ({ wch: 16 }));
-    XLSX.utils.book_append_sheet(wb, ws, 'Resumo');
+    ], summary[0].map(() => 16));
   }
   const used = new Set<string>();
   people.forEach(p => {
-    const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation);
-    const aoa = [
+    const rows = buildMirrorRows(p.records, ctx.start, ctx.end, ctx.today, p.compensation, p.schedule);
+    let name = safe(p.name) || 'Colaborador';
+    let n = 2;
+    while (used.has(name)) name = safe(`${p.name} ${n++}`);
+    used.add(name);
+    addSheet(wb, name, [
       ['Espelho de Ponto'],
       [`Período: ${fmtDateBR(ctx.start)} a ${fmtDateBR(ctx.end)} · Fechamento: ${closing}`],
       ...summaryLines(p, ctx).map(l => [l]),
       [],
       MIRROR_HEADER,
       ...rows.map(mirrorRowToCells),
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 8 }, { wch: 8 }, { wch: 50 }];
-    let name = safe(p.name) || 'Colaborador';
-    let n = 2;
-    while (used.has(name)) name = safe(`${p.name} ${n++}`);
-    used.add(name);
-    XLSX.utils.book_append_sheet(wb, ws, name);
+    ], [12, 14, 9, 9, 9, 9, 8, 8, 50]);
   });
-  XLSX.writeFile(wb, `${fileName}.xlsx`);
+  const buffer = await wb.xlsx.writeBuffer();
+  download(buffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${fileName}.xlsx`);
 }

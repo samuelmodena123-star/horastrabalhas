@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
 import { validateAnnouncementFile } from '@/lib/announcementAttachments';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
 
 export type AnnouncementType = 'aviso' | 'comunicado' | 'aniversario' | 'folga' | 'urgente';
@@ -80,7 +81,7 @@ export function useAnnouncements(includeExpired = false) {
       const { error } = await supabase.from('announcements').insert({
         title: input.title, message: input.message, type: input.type, pinned: input.pinned,
         audience: input.audience,
-        target_sector: input.audience === 'setor' ? input.target_sector as any : null,
+        target_sector: input.audience === 'setor' ? input.target_sector as Database['public']['Enums']['app_sector'] : null,
         target_user: input.audience === 'pessoa' ? input.target_user : null,
         starts_at: input.starts_at, expires_at: input.expires_at,
         created_by: user?.id ?? null,
@@ -102,12 +103,14 @@ export function useAnnouncements(includeExpired = false) {
   const remove = async (id: string) => {
     const announcement = query.data?.find(a => a.id === id);
     if (!announcement) { toast.error('Recarregue a lista antes de excluir o aviso.'); return; }
-    if (announcement.attachment_path) {
-      const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
-      if (storageError) { toast.error('Não foi possível remover o anexo. O aviso foi mantido; tente excluir novamente.'); return; }
-    }
+    // Primeiro o aviso, depois o arquivo. Se o arquivo falhar, sobra um arquivo órfão,
+    // que ninguém vê; na ordem inversa, uma falha deixaria um aviso com anexo quebrado no mural.
     const { error } = await supabase.from('announcements').delete().eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao excluir aviso. Tente novamente.'); return; }
+    if (announcement.attachment_path) {
+      const { error: storageError } = await supabase.storage.from('avisos').remove([announcement.attachment_path]);
+      if (storageError) console.error('Aviso excluído, mas o anexo ficou no storage:', announcement.attachment_path, storageError);
+    }
     toast.success('Aviso excluído');
     await reload();
   };

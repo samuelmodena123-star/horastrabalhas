@@ -23,20 +23,30 @@ beforeEach(() => {
 });
 
 describe('Exclusão do aviso e anexo', () => {
-  it('mantém o aviso se a remoção do arquivo falhar', async () => {
-    mocks.remove.mockResolvedValue({ error: new Error('indisponível') });
+  it('não apaga o arquivo se a exclusão do aviso falhar', async () => {
+    mocks.single.mockResolvedValue({ data: null, error: new Error('falhou') });
     const { result } = renderHook(() => useAnnouncements(true));
     await result.current.remove('notice');
-    expect(mocks.deleteRow).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.success).not.toHaveBeenCalled();
     expect(mocks.error).toHaveBeenCalled();
   });
-  it('remove o arquivo antes de excluir o aviso e atualiza a lista', async () => {
+  it('exclui o aviso mesmo se a remoção do arquivo falhar', async () => {
+    mocks.remove.mockResolvedValue({ error: new Error('indisponível') });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = renderHook(() => useAnnouncements(true));
+    await result.current.remove('notice');
+    expect(mocks.deleteRow).toHaveBeenCalled();
+    expect(mocks.success).toHaveBeenCalledWith('Aviso excluído');
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+  it('exclui o aviso antes do arquivo e atualiza a lista', async () => {
     mocks.remove.mockResolvedValue({ error: null });
     const { result } = renderHook(() => useAnnouncements(true));
     await result.current.remove('notice');
     expect(mocks.remove).toHaveBeenCalledWith(['admin/photo.jpg']);
-    expect(mocks.remove.mock.invocationCallOrder[0]).toBeLessThan(mocks.deleteRow.mock.invocationCallOrder[0]);
+    expect(mocks.deleteRow.mock.invocationCallOrder[0]).toBeLessThan(mocks.remove.mock.invocationCallOrder[0]);
     expect(mocks.success).toHaveBeenCalledWith('Aviso excluído');
     expect(mocks.invalidate).toHaveBeenCalled();
   });

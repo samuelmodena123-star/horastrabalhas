@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Clock, KeyRound, LogIn, UserPlus } from 'lucide-react';
+import { KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import logo from '@/assets/logo.png';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -102,8 +103,8 @@ const Auth = () => {
         toast.success('Login realizado com sucesso!');
         navigate('/');
       }
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao processar solicitação');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : 'Erro ao processar solicitação');
     } finally {
       setLoading(false);
     }
@@ -113,11 +114,11 @@ const Auth = () => {
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <Card className="w-full max-w-md shadow-card">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto p-3 rounded-xl gradient-primary w-fit">
-            <Clock className="h-8 w-8 text-primary-foreground" />
+          <div className="mx-auto w-fit rounded-xl bg-black px-6 py-4">
+            <img src={logo} alt="MA Setor Fiscal" className="h-24 w-auto" />
           </div>
           <div>
-            <CardTitle className="text-2xl">Controle de Ponto</CardTitle>
+            <CardTitle className="text-2xl">Ponto Fiscal</CardTitle>
             <CardDescription>
               {mode === 'login'
                 ? 'Faça login para continuar'

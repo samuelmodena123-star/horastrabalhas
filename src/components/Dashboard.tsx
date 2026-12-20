@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { TimeRecord } from '@/types/timeRecord';
-import { evaluatePeriod, getRankingInsights, GRADE_COLORS, GRADE_LABELS, STANDARD_ENTRY } from '@/utils/rankingUtils';
+import { evaluatePeriod, getRankingInsights, GRADE_COLORS, GRADE_LABELS } from '@/utils/rankingUtils';
 import {
   formatMinutesToTime,
   formatShortDate,
@@ -14,6 +14,8 @@ import {
   getTodayDate,
 } from '@/utils/timeUtils';
 import { useEmployees } from '@/hooks/useEmployees';
+import { sumApprovedPoints } from '@/utils/taskPoints';
+import { useScheduleDays } from '@/hooks/useScheduleDays';
 import {
   AlarmClock,
   CalendarClock,
@@ -55,20 +57,23 @@ export function Dashboard({ records }: Props) {
   }, []);
 
   const myRecords = useMemo(
-    () => records.filter(r => (r as any).userId === user?.id),
+    () => records.filter(r => r.userId === user?.id),
     [records, user],
   );
 
+  // Escala do período: a do próprio colaborador, ou a de todos quando é o admin (para o ranking da equipe).
+  const { forUser: scheduleFor } = useScheduleDays(start, end, isAdmin ? 'team' : 'me');
+
   const result = useMemo(
-    () => evaluatePeriod(myRecords, start, end, today, { saturdayCompensation: profile?.saturday_compensation }),
-    [myRecords, start, end, today, profile],
+    () => evaluatePeriod(myRecords, start, end, today, { saturdayCompensation: profile?.saturday_compensation, schedule: scheduleFor(user?.id) }),
+    [myRecords, start, end, today, profile, scheduleFor, user],
   );
   const insights = useMemo(() => getRankingInsights(result), [result]);
 
   const myTasks = tasks.filter(t => t.assigned_to === user?.id);
   const openTasks = myTasks.filter(t => t.status === 'pendente' || t.status === 'em_andamento');
   const doneTasks = myTasks.filter(t => t.status === 'concluida' || t.status === 'aprovada');
-  const taskPoints = doneTasks.reduce((s, t) => s + (t.points || 0), 0);
+  const taskPoints = sumApprovedPoints(myTasks);
 
   const scopedTasks = isAdmin ? tasks : myTasks;
   const taskSummary = {
@@ -84,16 +89,16 @@ export function Dashboard({ records }: Props) {
   const teamRanking = useMemo(() => {
     const names = new Map(employees.map(e => [e.user_id, e.name]));
     const comp = new Map(employees.map(e => [e.user_id, e.saturdayCompensation]));
-    const ids = Array.from(new Set(records.map(r => (r as any).userId as string).filter(Boolean)));
+    const ids = Array.from(new Set(records.map(r => r.userId as string).filter(Boolean)));
     const list = ids.length > 0 ? ids : user ? [user.id] : [];
     return list
       .map(id => {
         const evaluation = evaluatePeriod(
-          records.filter(r => (r as any).userId === id),
+          records.filter(r => r.userId === id),
           start,
           end,
           today,
-          { saturdayCompensation: comp.get(id) },
+          { saturdayCompensation: comp.get(id), schedule: scheduleFor(id) },
         );
         return {
           userId: id,
@@ -102,7 +107,7 @@ export function Dashboard({ records }: Props) {
         };
       })
       .sort((a, b) => b.score - a.score);
-  }, [records, employees, start, end, today, user, profile]);
+  }, [records, employees, start, end, today, user, profile, scheduleFor]);
 
   const positive = result.balanceMinutes >= 0;
 
@@ -166,7 +171,7 @@ export function Dashboard({ records }: Props) {
               {result.lateDays}
             </p>
             <p className="text-xs text-muted-foreground">
-              Entradas após {STANDARD_ENTRY} · {result.missingDays} dia(s) sem registro
+              Entradas após o horário da escala · {result.missingDays} dia(s) sem registro
             </p>
           </CardContent>
         </Card>
@@ -179,7 +184,7 @@ export function Dashboard({ records }: Props) {
             </div>
             <p className="text-3xl font-bold text-foreground">{openTasks.length}</p>
             <p className="text-xs text-muted-foreground">
-              em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts
+              em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts aprovados
             </p>
           </CardContent>
         </Card>
