@@ -56,6 +56,14 @@ export function fmtBalance(mins: number) {
   return `${mins > 0 ? '+' : '-'}${formatMinutesToTime(Math.abs(mins))}`;
 }
 
+/** Lê um saldo digitado como "-25:29", "+3:00" ou "12:30". Devolve minutos, ou null se inválido. */
+export function parseBalance(text: string): number | null {
+  const m = text.trim().match(/^([+-]?)(\d{1,4}):([0-5]\d)$/);
+  if (!m) return null;
+  const minutes = Number(m[2]) * 60 + Number(m[3]);
+  return m[1] === '-' ? -minutes : minutes;
+}
+
 export function fmtDateBR(d: string) {
   const [y, m, day] = d.split('-');
   return `${day}/${m}/${y}`;

@@ -184,6 +184,7 @@ export type Database = {
         Row: {
           work_schedule_id: string | null
           tracking_start: string
+          bank_opening_minutes: number
           active: boolean
           approval_status: string
           created_at: string
@@ -198,6 +199,7 @@ export type Database = {
         Insert: {
           work_schedule_id?: string | null
           tracking_start?: string
+          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
           created_at?: string
@@ -211,6 +213,7 @@ export type Database = {
         Update: {
           work_schedule_id?: string | null
           tracking_start?: string
+          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
           created_at?: string
@@ -500,6 +503,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      hour_bank: {
+        Args: { p_user_id: string; p_until: string }
+        Returns: number
+      }
       admin_delete_employee: {
         Args: { p_user_id: string }
         Returns: { arquivos: string[]; login_removido: boolean }[]

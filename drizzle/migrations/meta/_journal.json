@@ -134,6 +134,13 @@
       "when": 1797737097517,
       "tag": "0018_tracking_start",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797737157517,
+      "tag": "0019_hour_bank",
+      "breakpoints": true
     }
   ]
 }

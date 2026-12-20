@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SECTOR_LABELS } from '@/hooks/useEmployees';
 import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
+import { useHourBankBefore } from '@/hooks/useHourBank';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import {
@@ -69,6 +70,8 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
   const rows = useMemo(() => buildMirrorRows(records, start, end, todayIso, compensation, schedule), [records, start, end, todayIso, compensation, schedule]);
   const totals = useMemo(() => mirrorTotals(rows), [rows]);
   const hours = useMemo(() => calculatePayrollHours(records, start, end, todayIso, compensation, schedule), [records, start, end, todayIso, compensation, schedule]);
+  // Banco de horas como no espelho do RH: saldo anterior (do banco) + saldo do período = saldo atual.
+  const bankBefore = useHourBankBefore(user?.id, start);
 
   const formatBalance = (mins: number) => {
     if (mins === 0) return '00:00';
@@ -143,12 +146,33 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t pt-4">
+        {bankBefore.data !== null && bankBefore.data !== undefined && (
+          <div className="rounded-lg border p-3">
+            <div className="text-sm font-medium mb-2">Banco de horas</div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              {[
+                ['Saldo anterior', bankBefore.data],
+                ['Saldo do período', totals.balance],
+                ['Saldo atual', bankBefore.data + totals.balance],
+              ].map(([label, minutes]) => (
+                <div key={label as string}>
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className={cn('text-lg font-bold tabular-nums', Number(minutes) > 0 ? 'text-success' : Number(minutes) < 0 ? 'text-destructive' : '')}>
+                    {formatBalance(Number(minutes))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {bankBefore.isError && <p className="text-xs text-destructive">Não foi possível calcular o banco de horas.</p>}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 border-t pt-4">
           {[
-            ['Horas normais', hours.normal],
+            ['Hora normal', hours.normal],
             ['DSR previsto · escala', hours.rest],
-            ['Horas extras', hours.overtime],
+            ['Hora extra 50%', hours.overtime],
             ['Feriado trabalhado · adicional 100%', hours.holiday100],
+            ['Hora compensada', hours.compensated],
           ].map(([label, minutes]) => (
             <div key={label} className="min-w-0">
               <div className="text-xs text-muted-foreground">{label}</div>
