@@ -54,6 +54,10 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
   const shiftTemplate = admin.templates.find(t => t.id === admin.shiftTemplateId);
 
   return (
+    <>
+    {admin.loadError && (
+      <p className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{admin.loadError}</p>
+    )}
     <Tabs defaultValue="plantao" className="space-y-4">
       <TabsList>
         <TabsTrigger value="plantao">Plantão do mês</TabsTrigger>
@@ -86,6 +90,7 @@ export function SchedulesManager({ employees, reloadEmployees }: Props) {
         <TemplatesPanel admin={admin} />
       </TabsContent>
     </Tabs>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
+import { describeDbError } from '@/utils/dbErrors';
 import type { Employee } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
 
@@ -34,7 +35,7 @@ export function DeleteEmployeeDialog({ employee, onClose, onDeleted }: Props) {
     const { data, error } = await supabase.rpc('admin_delete_employee', { p_user_id: employee.user_id });
     if (error) {
       setBusy(false);
-      return toast.error(error.message);
+      return toast.error(describeDbError(error));
     }
     const result = Array.isArray(data) ? data[0] : data;
     const files: string[] = result?.arquivos ?? [];

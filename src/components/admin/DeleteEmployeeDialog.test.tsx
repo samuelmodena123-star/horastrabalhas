@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
 import type { Employee } from '@/hooks/useEmployees';
+import { toast } from 'sonner';
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({
@@ -49,5 +50,13 @@ describe('DeleteEmployeeDialog', () => {
     await waitFor(() => expect(db.rpc).toHaveBeenCalled());
     expect(onDeleted).not.toHaveBeenCalled();
     expect(db.remove).not.toHaveBeenCalled();
+  });
+
+  it('explains in Portuguese when the database lacks the migration', async () => {
+    db.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.admin_delete_employee(p_user_id) in the schema cache' } });
+    render(<DeleteEmployeeDialog employee={bia} onClose={vi.fn()} onDeleted={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Digite o nome/), { target: { value: 'Bia Souza' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar de vez' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Aplique a migração 0015/)));
   });
 });

@@ -12,6 +12,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { describeDbError } from '@/utils/dbErrors';
 import { useAuth } from '@/hooks/useAuth';
 import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
@@ -40,7 +41,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
 
   const setApproval = async (emp: Employee, status: 'aprovado' | 'rejeitado') => {
     const { error } = await supabase.from('profiles').update({ approval_status: status }).eq('user_id', emp.user_id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success(status === 'aprovado' ? `${emp.name} aprovado` : `Cadastro de ${emp.name} recusado`);
     reload();
   };
@@ -61,7 +62,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       .from('profiles')
       .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
       .eq('user_id', editing.user_id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     if (isManager && !wasManager) toast.success(`${editing.name} agora é Gestor(a) / Supervisor(a), com acesso de administrador`);
     else if (wasManager && !isManager) toast.success(`${editing.name} saiu da gestão e perdeu o acesso de administrador`);
     else toast.success('Cadastro atualizado');
@@ -75,7 +76,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       .from('profiles')
       .update({ active: !emp.active })
       .eq('user_id', emp.user_id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(describeDbError(error));
     toast.success(emp.active ? 'Colaborador desativado' : 'Colaborador reativado');
     reload();
   };
@@ -88,12 +89,12 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     if (emp.isAdmin) {
       const { error } = await supabase
         .from('user_roles').delete().eq('user_id', emp.user_id).eq('role', 'admin');
-      if (error) return toast.error(error.message);
+      if (error) return toast.error(describeDbError(error));
       toast.success(`${emp.name} agora é usuário comum`);
     } else {
       const { error } = await supabase
         .from('user_roles').insert({ user_id: emp.user_id, role: 'admin' });
-      if (error) return toast.error(error.message);
+      if (error) return toast.error(describeDbError(error));
       toast.success(`${emp.name} agora é administrador`);
     }
     reload();
@@ -135,7 +136,8 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       <div className="space-y-2">
         {error && (
           <div className="text-center text-destructive py-4 text-sm space-y-2">
-            <p>Não foi possível carregar os colaboradores ({error}). Os dados continuam salvos no banco.</p>
+            <p>Não foi possível carregar os colaboradores. Os dados continuam salvos no banco.</p>
+            <p className="text-xs">{error}</p>
             <Button size="sm" variant="outline" onClick={reload}>Tentar de novo</Button>
           </div>
         )}
