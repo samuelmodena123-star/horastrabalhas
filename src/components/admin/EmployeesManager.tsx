@@ -60,7 +60,12 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     }
     const { error } = await supabase
       .from('profiles')
-      .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
+      .update({
+        name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'],
+        active: editing.active, saturday_compensation: editing.saturdayCompensation,
+        // Só envia o início da contagem se o banco já tiver a coluna (migração 0018).
+        ...(editing.trackingStart ? { tracking_start: editing.trackingStart } : {}),
+      })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(describeDbError(error));
     if (isManager && !wasManager) toast.success(`${editing.name} agora é Gestor(a) / Supervisor(a), com acesso de administrador`);
@@ -225,6 +230,16 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 <Label className="text-sm">Acesso ativo</Label>
                 <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />
               </div>
+              {editing.trackingStart !== null && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs" htmlFor="tracking-start">Início da contagem das horas</Label>
+                  <Input
+                    id="tracking-start" type="date" value={editing.trackingStart}
+                    onChange={e => e.target.value && setEditing({ ...editing, trackingStart: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">Dias antes desta data não cobram jornada nem entram no saldo e no ranking. O padrão é a data de criação da conta.</p>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
                   <Label className="text-sm">Compensar sábado na semana</Label>

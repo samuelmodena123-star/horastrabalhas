@@ -30,7 +30,7 @@ vi.mock('@/hooks/useScheduleAdmin', () => ({
 }));
 
 const emp = (user_id: string, name: string): Employee => ({
-  user_id, name, sector: '', active: true, isAdmin: false, saturdayCompensation: false, workScheduleId: 'op1', approvalStatus: 'aprovado',
+  user_id, name, sector: '', active: true, isAdmin: false, saturdayCompensation: false, workScheduleId: 'op1', approvalStatus: 'aprovado', trackingStart: '2026-01-01',
 });
 
 describe('SchedulesManager · plantão do mês', () => {

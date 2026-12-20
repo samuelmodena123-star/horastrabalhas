@@ -39,6 +39,7 @@ interface DayRow {
   worked: number;
   balance: number;
   isFuture: boolean;
+  beforeStart: boolean;
 }
 
 export function TimeMirror({ records, initialPeriod, employeeName, compensation = false }: TimeMirrorProps) {
@@ -180,8 +181,8 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
                 className={cn(
                   "grid grid-cols-12 gap-2 px-3 py-2.5 text-sm items-center transition-colors",
                   isToday && "bg-primary/5",
-                  !row.record && !row.isFuture && !isWeekend && "bg-destructive/5",
-                  row.isFuture && "opacity-50"
+                  !row.record && !row.isFuture && !row.beforeStart && !isWeekend && "bg-destructive/5",
+                  (row.isFuture || row.beforeStart) && "opacity-50"
                 )}
               >
                 {/* Data */}
@@ -206,6 +207,8 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
                     <Badge variant="secondary" className={cn("text-xs", DAY_TYPE_COLORS[dayType])}>
                       {DAY_TYPE_LABELS[dayType]}
                     </Badge>
+                  ) : row.beforeStart ? (
+                    <span className="text-xs text-muted-foreground">Antes do início</span>
                   ) : row.isFuture ? (
                     <span className="text-xs text-muted-foreground">—</span>
                   ) : isWeekend ? (
@@ -242,7 +245,7 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
                   row.balance === 0 ? "text-muted-foreground" :
                   row.balance > 0 ? "text-success" : "text-destructive"
                 )}>
-                  {row.isFuture ? <Lock className="h-3 w-3 ml-auto opacity-50" /> : formatBalance(row.balance)}
+                  {row.isFuture ? <Lock className="h-3 w-3 ml-auto opacity-50" /> : row.beforeStart ? '—' : formatBalance(row.balance)}
                 </div>
 
                 {row.record?.justification && (

@@ -1,6 +1,6 @@
 import { TimeRecord } from '@/types/timeRecord';
 import { getDayOfWeek, getWorkSchedule } from './timeUtils';
-import { expectedMinutesOn, ScheduleLookup } from './schedule';
+import { expectedMinutesOn, isBeforeTrackingStart, ScheduleLookup } from './schedule';
 
 const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -30,6 +30,8 @@ export function calculatePayrollHours(records: TimeRecord[], start: string, end:
   const last = new Date((today < end ? today : end) + 'T00:00:00');
   while (cursor <= last) {
     const date = isoDate(cursor);
+    // Antes do início da contagem nada entra: nem horas, nem DSR, nem feriado.
+    if (isBeforeTrackingStart(date, schedule)) { cursor.setDate(cursor.getDate() + 1); continue; }
     const weekday = getDayOfWeek(date);
     const record = records.find(r => r.date === date);
     const expected = expectedMinutesOn(date, compensation, schedule);

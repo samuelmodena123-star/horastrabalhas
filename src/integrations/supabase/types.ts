@@ -183,6 +183,7 @@ export type Database = {
       profiles: {
         Row: {
           work_schedule_id: string | null
+          tracking_start: string
           active: boolean
           approval_status: string
           created_at: string
@@ -196,6 +197,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           work_schedule_id?: string | null
+          tracking_start?: string
           active?: boolean
           approval_status?: string
           created_at?: string
@@ -208,6 +210,7 @@ export type Database = {
         }
         Update: {
           work_schedule_id?: string | null
+          tracking_start?: string
           active?: boolean
           approval_status?: string
           created_at?: string

@@ -1,6 +1,6 @@
 import { TimeRecord, DAY_TYPE_LABELS } from '@/types/timeRecord';
 import { formatMinutesToTime } from '@/utils/timeUtils';
-import { expectedMinutesOn, ScheduleLookup } from '@/utils/schedule';
+import { expectedMinutesOn, isBeforeTrackingStart, ScheduleLookup } from '@/utils/schedule';
 
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -12,6 +12,8 @@ export interface MirrorRow {
   worked: number;
   balance: number;
   isFuture: boolean;
+  /** Antes do início da contagem (criação da conta): aparece, mas não entra nos totais. */
+  beforeStart: boolean;
 }
 
 const iso = (d: Date) =>
@@ -32,15 +34,20 @@ export function buildMirrorRows(
     const expected = owesHours ? expectedMinutesOn(date, compensation, schedule) : 0;
     const worked = record?.totalMinutes || 0;
     const isFuture = date > today;
-    list.push({ date, weekday, record, expected, worked, balance: isFuture ? 0 : worked - expected, isFuture });
+    const beforeStart = isBeforeTrackingStart(date, schedule);
+    list.push({
+      date, weekday, record, expected: beforeStart ? 0 : expected, worked,
+      balance: isFuture || beforeStart ? 0 : worked - expected, isFuture, beforeStart,
+    });
     cursor.setDate(cursor.getDate() + 1);
   }
   return list;
 }
 
 export function mirrorTotals(rows: MirrorRow[]) {
-  const worked = rows.reduce((s, r) => s + r.worked, 0);
-  const expected = rows.filter(r => !r.isFuture).reduce((s, r) => s + r.expected, 0);
+  const counted = rows.filter(r => !r.beforeStart);
+  const worked = counted.reduce((s, r) => s + r.worked, 0);
+  const expected = counted.filter(r => !r.isFuture).reduce((s, r) => s + r.expected, 0);
   return { worked, expected, balance: worked - expected };
 }
 
@@ -58,13 +65,13 @@ export function fmtDateBR(d: string) {
 export function mirrorRowToCells(r: MirrorRow): string[] {
   const rec = r.record;
   const tipo = rec ? DAY_TYPE_LABELS[rec.dayType]
-    : r.isFuture ? '' : r.expected === 0 ? 'Folga' : 'Sem registro';
+    : r.beforeStart ? 'Antes do início' : r.isFuture ? '' : r.expected === 0 ? 'Folga' : 'Sem registro';
   return [
     `${WEEKDAYS[r.weekday]} ${fmtDateBR(r.date).slice(0, 5)}`,
     tipo,
     rec?.entry1 || '', rec?.exit1 || '', rec?.entry2 || '', rec?.exit2 || '',
     r.worked ? formatMinutesToTime(r.worked) : '',
-    r.isFuture ? '' : fmtBalance(r.balance),
+    r.isFuture || r.beforeStart ? '' : fmtBalance(r.balance),
     [rec?.justification ? `Justificativa: ${rec.justification}` : '', rec?.observation || ''].filter(Boolean).join(' | '),
   ];
 }
