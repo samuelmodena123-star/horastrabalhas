@@ -194,6 +194,24 @@ export type Database = {
         }
         Relationships: []
       }
+      payroll_closings: {
+        Row: {
+          reference_month: string
+          closing_date: string
+          updated_at: string
+        }
+        Insert: {
+          reference_month: string
+          closing_date: string
+          updated_at?: string
+        }
+        Update: {
+          reference_month?: string
+          closing_date?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       penalties: {
         Row: {
           created_at: string
