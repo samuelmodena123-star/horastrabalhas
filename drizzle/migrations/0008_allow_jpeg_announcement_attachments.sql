@@ -1,0 +1,1 @@
+ALTER TABLE public.announcements DROP CONSTRAINT announcement_attachment_valid; ALTER TABLE public.announcements ADD CONSTRAINT announcement_attachment_valid CHECK ((attachment_path IS NULL AND attachment_name IS NULL AND attachment_type IS NULL) OR (attachment_path IS NOT NULL AND attachment_name IS NOT NULL AND attachment_type IN ('image/png','image/jpeg','application/pdf')));

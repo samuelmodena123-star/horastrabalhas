@@ -57,6 +57,13 @@
       "when": 1797643031057,
       "tag": "0007_announcement_private_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797733161394,
+      "tag": "0008_allow_jpeg_announcement_attachments",
+      "breakpoints": true
     }
   ]
 }
