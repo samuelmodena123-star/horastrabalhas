@@ -11,6 +11,10 @@ export interface Employee {
   saturdayCompensation: boolean;
   /** Escala padrão (modelo); null = regra geral de 44h. */
   workScheduleId: string | null;
+  /** Início da contagem das horas (padrão: criação da conta). null = banco sem a migração 0018. */
+  trackingStart: string | null;
+  /** Saldo inicial do banco de horas, em minutos. null = banco sem a migração 0019. */
+  bankOpeningMinutes: number | null;
   approvalStatus: string;
 }
 
@@ -25,10 +29,10 @@ export const MANAGER_SECTOR = 'gestor';
 
 const BASE_COLUMNS = 'user_id, name, sector, active, saturday_compensation, approval_status';
 
-/** Coluna inexistente (banco sem a migração 0011): Postgres 42703 ou cache do PostgREST PGRST204. */
+/** Coluna inexistente (banco sem a migração 0011 ou 0018): Postgres 42703 ou cache do PostgREST PGRST204. */
 function isMissingColumn(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
-  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id/.test(err.message ?? '');
+  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id|tracking_start|bank_opening_minutes/.test(err.message ?? '');
 }
 
 type ProfileRow = {
@@ -39,6 +43,8 @@ type ProfileRow = {
   saturday_compensation: boolean | null;
   approval_status: string | null;
   work_schedule_id?: string | null;
+  tracking_start?: string | null;
+  bank_opening_minutes?: number | null;
 };
 
 export function useEmployees() {
@@ -48,7 +54,7 @@ export function useEmployees() {
 
   const load = useCallback(async () => {
     const fetchProfiles = async () => {
-      const full = await supabase.from('profiles').select(`${BASE_COLUMNS}, work_schedule_id`).order('name');
+      const full = await supabase.from('profiles').select(`${BASE_COLUMNS}, work_schedule_id, tracking_start, bank_opening_minutes`).order('name');
       // Se o banco ainda não tem a coluna da escala padrão, lista sem ela em vez de mostrar tudo vazio.
       if (isMissingColumn(full.error)) return supabase.from('profiles').select(BASE_COLUMNS).order('name');
       return full;
@@ -74,6 +80,8 @@ export function useEmployees() {
         isAdmin: admins.has(e.user_id),
         saturdayCompensation: !!e.saturday_compensation,
         workScheduleId: e.work_schedule_id ?? null,
+        trackingStart: e.tracking_start ?? null,
+        bankOpeningMinutes: e.bank_opening_minutes ?? null,
         approvalStatus: e.approval_status || 'pendente',
       })),
     );

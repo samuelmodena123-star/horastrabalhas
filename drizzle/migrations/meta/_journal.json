@@ -127,6 +127,41 @@
       "when": 1797737037517,
       "tag": "0017_saturday_four_punches",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797737097517,
+      "tag": "0018_tracking_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797737157517,
+      "tag": "0019_hour_bank",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797823557517,
+      "tag": "0020_rh_mirrors",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797909957517,
+      "tag": "0021_time_record_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797996357517,
+      "tag": "0022_adjustment_requests",
+      "breakpoints": true
     }
   ]
 }

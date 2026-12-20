@@ -74,6 +74,14 @@ Fica na aba **Registrar**.
 - O colaborador pode corrigir uma batida por alguns minutos depois de salvá-la. O padrão é **15 minutos**, e o administrador ajusta esse prazo em Configurações.
 - Depois desse prazo, só o administrador corrige.
 - O colaborador só registra o **dia de hoje**. Dias passados e futuros são lançados pelo administrador.
+- **Pedido de ajuste:** num dia que o colaborador não pode mais alterar, o botão **Pedir ajuste deste dia** envia os horários corretos e o motivo. A gestão aprova (o ponto é corrigido na hora) ou recusa com uma resposta, na aba **Ajustes**. O colaborador acompanha o andamento no próprio dia e pode cancelar enquanto está pendente.
+- **Histórico:** o botão de relógio no dia mostra quem criou, alterou ou apagou o registro, quando, e o que mudou (ex.: "Saída 1: 12:00 → 12:30"). O histórico é gravado pelo banco e ninguém consegue editá-lo.
+
+### Lembretes e app instalado
+- Em **Registrar Ponto**, **Ativar lembretes** avisa 5 minutos depois do horário da escala se a batida ainda não foi registrada.
+- Os lembretes funcionam com o app aberto ou em segundo plano. Com o app totalmente fechado o celular não avisa, porque isso exigiria um servidor de notificações.
+- O app pode ser **instalado** na tela inicial (botão **Instalar app** no Android/Chrome; no iPhone, Compartilhar → Adicionar à Tela de Início).
+- Sem internet, aparece um aviso: o ponto precisa de conexão para registrar as batidas.
 
 ### Tipo do dia
 | Tipo | Quem lança |
@@ -132,7 +140,20 @@ Trabalhar num dia de folga não é bloqueado: as horas contam como **extra**.
 A aba **Espelho de Ponto** mostra, dia a dia do período de folha:
 - data, tipo do dia, as 4 batidas, horas trabalhadas, saldo do dia e justificativa ou observação;
 - "Folga" nos dias de folga pela escala e "Sem registro" nos dias em que faltou ponto;
-- os totais do período: trabalhado, esperado, saldo, horas normais, DSR previsto, extras e feriado trabalhado.
+- os totais do período: trabalhado, esperado, saldo, hora normal, DSR previsto, hora extra 50%, feriado trabalhado e hora compensada;
+- o **banco de horas** como no espelho do RH: **saldo anterior** (acumulado desde o início da contagem), **saldo do período** e **saldo atual**.
+
+### Início da contagem
+- As horas contam a partir da **criação da conta**. Os dias anteriores aparecem como "Antes do início" e não entram em saldo, banco de horas nem ranking.
+- O administrador pode mudar essa data em **Colaboradores → Editar → Início da contagem das horas**.
+- No mesmo lugar fica o **saldo inicial do banco de horas** (ex.: -25:29), para quem já tinha saldo no RH antes de usar o app.
+
+### Conferir com o espelho do RH
+- Em **Espelho de Ponto → Conferir com o RH**, o colaborador tira uma **foto do espelho** que o RH entrega. A IA do Lovable Cloud lê as datas, batidas, totais e o banco de horas.
+- Antes de salvar, a pessoa **confere e corrige** o que foi lido. Também dá para **digitar à mão**, sem foto.
+- A foto **não fica guardada**: só os números revisados.
+- O app mostra quantos dias conferem, os que estão **diferentes**, os que só existem no app ou só no RH, e compara saldo anterior, saldo atual, hora normal, extra e compensada. Diferenças de até 5 minutos são ignoradas (arredondamento do relógio).
+- A leitura por IA tem custo de uso no Lovable Cloud e precisa da função `ler-espelho` publicada (fica em `supabase/functions/`).
 
 **Downloads:**
 - **PDF** do espelho, com campos para a assinatura do colaborador e do responsável.
@@ -245,8 +266,10 @@ A aba **Administração** tem estas seções:
 
 | Seção | O que faz |
 |---|---|
+| **Hoje** | Situação de cada colaborador agora: aguardando, atrasado, sem entrada, trabalhando, no intervalo, encerrou, folga ou ausência. Atualiza a cada minuto. |
 | **Colaboradores** | Aprovar ou recusar cadastros, editar nome e função (incluindo Gestor(a) / Supervisor(a)), dar ou tirar acesso de administrador, ativar ou desativar, ligar a compensação de sábado e **apagar** colaborador. |
-| **Ponto** | Ver, corrigir e excluir os pontos de qualquer colaborador. Lançar feriado, férias, atestado e compensação. Escrever justificativas. |
+| **Ponto** | Ver, corrigir e excluir os pontos de qualquer colaborador. Lançar feriado, férias, atestado e compensação. Escrever justificativas. Ver o histórico de cada dia. |
+| **Ajustes** | Pedidos de ajuste dos colaboradores, com o ponto atual ao lado do pedido. Aprovar corrige o ponto; recusar guarda a resposta. |
 | **Premiações** | Dar e remover premiações. |
 | **Mensagens** | Criar e excluir avisos do mural, com anexo. |
 | **Relatórios** | Totais da equipe no período e exportações em PDF ou Excel. |
@@ -258,7 +281,7 @@ A aba **Administração** tem estas seções:
 ### Apagar colaborador
 - O botão de lixeira fica na lista de colaboradores e nos cadastros pendentes. Ele não aparece na sua própria conta.
 - Para confirmar, é preciso **digitar o nome** da pessoa.
-- Apaga **de vez** o login e todos os dados: registros de ponto, atestados (com os arquivos), tarefas, premiações, punições e escalas. Não dá para desfazer.
+- Apaga **de vez** o login e todos os dados: registros de ponto e o histórico deles, atestados (com os arquivos), tarefas, premiações, punições, escalas, espelhos do RH e pedidos de ajuste. Não dá para desfazer.
 - Registros de ponto costumam ter que ser guardados por anos. Se a pessoa só saiu da empresa, prefira **Desativar** ou exporte o espelho antes.
 
 ### Limites do próprio administrador
@@ -343,7 +366,12 @@ Cobrem, entre outros pontos:
 - tela de escalas do administrador;
 - paleta de cores e contraste;
 - registro de ponto: continuar na aba ao salvar, buscar mais de 1000 registros e bloquear tipos de dia para o colaborador;
-- lista de colaboradores mesmo sem a migration 0011, e a confirmação para apagar colaborador.
+- lista de colaboradores mesmo sem a migration 0011, e a confirmação para apagar colaborador;
+- início da contagem, banco de horas e hora compensada;
+- leitura do espelho do RH (validação do que a IA devolve) e a conferência dia a dia;
+- histórico do ponto, pedidos de ajuste, painel Hoje e lembretes de batida.
+
+Os testes rodam sozinhos a cada pull request (GitHub Actions, `.github/workflows/testes.yml`): tipos, lint, testes do app, build, `bun.lock` e testes do banco.
 
 ### Testes do banco (`scripts/db-test/`)
 Aplicam todas as migrations num Postgres local descartável, que imita o mínimo do Supabase, e conferem as regras de segurança.
@@ -358,6 +386,10 @@ PGHOST=... PGPORT=... PGUSER=... scripts/db-test/run.sh
 - `gestor.test.sql`: a função Gestor(a) dá e tira o acesso de administrador, e ninguém se promove sozinho.
 - `apagar.test.sql`: só o administrador apaga, nunca a si mesmo, e todos os dados da pessoa saem.
 - `seguranca.test.sql`: correções dos avisos de segurança do Lovable (primeiro cadastro, avisos, consultas sobre outras pessoas, desativados).
+- `banco.test.sql`: banco de horas desde o início da contagem e saldo inicial.
+- `rh.test.sql`: cada um grava e vê só o próprio espelho do RH.
+- `historico.test.sql`: o histórico registra quem fez cada alteração, ninguém o edita, e some ao apagar o colaborador.
+- `ajuste.test.sql`: pedidos de ajuste, aprovação pela gestão e correção do ponto.
 
 O banco de produção nunca é usado nesses testes.
 
@@ -388,8 +420,15 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0015 | Apagar colaborador (só administrador) |
 | 0016 | Correções dos avisos de segurança do Lovable |
 | 0017 | Sábado com 4 batidas também na regra geral |
+| 0018 | Início da contagem das horas (padrão: criação da conta) |
+| 0019 | Banco de horas: saldo inicial e cálculo acumulado |
+| 0020 | Espelho do RH importado |
+| 0021 | Histórico de alterações do ponto |
+| 0022 | Pedidos de ajuste do ponto |
 
-**Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro.
+**Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
+
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`.
 
 ## Estrutura de pastas
 
@@ -405,6 +444,7 @@ src/
   assets/         Logo
 drizzle/migrations/   Migrations numeradas do banco
 supabase/migrations/  Migrations base
+supabase/functions/   Função ler-espelho (lê a foto do espelho do RH com IA)
 scripts/db-test/      Testes das regras do banco em Postgres local
 public/               Favicon, ícones e logo
 ```

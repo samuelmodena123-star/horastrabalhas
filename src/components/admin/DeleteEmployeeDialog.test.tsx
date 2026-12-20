@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 
 const bia: Employee = {
   user_id: 'u-bia', name: 'Bia Souza', sector: 'analista_fiscal', active: true, isAdmin: false,
-  saturdayCompensation: false, workScheduleId: null, approvalStatus: 'aprovado',
+  saturdayCompensation: false, workScheduleId: null, approvalStatus: 'aprovado', trackingStart: '2026-01-01', bankOpeningMinutes: 0,
 };
 
 beforeEach(() => vi.clearAllMocks());

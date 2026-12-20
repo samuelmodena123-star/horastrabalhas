@@ -21,6 +21,8 @@ INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-00000000000f');
 INSERT INTO auth.users (id) VALUES ('00000000-0000-0000-0000-000000000009');
 -- O admin é definido explicitamente (cadastro novo é sempre usuário comum).
 INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-0000-0000-00000000000a', 'admin') ON CONFLICT DO NOTHING;
+-- As contas de teste valem desde janeiro (as datas testadas são de julho).
+UPDATE public.profiles SET tracking_start = '2026-01-01';
 UPDATE public.profiles SET approval_status = 'aprovado';
 UPDATE public.profiles SET work_schedule_id = (SELECT id FROM public.work_schedules WHERE name LIKE 'Opção 1%')
  WHERE user_id = '00000000-0000-0000-0000-00000000000f';
@@ -107,3 +109,17 @@ SELECT public.confere('Admin troca a escala padrão de alguém', public.tentar($
   UPDATE public.profiles SET work_schedule_id = (SELECT id FROM public.work_schedules LIMIT 1) WHERE user_id = '00000000-0000-0000-0000-000000000009'$q$), 'PERMITIU');
 SELECT public.confere('Período acima de 400 dias é recusado', public.tentar($q$
   SELECT * FROM public.schedule_days('2025-01-01', '2026-12-31')$q$), 'BLOQUEOU');
+
+-- Início da contagem (0018): antes da data, o dia não tem jornada.
+RESET ROLE;
+UPDATE public.profiles SET tracking_start = '2026-07-08' WHERE user_id = '00000000-0000-0000-0000-000000000009';
+WITH g AS (SELECT * FROM public.resolve_schedule_days(ARRAY['00000000-0000-0000-0000-000000000009'::uuid], '2026-07-06', '2026-07-08'))
+SELECT public.confere('Início 08/07: dia 07/07 sem jornada', expected_minutes::text || '/' || source, '0/antes_do_inicio') FROM g WHERE date = '2026-07-07'
+UNION ALL
+SELECT public.confere('Início 08/07: dia 08/07 já cobra jornada', (expected_minutes > 0)::text, 'true') FROM g WHERE date = '2026-07-08';
+-- O colaborador não consegue mudar o próprio início.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000009', false);
+UPDATE public.profiles SET tracking_start = '2026-01-01' WHERE user_id = auth.uid();
+RESET ROLE;
+SELECT public.confere('Colaborador não muda o próprio início', tracking_start::text, '2026-07-08') FROM public.profiles WHERE user_id = '00000000-0000-0000-0000-000000000009';

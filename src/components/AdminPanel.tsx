@@ -11,9 +11,12 @@ import { AnnouncementsManager } from './admin/AnnouncementsManager';
 import { PenaltiesManager } from './admin/PenaltiesManager';
 import { SettingsManager } from './admin/SettingsManager';
 import { SchedulesManager } from './admin/SchedulesManager';
+import { AdjustmentsManager } from './admin/AdjustmentsManager';
+import { TodayPanel } from './admin/TodayPanel';
+import { useAdjustments } from '@/hooks/useAdjustments';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock } from 'lucide-react';
+import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Gavel, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -25,6 +28,9 @@ interface AdminPanelProps {
 export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanelProps) {
   const { employees, error: employeesError, reload } = useEmployees();
   const { revision } = usePayrollSettings();
+  // Quantos pedidos de ajuste esperam resposta (aparece na aba).
+  const pendingAdjustments = useAdjustments({ onlyPending: true }).query.data;
+  const pendingCount = Array.isArray(pendingAdjustments) ? pendingAdjustments.length : 0;
 
   return (
     <Card className="shadow-card border-primary/20">
@@ -38,13 +44,20 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="employees" className="space-y-4">
+        <Tabs defaultValue="today" className="space-y-4">
           <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5">
+            <TabsTrigger value="today" className="gap-1.5 text-xs sm:text-sm">
+              <Sun className="h-4 w-4" /> Hoje
+            </TabsTrigger>
             <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
             <TabsTrigger value="records" className="gap-1.5 text-xs sm:text-sm">
               <ClipboardList className="h-4 w-4" /> Ponto
+            </TabsTrigger>
+            <TabsTrigger value="adjustments" className="gap-1.5 text-xs sm:text-sm">
+              <MessageSquarePlus className="h-4 w-4" /> Ajustes
+              {pendingCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingCount}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
               <Award className="h-4 w-4" /> Premiações
@@ -70,6 +83,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsList>
 
 
+          <TabsContent value="today" className="mt-0">
+            <TodayPanel employees={employees} />
+          </TabsContent>
           <TabsContent value="employees" className="mt-0">
             <EmployeesManager employees={employees} error={employeesError} reload={reload} />
           </TabsContent>
@@ -82,6 +98,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
               onDelete={onDelete}
               onReload={onReload}
             />
+          </TabsContent>
+          <TabsContent value="adjustments" className="mt-0">
+            <AdjustmentsManager employees={employees} records={records} onReviewed={onReload} />
           </TabsContent>
           <TabsContent value="rewards" className="mt-0">
             <RewardsManager employees={employees} />

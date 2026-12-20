@@ -12,8 +12,11 @@ export interface DaySchedule {
   expectedMinutes: number;
   /** Quantas batidas o dia tem: 2 (sem almoço) ou 4. */
   punches: 2 | 4;
-  /** De onde veio: ajuste do dia, escala da semana, escala padrão ou regra antiga (sem escala). */
-  source: 'ajuste' | 'semana' | 'padrao' | 'regra_geral';
+  /**
+   * De onde veio: ajuste do dia, escala da semana, escala padrão, regra antiga (sem escala)
+   * ou "antes do início da contagem" (dia anterior à criação da conta: não conta horas).
+   */
+  source: 'ajuste' | 'semana' | 'padrao' | 'regra_geral' | 'antes_do_inicio';
 }
 
 /**
@@ -73,7 +76,7 @@ export function toDaySchedule(row: {
     entry1: row.entry1, exit1: row.exit1, entry2: row.entry2, exit2: row.exit2,
     expectedMinutes: row.expected_minutes,
     punches: row.punches === 2 ? 2 : 4,
-    source: (['ajuste', 'semana', 'padrao', 'regra_geral'] as const).find(s => s === row.source) ?? 'regra_geral',
+    source: (['ajuste', 'semana', 'padrao', 'regra_geral', 'antes_do_inicio'] as const).find(s => s === row.source) ?? 'regra_geral',
   };
 }
 
@@ -126,9 +129,15 @@ export function mondayOf(date: string): string {
  */
 export function dayLabel(day: { date: string; works: boolean; source: string }): string | undefined {
   if (day.source === 'ajuste') return 'Ajuste do dia';
+  if (day.source === 'antes_do_inicio') return 'Antes do início';
   if (day.source !== 'semana') return undefined;
   const weekday = new Date(day.date + 'T00:00:00').getDay();
   if (weekday === 6 && day.works) return 'Plantão';
   if (weekday !== 0 && !day.works) return 'Folga do plantão';
   return undefined;
+}
+
+/** Dia anterior ao início da contagem do colaborador: não cobra jornada nem soma horas. */
+export function isBeforeTrackingStart(date: string, schedule?: ScheduleLookup): boolean {
+  return schedule?.(date)?.source === 'antes_do_inicio';
 }

@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      adjustment_requests: {
+        Row: {
+          id: string
+          user_id: string
+          date: string
+          entry1: string | null
+          exit1: string | null
+          entry2: string | null
+          exit2: string | null
+          reason: string
+          status: string
+          review_note: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          date: string
+          entry1?: string | null
+          exit1?: string | null
+          entry2?: string | null
+          exit2?: string | null
+          reason: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          date?: string
+          entry1?: string | null
+          exit1?: string | null
+          entry2?: string | null
+          exit2?: string | null
+          reason?: string
+          status?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           attachment_name: string | null
@@ -183,6 +231,8 @@ export type Database = {
       profiles: {
         Row: {
           work_schedule_id: string | null
+          tracking_start: string
+          bank_opening_minutes: number
           active: boolean
           approval_status: string
           created_at: string
@@ -196,6 +246,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           work_schedule_id?: string | null
+          tracking_start?: string
+          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
           created_at?: string
@@ -208,6 +260,8 @@ export type Database = {
         }
         Update: {
           work_schedule_id?: string | null
+          tracking_start?: string
+          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
           created_at?: string
@@ -217,6 +271,51 @@ export type Database = {
           sector?: Database["public"]["Enums"]["app_sector"]
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      rh_mirrors: {
+        Row: {
+          id: string
+          user_id: string
+          period_start: string
+          period_end: string
+          opening_balance_minutes: number | null
+          closing_balance_minutes: number | null
+          compensated_minutes: number | null
+          normal_minutes: number | null
+          overtime_minutes: number | null
+          days: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          period_start: string
+          period_end: string
+          opening_balance_minutes?: number | null
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          normal_minutes?: number | null
+          overtime_minutes?: number | null
+          days?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          period_start?: string
+          period_end?: string
+          opening_balance_minutes?: number | null
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          normal_minutes?: number | null
+          overtime_minutes?: number | null
+          days?: Json
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -297,6 +396,42 @@ export type Database = {
           status?: Database["public"]["Enums"]["task_status"]
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      time_record_history: {
+        Row: {
+          id: number
+          record_id: string
+          user_id: string
+          date: string
+          action: string
+          changed_by: string | null
+          changed_at: string
+          old_values: Json | null
+          new_values: Json | null
+        }
+        Insert: {
+          id?: number
+          record_id: string
+          user_id: string
+          date: string
+          action: string
+          changed_by?: string | null
+          changed_at?: string
+          old_values?: Json | null
+          new_values?: Json | null
+        }
+        Update: {
+          id?: number
+          record_id?: string
+          user_id?: string
+          date?: string
+          action?: string
+          changed_by?: string | null
+          changed_at?: string
+          old_values?: Json | null
+          new_values?: Json | null
         }
         Relationships: []
       }
@@ -497,6 +632,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      review_adjustment: {
+        Args: { p_request_id: string; p_approve: boolean; p_note?: string }
+        Returns: undefined
+      }
+      hour_bank: {
+        Args: { p_user_id: string; p_until: string }
+        Returns: number
+      }
       admin_delete_employee: {
         Args: { p_user_id: string }
         Returns: { arquivos: string[]; login_removido: boolean }[]

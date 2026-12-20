@@ -1,3 +1,4 @@
+import { RecordHistory } from '@/components/RecordHistory';
 import { Textarea } from '@/components/ui/textarea';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -237,6 +238,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                   {record.observation && <p className="text-xs text-muted-foreground mt-1 break-words">Observação: {record.observation}</p>}
                 </div>
                 <div className="flex items-center gap-1">
+                  {selected && <RecordHistory userId={selected.user_id} date={record.date} />}
                   <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ponto de ${record.date}`} onClick={() => setEditing({ ...record })}>
                     <Pencil className="h-4 w-4" />
                   </Button>

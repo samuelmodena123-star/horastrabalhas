@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { describeDbError } from '@/utils/dbErrors';
+import { fmtBalance, parseBalance } from '@/utils/mirrorUtils';
 import { useAuth } from '@/hooks/useAuth';
 import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
@@ -29,7 +30,13 @@ interface Props {
 export function EmployeesManager({ employees, error, reload }: Props) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<Employee | null>(null);
+  const [editing, setEditingState] = useState<Employee | null>(null);
+  // Texto do saldo inicial (ex.: "-25:29"): guardado à parte para a pessoa poder digitar sem o campo "pular".
+  const [bankText, setBankText] = useState('');
+  const setEditing = (emp: Employee | null) => {
+    if (emp && emp.user_id !== editing?.user_id) setBankText(fmtBalance(emp.bankOpeningMinutes ?? 0));
+    setEditingState(emp);
+  };
   const [deleting, setDeleting] = useState<Employee | null>(null);
 
   const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
@@ -60,7 +67,13 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     }
     const { error } = await supabase
       .from('profiles')
-      .update({ name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'], active: editing.active, saturday_compensation: editing.saturdayCompensation })
+      .update({
+        name: editing.name.trim(), sector: editing.sector as Database['public']['Enums']['app_sector'],
+        active: editing.active, saturday_compensation: editing.saturdayCompensation,
+        // Só envia o início da contagem se o banco já tiver a coluna (migração 0018).
+        ...(editing.trackingStart ? { tracking_start: editing.trackingStart } : {}),
+        ...(editing.bankOpeningMinutes !== null ? { bank_opening_minutes: editing.bankOpeningMinutes } : {}),
+      })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(describeDbError(error));
     if (isManager && !wasManager) toast.success(`${editing.name} agora é Gestor(a) / Supervisor(a), com acesso de administrador`);
@@ -225,6 +238,30 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 <Label className="text-sm">Acesso ativo</Label>
                 <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />
               </div>
+              {editing.trackingStart !== null && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs" htmlFor="tracking-start">Início da contagem das horas</Label>
+                  <Input
+                    id="tracking-start" type="date" value={editing.trackingStart}
+                    onChange={e => e.target.value && setEditing({ ...editing, trackingStart: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">Dias antes desta data não cobram jornada nem entram no saldo e no ranking. O padrão é a data de criação da conta.</p>
+                </div>
+              )}
+              {editing.bankOpeningMinutes !== null && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs" htmlFor="bank-opening">Saldo inicial do banco de horas</Label>
+                  <Input
+                    id="bank-opening" placeholder="-25:29" value={bankText}
+                    onChange={e => {
+                      setBankText(e.target.value);
+                      const minutes = parseBalance(e.target.value);
+                      if (minutes !== null) setEditing({ ...editing, bankOpeningMinutes: minutes });
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">Saldo que a pessoa já tinha no RH antes do início da contagem (ex.: -25:29 ou +3:00). Use 00:00 se não houver.</p>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
                   <Label className="text-sm">Compensar sábado na semana</Label>

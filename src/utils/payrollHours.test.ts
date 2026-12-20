@@ -13,7 +13,7 @@ describe('horas por categoria', () => {
     expect(calculatePayrollHours([], '2026-10-25', '2026-10-25', '2026-10-25').rest).toBe(440);
   });
   it('feriado escalado tem adicional de 100% sem dobrar horas reais', () => {
-    expect(calculatePayrollHours([record('2026-10-19', 'holiday_work', 480)], '2026-10-19', '2026-10-19', '2026-10-19')).toEqual({ normal: 0, overtime: 0, holiday100: 480, rest: 480, holidayPayEquivalent: 960 });
+    expect(calculatePayrollHours([record('2026-10-19', 'holiday_work', 480)], '2026-10-19', '2026-10-19', '2026-10-19')).toEqual({ normal: 0, overtime: 0, holiday100: 480, compensated: 0, rest: 480, holidayPayEquivalent: 960 });
   });
   it('conta os horários em feriado trabalhado com intervalo mínimo de 1h', () => {
     expect(calculateWorkedMinutes({ dayType: 'holiday_work', entry1: '08:00', exit1: '12:00', entry2: '13:00', exit2: '18:00' })).toBe(540);

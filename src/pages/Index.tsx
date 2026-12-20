@@ -22,6 +22,8 @@ import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
 import { MySchedule } from '@/components/MySchedule';
+import { PunchReminders } from '@/components/PunchReminders';
+import { usePunchReminders } from '@/hooks/usePunchReminders';
 import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 
@@ -61,6 +63,8 @@ const Index = () => {
     fetchRecords,
   } = useTimeRecords();
 
+  // Lembretes ficam ativos em qualquer aba (o hook mora aqui, não dentro de uma aba).
+  const reminders = usePunchReminders(records);
   const existingRecord = getRecordByDateForCurrentUser(selectedDate);
   const weeklyTotal = getWeeklyTotal(selectedDate, user?.id);
   // Meta da semana pela escala do colaborador (segunda a sábado da data escolhida).
@@ -131,6 +135,7 @@ const Index = () => {
           <TabsContent value="register" className="space-y-6 mt-0">
             <AnnouncementsBoard />
             <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} />
+            <PunchReminders {...reminders} />
             <MySchedule />
 
             <div className="grid lg:grid-cols-2 gap-6">
