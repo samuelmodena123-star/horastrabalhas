@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import { toast } from 'sonner';
 import { CalendarPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,8 +68,10 @@ export function ScheduleRequestPanel() {
     <div className="rounded-lg border p-3 space-y-2 text-sm">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <div className="font-medium">Folga e troca de plantão</div>
-          <p className="text-xs text-muted-foreground">Peça pelo app: a gestão aprova e a sua escala muda sozinha.</p>
+          <div className="flex items-center gap-1 font-medium">
+            Folga e troca de plantão
+            <HelpTip>Peça pelo app: a gestão aprova e a sua escala muda sozinha.</HelpTip>
+          </div>
         </div>
         <Button size="sm" variant="outline" className="gap-1" onClick={start}><CalendarPlus className="h-4 w-4" />Pedir folga ou troca</Button>
       </div>

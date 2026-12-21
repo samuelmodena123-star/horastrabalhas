@@ -15,7 +15,7 @@ import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { expectedMinutesOn } from '@/utils/schedule';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ListChecks, ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashboard } from 'lucide-react';
+import { ClipboardList, FileText, Shield, Trophy, Medal, LayoutDashboard } from 'lucide-react';
 import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
@@ -176,9 +176,6 @@ const Index = () => {
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between">
                       <CardTitle className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-accent/10">
-                          <ListChecks className="h-5 w-5 text-accent" />
-                        </div>
                         <span>Registros do Período</span>
                       </CardTitle>
                     </div>

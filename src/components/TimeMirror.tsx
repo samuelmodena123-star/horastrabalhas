@@ -17,10 +17,7 @@ import { describeAdjustment, useBankAdjustments, useHourBankAt, useHourBankBefor
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import { RhMirrorCheck } from './RhMirrorCheck';
-import {
-  FileText, CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock,
-  Info,
-} from 'lucide-react';
+import { CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock, Info } from 'lucide-react';
 import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -92,9 +89,6 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
       <CardHeader className="pb-4 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <CardTitle className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <FileText className="h-5 w-5 text-primary" />
-            </div>
             <div>
               <div>Espelho de Ponto</div>
               {employeeName && (
@@ -131,13 +125,13 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-lg border bg-card p-3">
             <div className="text-xs text-muted-foreground">Trabalhado</div>
-            <div className="text-lg font-bold text-primary">
+            <div className="num text-lg font-semibold">
               {formatMinutesToTime(totals.worked)}
             </div>
           </div>
           <div className="rounded-lg border bg-card p-3">
             <div className="text-xs text-muted-foreground">Esperado</div>
-            <div className="text-lg font-bold">
+            <div className="num text-lg font-semibold">
               {formatMinutesToTime(totals.expected)}
             </div>
           </div>
@@ -148,7 +142,7 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
           )}>
             <div className="text-xs text-muted-foreground">Saldo</div>
             <div className={cn(
-              "text-lg font-bold flex items-center gap-1",
+              "num text-lg font-semibold flex items-center gap-1",
               totals.balance === 0 ? "text-foreground" :
               totals.balance > 0 ? "text-success" : "text-destructive"
             )}>
@@ -170,7 +164,7 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
               ].map(([label, minutes]) => (
                 <div key={label as string}>
                   <div className="text-xs text-muted-foreground">{label}</div>
-                  <div className={cn('text-lg font-bold tabular-nums', Number(minutes) > 0 ? 'text-success' : Number(minutes) < 0 ? 'text-destructive' : '')}>
+                  <div className={cn('num text-lg font-semibold', Number(minutes) > 0 ? 'text-success' : Number(minutes) < 0 ? 'text-destructive' : '')}>
                     {formatBalance(Number(minutes))}
                   </div>
                 </div>
@@ -209,7 +203,7 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
           ].map(([label, minutes]) => (
             <div key={label} className="min-w-0">
               <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="text-lg font-semibold tabular-nums">{formatMinutesToTime(Number(minutes))}</div>
+              <div className="num text-lg font-semibold">{formatMinutesToTime(Number(minutes))}</div>
             </div>
           ))}
         </div>

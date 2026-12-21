@@ -17,7 +17,7 @@ import {
   GRADE_LABELS,
   Grade,
 } from '@/utils/rankingUtils';
-import { Trophy, Clock, AlertTriangle, CalendarX, Sparkles } from 'lucide-react';
+import { Clock, AlertTriangle, CalendarX, Sparkles } from 'lucide-react';
 import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
 import { describeDbError } from '@/utils/dbErrors';
 
@@ -53,9 +53,6 @@ export function RankingPanel() {
       <Card className="shadow-card">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Trophy className="h-5 w-5 text-primary" />
-            </div>
             <span>Classificação do Período</span>
           </CardTitle>
           <div className="pt-2">

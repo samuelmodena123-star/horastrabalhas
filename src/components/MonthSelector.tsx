@@ -46,7 +46,7 @@ export function MonthSelector({ year, month, onChange }: MonthSelectorProps) {
       
       <button 
         onClick={goToCurrentMonth}
-        className="text-lg font-semibold text-foreground capitalize hover:text-primary transition-colors"
+        className="text-lg font-semibold text-foreground first-letter:uppercase hover:text-primary transition-colors"
       >
         {format(date, "MMMM 'de' yyyy", { locale: ptBR })}
       </button>

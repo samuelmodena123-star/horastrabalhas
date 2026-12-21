@@ -15,6 +15,7 @@ import { mondayOf, saturdaysOfMonth, scheduledDayMinutes } from '@/utils/schedul
 import { formatMinutesToTime, getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
+import { HelpTip } from '@/components/HelpTip';
 import { cn } from '@/lib/utils';
 import { ScheduleRequestsManager } from './ScheduleRequestsManager';
 
@@ -153,11 +154,15 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
-        Clique no sábado para marcar <strong>SIM</strong>: a semana inteira passa a seguir
-        {' '}<strong>{shiftTemplate?.name ?? 'o modelo de plantão'}</strong>
-        {' '}(trabalha no sábado e folga no dia previsto no modelo). <strong>NÃO</strong> volta para a escala padrão do colaborador. <strong>ESCALA</strong>: já trabalha aos sábados pela escala padrão.
-      </p>
+      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+        <span>Clique no sábado para marcar ou tirar o plantão.</span>
+        <HelpTip>
+          Marcado (<strong>SIM</strong>): a semana inteira passa a seguir
+          {' '}<strong>{shiftTemplate?.name ?? 'o modelo de plantão'}</strong>
+          {' '}(trabalha no sábado e folga no dia previsto no modelo). Desmarcado (—) volta para a escala padrão do colaborador.
+          {' '}<strong>escala</strong>: já trabalha aos sábados pela escala padrão.
+        </HelpTip>
+      </div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50">
@@ -174,10 +179,10 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
                     <div className="flex gap-1 justify-center">
                       <button type="button" disabled={busy !== null} onClick={() => void bulk(s, true)}
                         aria-label={`Marcar plantão de todos em ${fmtDateBR(s)}`}
-                        className="rounded bg-success/15 px-1.5 py-1 text-[10px] font-semibold text-success hover:bg-success/25 disabled:opacity-50">SIM</button>
+                        className="rounded bg-primary px-1.5 py-1 text-[10px] font-semibold text-primary-foreground hover:bg-primary/80 disabled:opacity-50">SIM</button>
                       <button type="button" disabled={busy !== null} onClick={() => void bulk(s, false)}
                         aria-label={`Tirar plantão de todos em ${fmtDateBR(s)}`}
-                        className="rounded bg-destructive/10 px-1.5 py-1 text-[10px] font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-50">NÃO</button>
+                        className="rounded border px-1.5 py-1 text-[10px] font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">NÃO</button>
                     </div>
                   </td>
                 ))}
@@ -207,8 +212,8 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
                   if (!week && defaultTemplate?.days[6]?.works) {
                     return (
                       <td key={s} className="p-1 text-center">
-                        <span title="Trabalha aos sábados pela escala padrão" className="block w-full rounded bg-success/10 px-2 py-1.5 text-xs font-semibold text-success/70">
-                          ESCALA
+                        <span title="Trabalha aos sábados pela escala padrão" className="block w-full px-2 py-1.5 text-xs text-muted-foreground">
+                          escala
                         </span>
                       </td>
                     );
@@ -224,12 +229,13 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
                         title={other ? `Semana com escala própria: ${other}. Clique para voltar à escala padrão.` : undefined}
                         className={cn(
                           'w-full rounded px-2 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50',
-                          isShift ? 'bg-success/20 text-success hover:bg-success/30'
-                            : other ? 'bg-accent/20 text-accent hover:bg-accent/30'
-                            : 'bg-destructive/10 text-destructive hover:bg-destructive/20',
+                          // Só o plantão chama atenção (amarelo da marca). "Não" é o normal: fica um traço discreto.
+                          isShift ? 'bg-primary text-primary-foreground hover:bg-primary/80'
+                            : other ? 'border border-dashed text-foreground hover:bg-muted'
+                            : 'text-muted-foreground/60 hover:bg-muted hover:text-foreground',
                         )}
                       >
-                        {isShift ? 'SIM' : other ? 'OUTRA' : 'NÃO'}
+                        {isShift ? 'SIM' : other ? 'OUTRA' : <><span aria-hidden="true">—</span><span className="sr-only">NÃO</span></>}
                       </button>
                     </td>
                   );

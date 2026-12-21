@@ -159,11 +159,10 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <div className="text-sm font-semibold flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <div className="num text-sm font-semibold">
                           {formatMinutesToTime(emp.total)}
                         </div>
-                        <div className={`text-xs flex items-center gap-1 justify-end ${
+                        <div className={`num text-xs flex items-center gap-1 justify-end ${
                           emp.balance === 0 ? 'text-muted-foreground' : positive ? 'text-success' : 'text-destructive'
                         }`}>
                           {emp.balance === 0 ? <CheckCircle2 className="h-3 w-3" />
@@ -203,15 +202,15 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-lg border bg-card p-3">
                 <div className="text-xs text-muted-foreground">Trabalhado</div>
-                <div className="text-lg font-bold text-primary">{formatMinutesToTime(current.total)}</div>
+                <div className="num text-lg font-semibold">{formatMinutesToTime(current.total)}</div>
               </div>
               <div className="rounded-lg border bg-card p-3">
                 <div className="text-xs text-muted-foreground">Esperado</div>
-                <div className="text-lg font-bold">{formatMinutesToTime(current.expectedTotal)}</div>
+                <div className="num text-lg font-semibold">{formatMinutesToTime(current.expectedTotal)}</div>
               </div>
               <div className={`rounded-lg border p-3 ${current.balance >= 0 ? 'bg-success/10 border-success/30' : 'bg-destructive/10 border-destructive/30'}`}>
                 <div className="text-xs text-muted-foreground">Saldo</div>
-                <div className={`text-lg font-bold ${current.balance >= 0 ? 'text-success' : 'text-destructive'}`}>
+                <div className={`num text-lg font-semibold ${current.balance >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {current.balance >= 0 ? '+' : '-'}{formatMinutesToTime(Math.abs(current.balance))}
                 </div>
               </div>

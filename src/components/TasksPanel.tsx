@@ -12,7 +12,7 @@ import { describeDbError } from '@/utils/dbErrors';
 import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
 import { toast } from 'sonner';
-import { CheckCircle2, ClipboardList, Plus, Trash2, Trophy, Medal, Award, Star } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2, Trophy, Medal, Award, Star } from 'lucide-react';
 import { earnsPoints, TaskStatus } from '@/utils/taskPoints';
 
 
@@ -179,9 +179,6 @@ export function TasksPanel() {
       <Card className="shadow-card">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Trophy className="h-5 w-5 text-primary" />
-            </div>
             <span>Ranking de Premiação</span>
             {isAdmin && (
               <Dialog open={rewardOpen} onOpenChange={setRewardOpen}>
@@ -261,9 +258,6 @@ export function TasksPanel() {
       <Card className="shadow-card">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-accent/10">
-              <ClipboardList className="h-5 w-5 text-accent" />
-            </div>
             <span>Tarefas</span>
             <div className="ml-auto flex items-center gap-2">
               <Select value={filter} onValueChange={(v: 'todas' | 'minhas') => setFilter(v)}>

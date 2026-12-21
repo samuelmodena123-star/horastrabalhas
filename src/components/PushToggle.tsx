@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import { toast } from 'sonner';
 import { BellRing, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,11 +34,13 @@ export function PushToggle() {
   return (
     <div className="rounded-lg border p-3 flex items-center justify-between gap-3 flex-wrap text-sm">
       <div className="min-w-0">
-        <div className="font-medium">{on ? 'Notificações da gestão ligadas' : 'Notificações da gestão'}</div>
-        <p className="text-xs text-muted-foreground">
-          Avisos novos, mudanças na sua escala e respostas aos seus pedidos chegam no celular, mesmo com o app fechado.
-          No iPhone, instale o app na tela inicial antes.
-        </p>
+        <div className="flex items-center gap-1 font-medium">
+          {on ? 'Notificações da gestão ligadas' : 'Notificações da gestão'}
+          <HelpTip>
+            Avisos novos, mudanças na sua escala e respostas aos seus pedidos chegam no celular, mesmo com o app fechado.
+            No iPhone, instale o app na tela inicial antes.
+          </HelpTip>
+        </div>
       </div>
       <Button size="sm" variant={on ? 'ghost' : 'outline'} className="gap-1" disabled={busy} onClick={() => void toggle()}>
         {on ? <><BellOff className="h-4 w-4" />Desligar</> : <><BellRing className="h-4 w-4" />Ligar</>}

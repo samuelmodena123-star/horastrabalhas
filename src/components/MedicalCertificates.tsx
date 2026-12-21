@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
 import { SIGNED_URL_SECONDS } from '@/utils/storageLinks';
-import { Stethoscope, Send, Eye, Check, X, Trash2 } from 'lucide-react';
+import { Send, Eye, Check, X, Trash2 } from 'lucide-react';
 import { describeDbError } from '@/utils/dbErrors';
 
 interface Cert {
@@ -150,18 +151,17 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
   return (
     <Container className={embedded ? 'space-y-4' : 'shadow-card'}>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-3 text-lg">
-          <div className="p-2 rounded-lg bg-destructive/10"><Stethoscope className="h-5 w-5 text-destructive" /></div>
+        <CardTitle className="flex items-center gap-2 text-lg">
           {admin ? 'Atestados dos colaboradores' : 'Meus atestados'}
+          <HelpTip>
+            {admin
+              ? 'O app não guarda mais o documento do atestado: ele fica com o RH. Aqui só as datas, para o ponto não contar falta.'
+              : 'Avise as datas do atestado. O documento você entrega ao RH, como de costume; a gestão aprova aqui e os dias deixam de contar como falta.'}
+          </HelpTip>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {loadError && <p className="text-sm text-destructive">{loadError}</p>}
-        <p className="text-xs text-muted-foreground">
-          {admin
-            ? 'O app não guarda mais o documento do atestado: ele fica com o RH. Aqui só as datas, para o ponto não contar falta.'
-            : 'Avise as datas do atestado. O documento você entrega ao RH, como de costume; a gestão aprova aqui e os dias deixam de contar como falta.'}
-        </p>
         {admin && legacy.length > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm flex-wrap">
             <span>{legacy.length} atestado(s) antigo(s) ainda têm arquivo guardado no app.</span>
