@@ -56,7 +56,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { start, end } = getPayrollPeriod(period.year, period.month);
-  // Esperado de cada colaborador no período, pela escala dele (sem escala: regra antiga de 44h).
+  // Esperado de cada colaborador no período, pela escala dele (sem escala: regra geral da jornada vigente).
   const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
   const stats = useMemo(() => employees.map(emp => {

@@ -16,7 +16,7 @@ export interface MirrorPerson {
   sector: string;
   records: TimeRecord[];
   compensation?: boolean;
-  /** Escala do colaborador; sem ela, vale a regra antiga de 44h. */
+  /** Escala do colaborador; sem ela, vale a regra geral (jornada vigente). */
   schedule?: ScheduleLookup;
   ranking?: RankingResult;
   tasks?: { open: number; done: number; points: number; rewardPoints?: number };

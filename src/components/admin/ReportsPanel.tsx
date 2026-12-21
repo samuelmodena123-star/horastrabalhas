@@ -43,7 +43,8 @@ export function ReportsPanel({ employees, records }: Props) {
   // Escala de todos os colaboradores no período (o admin recebe a de todos).
   const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
-  const rows = useMemo(() => employees.filter(e => e.active).map(e => {
+  // Só quem está ativo e já aprovado: cadastro aguardando aprovação não entra nos totais.
+  const rows = useMemo(() => employees.filter(e => e.active && e.approvalStatus === 'aprovado').map(e => {
     const own = records.filter(r => r.userId === e.user_id);
     const mine = tasks.filter(t => t.assigned_to === e.user_id);
     const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');
