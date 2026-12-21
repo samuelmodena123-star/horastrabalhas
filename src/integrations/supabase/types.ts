@@ -810,6 +810,40 @@ export type Database = {
         }
         Relationships: []
       }
+      vacations: {
+        Row: {
+          announcement_id: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string
+          id: string
+          note: string | null
+          start_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          id?: string
+          note?: string | null
+          start_date: string
+          user_id: string
+        }
+        Update: {
+          announcement_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          id?: string
+          note?: string | null
+          start_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       workweek_history: {
         Row: {
           created_at: string
@@ -847,6 +881,7 @@ export type Database = {
           login_removido: boolean
         }[]
       }
+      cancel_vacation: { Args: { p_id: string }; Returns: undefined }
       change_workweek: {
         Args: {
           p_from: string
@@ -887,6 +922,10 @@ export type Database = {
           total_minutes: number
           user_id: string
         }[]
+      }
+      register_vacation: {
+        Args: { p_end: string; p_note?: string; p_start: string; p_user: string }
+        Returns: Json
       }
       resolve_schedule_days: {
         Args: { p_from: string; p_to: string; p_users: string[] }

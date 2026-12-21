@@ -11,11 +11,12 @@ import { SettingsManager } from './admin/SettingsManager';
 import { SchedulesManager } from './admin/SchedulesManager';
 import { AdjustmentsManager } from './admin/AdjustmentsManager';
 import { TodayPanel } from './admin/TodayPanel';
+import { VacationsManager } from './admin/VacationsManager';
 import { useAdjustments } from '@/hooks/useAdjustments';
 import { useScheduleRequests } from '@/hooks/useScheduleRequests';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
+import { Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun, Palmtree } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -72,6 +73,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <TabsTrigger value="certificates" className={trigger}>
               <Stethoscope className="h-4 w-4" /> Atestados
             </TabsTrigger>
+            <TabsTrigger value="vacations" className={trigger}>
+              <Palmtree className="h-4 w-4" /> Férias
+            </TabsTrigger>
             <TabsTrigger value="schedules" className={trigger}>
               <CalendarClock className="h-4 w-4" /> Escalas
               {pendingScheduleCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingScheduleCount}</Badge>}
@@ -114,6 +118,9 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           </TabsContent>
           <TabsContent value="certificates" className="mt-0">
             <MedicalCertificates admin employees={employees} onApproved={onReload} embedded />
+          </TabsContent>
+          <TabsContent value="vacations" className="mt-0">
+            <VacationsManager employees={employees} onRecordsChanged={onReload} />
           </TabsContent>
           <TabsContent value="schedules" className="mt-0">
             <SchedulesManager employees={employees} reloadEmployees={reload} />

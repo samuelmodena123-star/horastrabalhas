@@ -24,6 +24,7 @@ const MISSING_OBJECT_CODES = new Set([
 
 /** Pistas no texto do erro → migração que cria aquilo. */
 const MIGRATION_HINTS: [RegExp, string][] = [
+  [/vacation/, '0029'],
   [/module_ranking|module_tasks|db_status/, '0025'],
   [/admin_delete_employee/, '0015'],
   [/app_sector|gestor/, '0013 e 0014'],

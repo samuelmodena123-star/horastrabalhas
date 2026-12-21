@@ -10,7 +10,7 @@ import { fmtDateBR, WEEKDAYS } from '@/utils/mirrorUtils';
 import { describeDbError } from '@/utils/dbErrors';
 import { sectorFilterOptions } from '@/utils/sectorFilter';
 import { MANAGER_SECTOR } from '@/hooks/useEmployees';
-import { addDays, changesBetween, peopleWithSector, scheduledOn } from '@/utils/teamSchedule';
+import { addDays, changesBetween, peopleWithSector, scheduledOn, vacationsBetween } from '@/utils/teamSchedule';
 
 /** Quantas folgas/trocas aparecem antes do "ver todas". */
 const CHANGES_SHOWN = 5;
@@ -49,6 +49,7 @@ export function TeamSchedule() {
   const scheduled = useMemo(() => scheduledOn(days, saturday, sector), [days, saturday, sector]);
   const changes = useMemo(() => changesBetween(days, today, addDays(today, 6), sector), [days, today, sector]);
   const visibleChanges = showAllChanges ? changes : changes.slice(0, CHANGES_SHOWN);
+  const onVacation = useMemo(() => vacationsBetween(days, today, addDays(today, 6), sector), [days, today, sector]);
 
   if (query.data === 'sem_migracao') return null;
 
@@ -97,6 +98,22 @@ export function TeamSchedule() {
                 </div>
               )}
             </div>
+
+            {onVacation.length > 0 && (
+              <div>
+                <div className="mb-1 text-xs font-medium text-muted-foreground">Férias</div>
+                <ul className="space-y-1 text-xs">
+                  {onVacation.map(v => (
+                    <li key={v.userId}>
+                      <span className="font-medium">{v.name}</span>
+                      {v.start > today ? ` sai de férias em ${fmtDateBR(v.start).slice(0, 5)}`
+                        // O quadro carrega 6 semanas: se as férias passam disso, não dá para dizer o último dia.
+                        : v.until >= until ? ' de férias' : ` de férias até ${fmtDateBR(v.until).slice(0, 5)}`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {changes.length > 0 && (
               <div>

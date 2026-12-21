@@ -204,6 +204,13 @@
       "when": 1798514757517,
       "tag": "0028_workweek_42h",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797875950055,
+      "tag": "0029_vacations",
+      "breakpoints": true
     }
   ]
 }
