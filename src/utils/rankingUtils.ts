@@ -46,7 +46,7 @@ export interface RankingResult {
 export interface EvaluateOptions {
   /** Colaborador compensa as 4h do sábado durante a semana (regra antiga, sem escala). */
   saturdayCompensation?: boolean;
-  /** Escala do colaborador. Sem ela, vale a regra antiga de 44h. */
+  /** Escala do colaborador. Sem ela, vale a regra geral (jornada vigente). */
   schedule?: ScheduleLookup;
 }
 

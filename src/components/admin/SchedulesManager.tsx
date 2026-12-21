@@ -195,7 +195,7 @@ function ShiftGrid({ employees, saturdays, admin, shiftTemplate, templateName, r
                   <Select value={emp.workScheduleId ?? NO_SCHEDULE} onValueChange={v => void changeDefault(emp, v)}>
                     <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NO_SCHEDULE}>Regra geral (44h)</SelectItem>
+                      <SelectItem value={NO_SCHEDULE}>Regra geral</SelectItem>
                       {admin.templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                     </SelectContent>
                   </Select>

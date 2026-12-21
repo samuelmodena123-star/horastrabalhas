@@ -9,7 +9,7 @@ export interface Employee {
   active: boolean;
   isAdmin: boolean;
   saturdayCompensation: boolean;
-  /** Escala padrão (modelo); null = regra geral de 44h. */
+  /** Escala padrão (modelo); null = regra geral (jornada vigente nas Configurações). */
   workScheduleId: string | null;
   /** Início da contagem das horas (padrão: criação da conta). null = banco sem a migração 0018. */
   trackingStart: string | null;
