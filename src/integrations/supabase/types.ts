@@ -16,141 +16,79 @@ export type Database = {
     Tables: {
       adjustment_requests: {
         Row: {
-          id: string
-          user_id: string
+          created_at: string
           date: string
           entry1: string | null
-          exit1: string | null
           entry2: string | null
+          exit1: string | null
           exit2: string | null
+          id: string
           reason: string
-          status: string
           review_note: string | null
-          reviewed_by: string | null
           reviewed_at: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
+          reviewed_by: string | null
+          status: string
           user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
           date: string
           entry1?: string | null
-          exit1?: string | null
           entry2?: string | null
+          exit1?: string | null
           exit2?: string | null
+          id?: string
           reason: string
-          status?: string
           review_note?: string | null
-          reviewed_by?: string | null
           reviewed_at?: string | null
-          created_at?: string
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
         }
         Update: {
-          id?: string
-          user_id?: string
+          created_at?: string
           date?: string
           entry1?: string | null
-          exit1?: string | null
           entry2?: string | null
+          exit1?: string | null
           exit2?: string | null
+          id?: string
           reason?: string
-          status?: string
           review_note?: string | null
-          reviewed_by?: string | null
           reviewed_at?: string | null
-          created_at?: string
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
       announcement_reads: {
         Row: {
           announcement_id: string
-          user_id: string
           read_at: string
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
           announcement_id: string
-          user_id: string
           read_at?: string
+          user_id: string
         }
         Update: {
           announcement_id?: string
-          user_id?: string
           read_at?: string
-        }
-        Relationships: []
-      }
-      schedule_requests: {
-        Row: {
-          id: string
-          user_id: string
-          kind: string
-          date: string
-          swap_with: string | null
-          swap_date: string | null
-          reason: string
-          status: string
-          review_note: string | null
-          reviewed_by: string | null
-          reviewed_at: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          kind: string
-          date: string
-          swap_with?: string | null
-          swap_date?: string | null
-          reason: string
-          status?: string
-          review_note?: string | null
-          reviewed_by?: string | null
-          reviewed_at?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
           user_id?: string
-          kind?: string
-          date?: string
-          swap_with?: string | null
-          swap_date?: string | null
-          reason?: string
-          status?: string
-          review_note?: string | null
-          reviewed_by?: string | null
-          reviewed_at?: string | null
-          created_at?: string
         }
-        Relationships: []
-      }
-      push_subscriptions: {
-        Row: {
-          id: string
-          user_id: string
-          endpoint: string
-          p256dh: string
-          auth: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          endpoint: string
-          p256dh: string
-          auth: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          endpoint?: string
-          p256dh?: string
-          auth?: string
-          created_at?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       announcements: {
         Row: {
@@ -212,71 +150,80 @@ export type Database = {
       }
       app_settings: {
         Row: {
-          saturday_shift_schedule_id: string | null
           id: number
           module_ranking: boolean
           module_tasks: boolean
           payroll_closing_day: number
           punch_edit_tolerance_minutes: number
           saturday_minutes: number
+          saturday_shift_schedule_id: string | null
           updated_at: string
           weekly_minutes: number
         }
         ComputedFields: never
         Insert: {
-          saturday_shift_schedule_id?: string | null
           id?: number
           module_ranking?: boolean
           module_tasks?: boolean
           payroll_closing_day?: number
           punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
+          saturday_shift_schedule_id?: string | null
           updated_at?: string
           weekly_minutes?: number
         }
         Update: {
-          saturday_shift_schedule_id?: string | null
           id?: number
           module_ranking?: boolean
           module_tasks?: boolean
           payroll_closing_day?: number
           punch_edit_tolerance_minutes?: number
           saturday_minutes?: number
+          saturday_shift_schedule_id?: string | null
           updated_at?: string
           weekly_minutes?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_saturday_shift_schedule_id_fkey"
+            columns: ["saturday_shift_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "work_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hour_bank_adjustments: {
         Row: {
-          id: string
-          user_id: string
-          date: string
-          kind: string
-          minutes: number
-          note: string
-          created_by: string | null
           created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
+          created_by: string | null
           date: string
+          id: string
           kind: string
           minutes: number
           note: string
-          created_by?: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
           created_at?: string
+          created_by?: string | null
+          date: string
+          id?: string
+          kind: string
+          minutes: number
+          note: string
+          user_id: string
         }
         Update: {
-          id?: string
-          user_id?: string
+          created_at?: string
+          created_by?: string | null
           date?: string
+          id?: string
           kind?: string
           minutes?: number
           note?: string
-          created_by?: string | null
-          created_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -323,136 +270,126 @@ export type Database = {
         }
         Relationships: []
       }
-      workweek_history: {
-        Row: {
-          valid_until: string
-          weekly_minutes: number
-          saturday_minutes: number
-          note: string | null
-          created_at: string
-        }
-        Insert: {
-          valid_until: string
-          weekly_minutes: number
-          saturday_minutes: number
-          note?: string | null
-          created_at?: string
-        }
-        Update: {
-          valid_until?: string
-          weekly_minutes?: number
-          saturday_minutes?: number
-          note?: string | null
-          created_at?: string
-        }
-        Relationships: []
-      }
       payroll_closings: {
         Row: {
-          reference_month: string
           closing_date: string
+          reference_month: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          reference_month: string
           closing_date: string
+          reference_month: string
           updated_at?: string
         }
         Update: {
-          reference_month?: string
           closing_date?: string
+          reference_month?: string
           updated_at?: string
         }
         Relationships: []
       }
       profiles: {
         Row: {
-          work_schedule_id: string | null
-          tracking_start: string
-          bank_opening_minutes: number
           active: boolean
           approval_status: string
+          bank_opening_minutes: number
           created_at: string
           id: string
           name: string
           saturday_compensation: boolean
           sector: Database["public"]["Enums"]["app_sector"]
+          tracking_start: string
           updated_at: string
           user_id: string
+          work_schedule_id: string | null
         }
         ComputedFields: never
         Insert: {
-          work_schedule_id?: string | null
-          tracking_start?: string
-          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
+          bank_opening_minutes?: number
           created_at?: string
           id?: string
           name: string
           saturday_compensation?: boolean
           sector: Database["public"]["Enums"]["app_sector"]
+          tracking_start?: string
           updated_at?: string
           user_id: string
+          work_schedule_id?: string | null
         }
         Update: {
-          work_schedule_id?: string | null
-          tracking_start?: string
-          bank_opening_minutes?: number
           active?: boolean
           approval_status?: string
+          bank_opening_minutes?: number
           created_at?: string
           id?: string
           name?: string
           saturday_compensation?: boolean
           sector?: Database["public"]["Enums"]["app_sector"]
+          tracking_start?: string
           updated_at?: string
           user_id?: string
+          work_schedule_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_work_schedule_id_fkey"
+            columns: ["work_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "work_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_keys: {
+        Row: {
+          created_at: string
+          id: number
+          private_key: string
+          public_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          private_key: string
+          public_key: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          private_key?: string
+          public_key?: string
         }
         Relationships: []
       }
-      rh_mirrors: {
+      push_subscriptions: {
         Row: {
-          id: string
-          user_id: string
-          period_start: string
-          period_end: string
-          opening_balance_minutes: number | null
-          closing_balance_minutes: number | null
-          compensated_minutes: number | null
-          normal_minutes: number | null
-          overtime_minutes: number | null
-          days: Json
+          auth: string
           created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
+          endpoint: string
+          id: string
+          p256dh: string
           user_id: string
-          period_start: string
-          period_end: string
-          opening_balance_minutes?: number | null
-          closing_balance_minutes?: number | null
-          compensated_minutes?: number | null
-          normal_minutes?: number | null
-          overtime_minutes?: number | null
-          days?: Json
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
           created_at?: string
-          updated_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
         }
         Update: {
-          id?: string
-          user_id?: string
-          period_start?: string
-          period_end?: string
-          opening_balance_minutes?: number | null
-          closing_balance_minutes?: number | null
-          compensated_minutes?: number | null
-          normal_minutes?: number | null
-          overtime_minutes?: number | null
-          days?: Json
+          auth?: string
           created_at?: string
-          updated_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -492,6 +429,171 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      rh_mirrors: {
+        Row: {
+          closing_balance_minutes: number | null
+          compensated_minutes: number | null
+          created_at: string
+          days: NonNullable<Json>
+          id: string
+          normal_minutes: number | null
+          opening_balance_minutes: number | null
+          overtime_minutes: number | null
+          period_end: string
+          period_start: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          created_at?: string
+          days?: NonNullable<Json>
+          id?: string
+          normal_minutes?: number | null
+          opening_balance_minutes?: number | null
+          overtime_minutes?: number | null
+          period_end: string
+          period_start: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          closing_balance_minutes?: number | null
+          compensated_minutes?: number | null
+          created_at?: string
+          days?: NonNullable<Json>
+          id?: string
+          normal_minutes?: number | null
+          opening_balance_minutes?: number | null
+          overtime_minutes?: number | null
+          period_end?: string
+          period_start?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      schedule_overrides: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date: string
+          entry1: string | null
+          entry2: string | null
+          exit1: string | null
+          exit2: string | null
+          note: string | null
+          user_id: string
+          works: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date: string
+          entry1?: string | null
+          entry2?: string | null
+          exit1?: string | null
+          exit2?: string | null
+          note?: string | null
+          user_id: string
+          works: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          entry1?: string | null
+          entry2?: string | null
+          exit1?: string | null
+          exit2?: string | null
+          note?: string | null
+          user_id?: string
+          works?: boolean
+        }
+        Relationships: []
+      }
+      schedule_requests: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          kind: string
+          reason: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          swap_date: string | null
+          swap_with: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          kind: string
+          reason: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          swap_date?: string | null
+          swap_with?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          kind?: string
+          reason?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          swap_date?: string | null
+          swap_with?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      schedule_weeks: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          schedule_id: string
+          user_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          schedule_id: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          schedule_id?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_weeks_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "work_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tasks: {
         Row: {
@@ -538,37 +640,38 @@ export type Database = {
       }
       time_record_history: {
         Row: {
-          id: number
-          record_id: string
-          user_id: string
-          date: string
           action: string
-          changed_by: string | null
           changed_at: string
-          old_values: Json | null
+          changed_by: string | null
+          date: string
+          id: number
           new_values: Json | null
-        }
-        Insert: {
-          id?: number
+          old_values: Json | null
           record_id: string
           user_id: string
-          date: string
+        }
+        ComputedFields: never
+        Insert: {
           action: string
-          changed_by?: string | null
           changed_at?: string
-          old_values?: Json | null
+          changed_by?: string | null
+          date: string
+          id?: number
           new_values?: Json | null
+          old_values?: Json | null
+          record_id: string
+          user_id: string
         }
         Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          date?: string
           id?: number
+          new_values?: Json | null
+          old_values?: Json | null
           record_id?: string
           user_id?: string
-          date?: string
-          action?: string
-          changed_by?: string | null
-          changed_at?: string
-          old_values?: Json | null
-          new_values?: Json | null
         }
         Relationships: []
       }
@@ -646,76 +749,11 @@ export type Database = {
         }
         Relationships: []
       }
-      schedule_overrides: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          date: string
-          entry1: string | null
-          exit1: string | null
-          entry2: string | null
-          exit2: string | null
-          note: string | null
-          user_id: string
-          works: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          date: string
-          entry1?: string | null
-          exit1?: string | null
-          entry2?: string | null
-          exit2?: string | null
-          note?: string | null
-          user_id: string
-          works: boolean
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          date?: string
-          entry1?: string | null
-          exit1?: string | null
-          entry2?: string | null
-          exit2?: string | null
-          note?: string | null
-          user_id?: string
-          works?: boolean
-        }
-        Relationships: []
-      }
-      schedule_weeks: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          schedule_id: string
-          user_id: string
-          week_start: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          schedule_id: string
-          user_id: string
-          week_start: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          schedule_id?: string
-          user_id?: string
-          week_start?: string
-        }
-        Relationships: []
-      }
       work_schedule_days: {
         Row: {
           entry1: string | null
-          exit1: string | null
           entry2: string | null
+          exit1: string | null
           exit2: string | null
           schedule_id: string
           weekday: number
@@ -724,8 +762,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           entry1?: string | null
-          exit1?: string | null
           entry2?: string | null
+          exit1?: string | null
           exit2?: string | null
           schedule_id: string
           weekday: number
@@ -733,14 +771,22 @@ export type Database = {
         }
         Update: {
           entry1?: string | null
-          exit1?: string | null
           entry2?: string | null
+          exit1?: string | null
           exit2?: string | null
           schedule_id?: string
           weekday?: number
           works?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "work_schedule_days_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "work_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       work_schedules: {
         Row: {
@@ -764,43 +810,53 @@ export type Database = {
         }
         Relationships: []
       }
+      workweek_history: {
+        Row: {
+          created_at: string
+          note: string | null
+          saturday_minutes: number
+          valid_until: string
+          weekly_minutes: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note?: string | null
+          saturday_minutes: number
+          valid_until: string
+          weekly_minutes: number
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          saturday_minutes?: number
+          valid_until?: string
+          weekly_minutes?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      db_status: {
-        Args: Record<string, never>
-        Returns: Json
-      }
-      change_workweek: {
-        Args: { p_weekly: number; p_saturday: number; p_from: string; p_note?: string }
-        Returns: undefined
-      }
-      review_schedule_request: {
-        Args: { p_request_id: string; p_approve: boolean; p_note?: string }
-        Returns: undefined
-      }
-      team_schedule: {
-        Args: { p_from: string; p_to: string }
-        Returns: { user_id: string; name: string; sector: string; date: string; works: boolean; source: string }[]
-      }
-      is_active_colleague: {
-        Args: { p_user: string }
-        Returns: boolean
-      }
-      review_adjustment: {
-        Args: { p_request_id: string; p_approve: boolean; p_note?: string }
-        Returns: undefined
-      }
-      hour_bank: {
-        Args: { p_user_id: string; p_until: string }
-        Returns: number
-      }
       admin_delete_employee: {
         Args: { p_user_id: string }
-        Returns: { arquivos: string[]; login_removido: boolean }[]
+        Returns: {
+          arquivos: string[]
+          login_removido: boolean
+        }[]
       }
+      change_workweek: {
+        Args: {
+          p_from: string
+          p_note?: string
+          p_saturday: number
+          p_weekly: number
+        }
+        Returns: undefined
+      }
+      db_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -808,13 +864,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      hhmm_to_minutes: { Args: { v: string }; Returns: number }
+      hour_bank: {
+        Args: { p_until: string; p_user_id: string }
+        Returns: number
+      }
+      is_active_colleague: { Args: { p_user: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
       ranking_period: {
         Args: { p_from: string; p_to: string }
         Returns: {
           date: string
-          day_type: string | null
+          day_type: string
           expected_minutes: number
           justified: boolean
           late: boolean
@@ -826,16 +888,50 @@ export type Database = {
           user_id: string
         }[]
       }
-      schedule_days: {
-        Args: { p_from: string; p_to: string; p_user?: string | null }
+      resolve_schedule_days: {
+        Args: { p_from: string; p_to: string; p_users: string[] }
         Returns: {
           date: string
-          entry1: string | null
-          entry2: string | null
-          exit1: string | null
-          exit2: string | null
+          entry1: string
+          entry2: string
+          exit1: string
+          exit2: string
           expected_minutes: number
           punches: number
+          source: string
+          user_id: string
+          works: boolean
+        }[]
+      }
+      review_adjustment: {
+        Args: { p_approve: boolean; p_note?: string; p_request_id: string }
+        Returns: undefined
+      }
+      review_schedule_request: {
+        Args: { p_approve: boolean; p_note?: string; p_request_id: string }
+        Returns: undefined
+      }
+      schedule_days: {
+        Args: { p_from: string; p_to: string; p_user?: string }
+        Returns: {
+          date: string
+          entry1: string
+          entry2: string
+          exit1: string
+          exit2: string
+          expected_minutes: number
+          punches: number
+          source: string
+          user_id: string
+          works: boolean
+        }[]
+      }
+      team_schedule: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          date: string
+          name: string
+          sector: string
           source: string
           user_id: string
           works: boolean
