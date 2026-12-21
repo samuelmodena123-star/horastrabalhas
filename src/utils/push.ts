@@ -12,10 +12,12 @@ export function pushSupported(): boolean {
 }
 
 /** A chave pública vem em base64 "de URL"; o navegador quer os bytes. */
-export function urlBase64ToBytes(base64: string): Uint8Array {
+export function urlBase64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
   const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(padded);
-  return Uint8Array.from(raw, c => c.charCodeAt(0));
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 
 async function registration() {
