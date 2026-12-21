@@ -749,6 +749,48 @@ export type Database = {
         }
         Relationships: []
       }
+      vacations: {
+        Row: {
+          announcement_id: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string
+          id: string
+          note: string | null
+          start_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          id?: string
+          note?: string | null
+          start_date: string
+          user_id: string
+        }
+        Update: {
+          announcement_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          id?: string
+          note?: string | null
+          start_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vacations_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_schedule_days: {
         Row: {
           entry1: string | null
@@ -807,40 +849,6 @@ export type Database = {
           id?: string
           name?: string
           updated_at?: string
-        }
-        Relationships: []
-      }
-      vacations: {
-        Row: {
-          announcement_id: string | null
-          created_at: string
-          created_by: string | null
-          end_date: string
-          id: string
-          note: string | null
-          start_date: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          announcement_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          end_date: string
-          id?: string
-          note?: string | null
-          start_date: string
-          user_id: string
-        }
-        Update: {
-          announcement_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          end_date?: string
-          id?: string
-          note?: string | null
-          start_date?: string
-          user_id?: string
         }
         Relationships: []
       }
@@ -924,7 +932,12 @@ export type Database = {
         }[]
       }
       register_vacation: {
-        Args: { p_end: string; p_note?: string; p_start: string; p_user: string }
+        Args: {
+          p_end: string
+          p_note?: string
+          p_start: string
+          p_user: string
+        }
         Returns: Json
       }
       resolve_schedule_days: {
