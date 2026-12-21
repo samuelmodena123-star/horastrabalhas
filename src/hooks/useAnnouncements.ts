@@ -21,6 +21,7 @@ export interface Announcement {
   starts_at: string;
   expires_at: string | null;
   created_at: string;
+  created_by?: string | null;
   attachment_path?: string | null;
   attachment_name?: string | null;
   attachment_type?: string | null;

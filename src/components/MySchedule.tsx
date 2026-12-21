@@ -10,6 +10,7 @@ import { getPunchToday } from '@/utils/punchRules';
 import { cn } from '@/lib/utils';
 import { dayLabel } from '@/utils/schedule';
 import { describeDbError } from '@/utils/dbErrors';
+import { useVacations, vacationOn } from '@/hooks/useVacations';
 
 const addDays = (date: string, days: number) => {
   const d = new Date(date + 'T00:00:00');
@@ -33,6 +34,10 @@ export function MySchedule() {
     [days, user?.id, today, until],
   );
 
+  // Férias aparecem com o nome certo (o banco grava como folga na escala).
+  const { vacations } = useVacations();
+  const nextVacation = vacations.filter(v => v.userId === user?.id && v.end >= today).sort((a, b) => a.start.localeCompare(b.start))[0];
+
   const generalOnly = upcoming.length > 0 && upcoming.every(d => d.source === 'regra_geral');
 
   return (
@@ -46,8 +51,15 @@ export function MySchedule() {
         {generalOnly && (
           <p className="text-xs text-muted-foreground">Você ainda não tem escala cadastrada: vale a jornada geral do setor. A gestão define a escala em Administração → Escalas.</p>
         )}
+        {nextVacation && (
+          <p className="rounded-md border border-primary/40 bg-primary/10 p-2 text-sm">
+            {nextVacation.start <= today ? 'Você está de férias' : 'Suas férias'}: <span className="num">{fmtDateBR(nextVacation.start)} a {fmtDateBR(nextVacation.end)}</span>.
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-          {upcoming.map(d => (
+          {upcoming.map(d => {
+            const onVacation = !!vacationOn(vacations, user?.id, d.date);
+            return (
             <div key={d.date} className={cn('rounded-md border p-2 text-xs', d.date === today && 'border-primary', !d.works && 'bg-muted/50')}>
               <div className="flex items-center justify-between font-medium">
                 <span>{WEEKDAYS[new Date(d.date + 'T00:00:00').getDay()]} {fmtDateBR(d.date).slice(0, 5)}</span>
@@ -62,10 +74,11 @@ export function MySchedule() {
                   ) : <div className="text-muted-foreground">Jornada geral</div>}
                   <div className="text-muted-foreground">{formatMinutesToTime(d.expectedMinutes)}</div>
                 </>
-              ) : <div className="text-muted-foreground">Folga</div>}
-              {dayLabel(d) && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{dayLabel(d)}</Badge>}
+              ) : <div className="text-muted-foreground">{onVacation ? 'Férias' : 'Folga'}</div>}
+              {!onVacation && dayLabel(d) && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{dayLabel(d)}</Badge>}
             </div>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>

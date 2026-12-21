@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamDay } from '@/hooks/useTeamSchedule';
-import { addDays, changesBetween, peopleWithSector, scheduledOn } from './teamSchedule';
+import { addDays, changesBetween, peopleWithSector, scheduledOn, vacationsBetween } from './teamSchedule';
 
 // Dados fictícios.
 const day = (userId: string, date: string, works: boolean, source: string, sector?: string): TeamDay =>
@@ -42,5 +42,27 @@ describe('escala da equipe compacta', () => {
 
   it('uma pessoa por linha no filtro', () => {
     expect(peopleWithSector(days)).toHaveLength(4);
+  });
+});
+
+describe('férias na escala da equipe', () => {
+  const ferias = (date: string) => ({ userId: 'carla', name: 'Carla Teste', sector: 'analista_fiscal', date, works: false, source: 'ferias' });
+  const team = [
+    ...['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'].map(ferias),
+    { userId: 'davi', name: 'Davi Teste', sector: 'analista_fiscal', date: '2027-01-05', works: false, source: 'ajuste' },
+  ];
+
+  it('uma linha por pessoa, com o primeiro e o último dia', () => {
+    expect(vacationsBetween(team, '2027-01-04', '2027-01-10', 'todos'))
+      .toEqual([{ userId: 'carla', name: 'Carla Teste', start: '2027-01-04', until: '2027-01-08' }]);
+  });
+
+  it('dias de férias não entram em "folgas e trocas"', () => {
+    expect(changesBetween(team, '2027-01-04', '2027-01-10', 'todos').map(d => d.userId)).toEqual(['davi']);
+  });
+
+  it('respeita o período e o filtro de função', () => {
+    expect(vacationsBetween(team, '2027-01-09', '2027-01-15', 'todos')).toEqual([]);
+    expect(vacationsBetween(team, '2027-01-04', '2027-01-10', 'assistente_administrativo')).toEqual([]);
   });
 });

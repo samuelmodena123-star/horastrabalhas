@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
 import { PalettePicker } from './PalettePicker';
+import { NotificationBell } from './NotificationBell';
 import logoSymbol from '@/assets/logo-symbol.png';
 import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
 
@@ -30,6 +31,7 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-2">
+          {profile && <NotificationBell />}
           <PalettePicker />
           <ThemeToggle />
           {profile && (
