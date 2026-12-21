@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Fontes: IBM Plex Sans no texto e IBM Plex Mono em horas e saldos (lembra o relógio de ponto).
+   Os arquivos vêm do pacote @fontsource, importados em main.tsx. */
 
 @layer base {
   :root {
@@ -38,7 +39,8 @@
     --border: 0 0% 88%;
     --input: 0 0% 88%;
 
-    --radius: 0.75rem;
+    /* Cantos mais retos: menos "bolha", mais cara de formulário de ponto. */
+    --radius: 0.375rem;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -198,13 +200,27 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    /* Algarismos de largura igual: horas e saldos ficam alinhados em coluna. */
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer utilities {
+  /* Cartões planos: a borda já separa; a sombra só deixava tudo com cara de modelo pronto. */
   .shadow-card {
-    box-shadow: var(--shadow-card);
+    box-shadow: none;
+  }
+
+  /* Números de destaque (saldo, total, batidas) na fonte mono. */
+  .num {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* Rótulo curto em caixa alta acima de um número. */
+  .label-caps {
+    @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground;
   }
 
   .shadow-card-hover {

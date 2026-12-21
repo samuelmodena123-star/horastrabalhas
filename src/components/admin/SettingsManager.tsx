@@ -183,7 +183,7 @@ function ClosingSettings() {
                 const p = getPayrollPeriod(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1);
                 return (
                   <li key={key} className="flex items-center justify-between gap-2 p-2">
-                    <span><b className="capitalize">{monthName(key)}</b> · fecha em {fmtDateBR(date)} <span className="text-xs text-muted-foreground">({fmtDateBR(p.start)} a {fmtDateBR(p.end)})</span></span>
+                    <span><b className="inline-block first-letter:uppercase">{monthName(key)}</b> · fecha em {fmtDateBR(date)} <span className="text-xs text-muted-foreground">({fmtDateBR(p.start)} a {fmtDateBR(p.end)})</span></span>
                     <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Voltar ${monthName(key)} ao padrão`} title="Voltar ao fechamento padrão"
                       disabled={saving} onClick={() => void run(() => saveClosingOverride(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, null), 'Mês voltou ao fechamento padrão')}>
                       <Trash2 className="h-4 w-4" />

@@ -25,7 +25,7 @@ export function TimeInput({ label, value, onChange, disabled, required }: TimeIn
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          className="pl-10 h-11 bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
+          className="num pl-10 h-11 bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
         />
       </div>
     </div>

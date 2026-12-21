@@ -40,7 +40,7 @@ export function PayrollPeriodSelector({ year, month, onChange }: PayrollPeriodSe
         </Button>
         <button
           onClick={goCurrent}
-          className="text-lg font-semibold capitalize hover:text-primary transition-colors"
+          className="text-lg font-semibold first-letter:uppercase hover:text-primary transition-colors"
         >
           {format(refDate, "MMMM 'de' yyyy", { locale: ptBR })}
         </button>

@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TimeRecord } from '@/types/timeRecord';
@@ -16,7 +15,7 @@ import { useAdjustments } from '@/hooks/useAdjustments';
 import { useScheduleRequests } from '@/hooks/useScheduleRequests';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Shield, Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
+import { Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -37,57 +36,52 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
   const pendingSchedule = useScheduleRequests({ onlyPending: true }).query.data;
   const pendingScheduleCount = Array.isArray(pendingSchedule) ? pendingSchedule.length : 0;
 
+  // No computador as 10 abas viram um menu lateral (cabe tudo numa coluna e sobra largura
+  // para as tabelas). No celular continua a grade de abas em cima, que é o que cabe na tela.
+  const trigger = 'gap-1.5 text-xs sm:text-sm lg:justify-start lg:px-3 lg:py-2 lg:data-[state=active]:bg-muted lg:data-[state=active]:shadow-none';
+
   return (
-    <Card className="shadow-card border-primary/20">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Shield className="h-5 w-5 text-primary" />
-          </div>
-          <span>Painel Administrativo</span>
-          <Badge variant="outline" className="text-xs">Admin</Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="today" className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5">
-            <TabsTrigger value="today" className="gap-1.5 text-xs sm:text-sm">
+    <section aria-label="Administração">
+      <Tabs defaultValue="today" orientation="vertical" className="space-y-4 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <nav aria-label="Seções da administração" className="lg:self-stretch">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5 lg:sticky lg:top-4 lg:flex lg:flex-col lg:items-stretch lg:bg-transparent lg:p-0">
+            <TabsTrigger value="today" className={trigger}>
               <Sun className="h-4 w-4" /> Hoje
             </TabsTrigger>
-            <TabsTrigger value="employees" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="employees" className={trigger}>
               <Users className="h-4 w-4" /> Colaboradores
             </TabsTrigger>
-            <TabsTrigger value="records" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="records" className={trigger}>
               <ClipboardList className="h-4 w-4" /> Ponto
             </TabsTrigger>
-            <TabsTrigger value="adjustments" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="adjustments" className={trigger}>
               <MessageSquarePlus className="h-4 w-4" /> Ajustes
               {pendingCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingCount}</Badge>}
             </TabsTrigger>
             {showRewards && (
-              <TabsTrigger value="rewards" className="gap-1.5 text-xs sm:text-sm">
+              <TabsTrigger value="rewards" className={trigger}>
                 <Award className="h-4 w-4" /> Premiações
               </TabsTrigger>
             )}
-            <TabsTrigger value="messages" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="messages" className={trigger}>
               <Megaphone className="h-4 w-4" /> Mensagens
             </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="reports" className={trigger}>
               <BarChart3 className="h-4 w-4" /> Relatórios
             </TabsTrigger>
-            <TabsTrigger value="certificates" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="certificates" className={trigger}>
               <Stethoscope className="h-4 w-4" /> Atestados
             </TabsTrigger>
-            <TabsTrigger value="schedules" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="schedules" className={trigger}>
               <CalendarClock className="h-4 w-4" /> Escalas
               {pendingScheduleCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingScheduleCount}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="settings" className="gap-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="settings" className={trigger}>
               <Settings className="h-4 w-4" /> Configurações
             </TabsTrigger>
           </TabsList>
-
-
+        </nav>
+        <div className="min-w-0 rounded-lg border bg-card p-4 sm:p-6">
           <TabsContent value="today" className="mt-0">
             <TodayPanel employees={employees} />
           </TabsContent>
@@ -127,8 +121,8 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
           <TabsContent value="settings" className="mt-0">
             <SettingsManager />
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+        </div>
+      </Tabs>
+    </section>
   );
 }

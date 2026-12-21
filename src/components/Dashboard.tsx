@@ -17,15 +17,7 @@ import { useEmployees } from '@/hooks/useEmployees';
 import { sumApprovedPoints } from '@/utils/taskPoints';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import {
-  AlarmClock,
-  CalendarClock,
-  Medal,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-  Lightbulb,
-} from 'lucide-react';
+
 import { describeDbError } from '@/utils/dbErrors';
 import { TeamSchedule } from '@/components/TeamSchedule';
 import { toast } from 'sonner';
@@ -138,10 +130,7 @@ export function Dashboard({ records }: Props) {
       <div className={`grid gap-4 sm:grid-cols-2 ${2 + Number(showRanking) + Number(showTasks) === 4 ? 'lg:grid-cols-4' : 2 + Number(showRanking) + Number(showTasks) === 3 ? 'lg:grid-cols-3' : ''}`}>
         {showRanking && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Classificação</span>
-              <Medal className="h-4 w-4 text-muted-foreground" />
-            </div>
+            <span className="label-caps">Classificação</span>
             <div className="flex items-center gap-3">
               <div className={`h-12 w-12 rounded-xl border flex items-center justify-center text-xl font-bold ${GRADE_COLORS[result.grade]}`}>
                 {result.grade}
@@ -157,15 +146,8 @@ export function Dashboard({ records }: Props) {
 
         <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Saldo do período</span>
-              {positive ? (
-                <TrendingUp className="h-4 w-4 text-success" />
-              ) : (
-                <TrendingDown className="h-4 w-4 text-destructive" />
-              )}
-            </div>
-            <p className={`text-3xl font-bold ${positive ? 'text-success' : 'text-destructive'}`}>
+            <span className="label-caps">Saldo do período</span>
+            <p className={`num text-3xl font-semibold ${positive ? 'text-success' : 'text-destructive'}`}>
               {positive ? '+' : '-'}{formatMinutesToTime(Math.abs(result.balanceMinutes))}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -176,11 +158,8 @@ export function Dashboard({ records }: Props) {
 
         <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Atrasos</span>
-              <AlarmClock className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <p className={`text-3xl font-bold ${result.lateDays > 0 ? 'text-warning' : 'text-success'}`}>
+            <span className="label-caps">Atrasos</span>
+            <p className={`num text-3xl font-semibold ${result.lateDays > 0 ? 'text-warning' : 'text-success'}`}>
               {result.lateDays}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -191,11 +170,8 @@ export function Dashboard({ records }: Props) {
 
         {showTasks && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Tarefas</span>
-              <Trophy className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <p className="text-3xl font-bold text-foreground">{openTasks.length}</p>
+            <span className="label-caps">Tarefas</span>
+            <p className="num text-3xl font-semibold text-foreground">{openTasks.length}</p>
             <p className="text-xs text-muted-foreground">
               em aberto · {doneTasks.length} concluída(s) · {taskPoints} pts aprovados
             </p>
@@ -209,9 +185,6 @@ export function Dashboard({ records }: Props) {
       {showRanking && <Card className="shadow-card">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-3 text-lg">
-            <div className="p-2 rounded-lg bg-warning/10">
-              <Lightbulb className="h-5 w-5 text-warning" />
-            </div>
             Por que minha nota está assim?
           </CardTitle>
         </CardHeader>
@@ -238,9 +211,6 @@ export function Dashboard({ records }: Props) {
         {showRanking && <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Medal className="h-5 w-5 text-primary" />
-              </div>
               Resumo do ranking
             </CardTitle>
           </CardHeader>
@@ -274,9 +244,6 @@ export function Dashboard({ records }: Props) {
         {showTasks && <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
-              <div className="p-2 rounded-lg bg-warning/10">
-                <Trophy className="h-5 w-5 text-warning" />
-              </div>
               Resumo das tarefas
             </CardTitle>
           </CardHeader>
@@ -310,9 +277,6 @@ export function Dashboard({ records }: Props) {
         <Card className="shadow-card">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg">
-              <div className="p-2 rounded-lg bg-accent/10">
-                <CalendarClock className="h-5 w-5 text-accent" />
-              </div>
               Minhas tarefas
             </CardTitle>
           </CardHeader>

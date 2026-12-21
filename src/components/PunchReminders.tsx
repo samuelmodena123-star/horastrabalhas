@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import { toast } from 'sonner';
 import { Bell, BellOff, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,11 +34,13 @@ export function PunchReminders({ supported, enabled, enable, disable }: Props) {
   return (
     <div className="rounded-lg border p-3 flex items-center justify-between gap-3 flex-wrap text-sm">
       <div className="min-w-0">
-        <div className="font-medium">{enabled ? 'Lembretes de batida ativados' : 'Lembretes de batida'}</div>
-        <p className="text-xs text-muted-foreground">
-          Avisa 5 minutos depois do horário da escala se a batida não foi registrada. Funciona com o app aberto
-          ou em segundo plano{installEvent ? '; instale o app para usar como aplicativo.' : '.'}
-        </p>
+        <div className="flex items-center gap-1 font-medium">
+          {enabled ? 'Lembretes de batida ativados' : 'Lembretes de batida'}
+          <HelpTip>
+            Avisa 5 minutos depois do horário da escala se a batida não foi registrada. Funciona com o app aberto
+            ou em segundo plano{installEvent ? '; instale o app para usar como aplicativo.' : '.'}
+          </HelpTip>
+        </div>
       </div>
       <div className="flex gap-2">
         {installEvent && (

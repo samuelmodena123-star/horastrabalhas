@@ -91,7 +91,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
   return (
     <Card className="shadow-card animate-fade-in">
       <CardHeader className="pb-4">
-        <CardTitle className="flex items-start gap-3 text-lg"><Calendar className="h-5 w-5 text-primary shrink-0 mt-1" /><div><span className="capitalize">{formatDate(selectedDate)}</span>{today && <span className="ml-2 text-xs font-normal text-success">Hoje</span>}</div>{existingRecord && user && <div className="ml-auto"><RecordHistory userId={existingRecord.userId ?? user.id} date={selectedDate} /></div>}</CardTitle>
+        <CardTitle className="flex items-start gap-3 text-lg"><Calendar className="h-5 w-5 text-primary shrink-0 mt-1" /><div><span className="inline-block first-letter:uppercase">{formatDate(selectedDate)}</span>{today && <span className="ml-2 text-xs font-normal text-success">Hoje</span>}</div>{existingRecord && user && <div className="ml-auto"><RecordHistory userId={existingRecord.userId ?? user.id} date={selectedDate} /></div>}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
@@ -114,9 +114,9 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
               </div>)}
             </div>
             <div className="rounded-lg border p-4 space-y-2" aria-label="Saldo do dia">
-              <div className="flex justify-between text-sm"><span>Horas trabalhadas</span><strong>{formatMinutesToTime(worked)}</strong></div>
-              <div className="flex justify-between text-sm text-muted-foreground"><span>Meta do dia</span><span>{formatMinutesToTime(expected)}</span></div>
-              <div className={cn('flex justify-between font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}><span>{dayType === 'holiday_work' ? 'Feriado trabalhado · 100%' : balance >= 0 ? 'Saldo positivo / extras' : 'Saldo negativo / faltantes'}</span><span>{balance >= 0 ? '+' : '−'}{formatMinutesToTime(Math.abs(balance))}</span></div>
+              <div className="flex justify-between text-sm"><span>Horas trabalhadas</span><strong className="num">{formatMinutesToTime(worked)}</strong></div>
+              <div className="flex justify-between text-sm text-muted-foreground"><span>Meta do dia</span><span className="num">{formatMinutesToTime(expected)}</span></div>
+              <div className={cn('flex justify-between font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}><span>{dayType === 'holiday_work' ? 'Feriado trabalhado · 100%' : balance >= 0 ? 'Saldo positivo / extras' : 'Saldo negativo / faltantes'}</span><span className="num">{balance >= 0 ? '+' : '−'}{formatMinutesToTime(Math.abs(balance))}</span></div>
               {!complete && <p className="text-xs text-muted-foreground">Saldo parcial: considera somente os períodos encerrados, sem contar o tempo em andamento.</p>}
             </div>
             {next && !locked && <Button type="button" variant="outline" className="w-full gap-2" disabled={saving} onClick={() => { const updated = { ...values, [next]: getPunchTime() }; setValues(updated); void persist(updated); }}><Clock className="h-4 w-4" />Registrar agora · {labels[next]}</Button>}

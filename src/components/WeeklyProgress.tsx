@@ -73,10 +73,10 @@ export function WeeklyProgress({ currentMinutes, targetMinutes, fromSchedule = f
         />
         
         <div className="flex justify-between text-sm">
-          <span className="font-semibold text-foreground">
+          <span className="num font-semibold text-foreground">
             {formatMinutesToTime(currentMinutes)}
           </span>
-          <span className="text-muted-foreground">
+          <span className="num text-muted-foreground">
             {formatMinutesToTime(target)}
           </span>
         </div>
@@ -85,7 +85,7 @@ export function WeeklyProgress({ currentMinutes, targetMinutes, fromSchedule = f
       {isOvertime && (
         <div className="mt-4 p-3 bg-warning/10 rounded-lg">
           <p className="text-sm text-warning font-medium">
-            ⚠️ Hora extra: {formatMinutesToTime(currentMinutes - target)}
+            Hora extra: {formatMinutesToTime(currentMinutes - target)}
           </p>
         </div>
       )}

@@ -75,7 +75,7 @@ export function RecordsList({ records, onSelectDate, selectedDate }: RecordsList
             <div className="flex items-center gap-3">
               {record.totalMinutes > 0 && (
                 <div className="text-right">
-                  <div className="text-lg font-bold text-primary">
+                  <div className="num text-lg font-semibold text-foreground">
                     {formatMinutesToTime(record.totalMinutes)}
                   </div>
                 </div>
