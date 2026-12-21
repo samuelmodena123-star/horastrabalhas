@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -22,7 +22,10 @@ interface Props {
  * funciona igual no celular e no computador. A biblioteca só é carregada quando alguém abre um PDF.
  */
 export function PdfViewer({ open, onOpenChange, path, name, downloadUrl }: Props) {
-  const pagesRef = useRef<HTMLDivElement>(null);
+  // A área das páginas fica dentro do diálogo, que aparece numa etapa seguinte (portal).
+  // Guardar o elemento em estado (e não num useRef) faz o efeito rodar de novo quando ele aparece;
+  // com useRef, o efeito rodava antes, achava a área vazia e o PDF ficava em "Abrindo..." para sempre.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [pages, setPages] = useState(0);
@@ -30,8 +33,7 @@ export function PdfViewer({ open, onOpenChange, path, name, downloadUrl }: Props
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    // Espera o diálogo montar a área das páginas.
-    const container = pagesRef.current;
+    // Espera o diálogo montar a área das páginas (o efeito roda de novo quando ela aparece).
     if (!container) return;
     setStatus('loading');
     (async () => {
@@ -73,7 +75,7 @@ export function PdfViewer({ open, onOpenChange, path, name, downloadUrl }: Props
       }
     })();
     return () => { cancelled = true; };
-  }, [open, path, zoom]);
+  }, [open, path, zoom, container]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,7 +97,7 @@ export function PdfViewer({ open, onOpenChange, path, name, downloadUrl }: Props
         <div className="relative min-h-0 flex-1 overflow-auto rounded-md bg-muted/40 p-2">
           {status === 'loading' && <p className="absolute inset-x-0 top-4 text-center text-sm text-muted-foreground">Abrindo o PDF…</p>}
           {status === 'error' && <p className="p-4 text-center text-sm text-destructive">Não foi possível mostrar o PDF aqui. Use o botão Baixar.</p>}
-          <div ref={pagesRef} />
+          <div ref={setContainer} />
         </div>
       </DialogContent>
     </Dialog>
