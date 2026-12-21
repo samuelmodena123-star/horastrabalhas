@@ -90,7 +90,7 @@ export function PdfViewer({ open, onOpenChange, path, name, downloadUrl }: Props
           {pages > 0 && <span className="text-xs text-muted-foreground">{pages} página(s)</span>}
           {downloadUrl && (
             <Button size="sm" variant="ghost" className="ml-auto gap-1" asChild>
-              <a href={downloadUrl}><Download className="h-4 w-4" />Baixar</a>
+              <a href={downloadUrl} download={name}><Download className="h-4 w-4" />Baixar</a>
             </Button>
           )}
         </div>

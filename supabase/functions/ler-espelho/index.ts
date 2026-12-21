@@ -71,8 +71,8 @@ Deno.serve(async (req) => {
   });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return json({ error: 'Faça login novamente.' }, 401);
-  const { data: profile } = await supabase.from('profiles').select('approval_status').eq('user_id', user.id).maybeSingle();
-  if (profile?.approval_status !== 'aprovado') return json({ error: 'Seu cadastro ainda não foi aprovado.' }, 403);
+  const { data: profile } = await supabase.from('profiles').select('approval_status, active').eq('user_id', user.id).maybeSingle();
+  if (profile?.approval_status !== 'aprovado' || !profile.active) return json({ error: 'Seu cadastro não está ativo e aprovado.' }, 403);
 
   const { image } = await req.json().catch(() => ({ image: null }));
   if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) {

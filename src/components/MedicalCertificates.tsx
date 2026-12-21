@@ -12,7 +12,6 @@ import { Employee } from '@/hooks/useEmployees';
 import { getTodayDate } from '@/utils/timeUtils';
 import { fmtDateBR } from '@/utils/mirrorUtils';
 import { toast } from 'sonner';
-import { SIGNED_URL_SECONDS } from '@/utils/storageLinks';
 import { Send, Eye, Check, X, Trash2 } from 'lucide-react';
 import { describeDbError } from '@/utils/dbErrors';
 
@@ -85,9 +84,25 @@ export function MedicalCertificates({ admin, employees = [], onApproved, embedde
 
   const view = async (c: Cert) => {
     if (!c.file_path) return;
-    const { data, error } = await supabase.storage.from('atestados').createSignedUrl(c.file_path, SIGNED_URL_SECONDS);
-    if (error || !data) return toast.error('Não foi possível abrir o arquivo');
-    window.open(data.signedUrl, '_blank', 'noopener');
+    // Abre a aba no gesto da pessoa e baixa com o login: não sobra um link assinado reutilizável.
+    const popup = window.open('about:blank', '_blank');
+    if (popup) popup.opener = null;
+    const { data: blob, error } = await supabase.storage.from('atestados').download(c.file_path);
+    if (error || !blob) {
+      popup?.close();
+      return toast.error('Não foi possível abrir o arquivo');
+    }
+    const url = URL.createObjectURL(blob);
+    if (popup) {
+      popup.location.href = url;
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = c.file_path.split('/').pop() || 'atestado';
+      link.click();
+      toast.info('O navegador bloqueou a nova aba; o arquivo foi baixado.');
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const approve = async (c: Cert) => {

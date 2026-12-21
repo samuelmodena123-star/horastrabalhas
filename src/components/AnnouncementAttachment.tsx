@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText } from 'lucide-react';
 import { PdfViewer } from './PdfViewer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { ANNOUNCEMENT_URL_REFRESH_MS, ANNOUNCEMENT_URL_SECONDS } from '@/utils/storageLinks';
 import { Announcement } from '@/hooks/useAnnouncements';
 import { Button } from '@/components/ui/button';
 
@@ -12,18 +11,24 @@ export function AnnouncementAttachment({ announcement }: { announcement: Announc
   const { user } = useAuth();
   const [imageError, setImageError] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [url, setUrl] = useState<string>();
   const isImage = announcement.attachment_type === 'image/png' || announcement.attachment_type === 'image/jpeg';
-  const { data: url, isLoading, error, refetch } = useQuery({
+  const { data: blob, isLoading, error, refetch } = useQuery({
     queryKey: ['announcement-file', user?.id, announcement.attachment_path],
     enabled: !!announcement.attachment_path,
-    staleTime: ANNOUNCEMENT_URL_REFRESH_MS,
-    refetchInterval: ANNOUNCEMENT_URL_REFRESH_MS,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from('avisos').createSignedUrl(announcement.attachment_path!, ANNOUNCEMENT_URL_SECONDS, isImage ? undefined : { download: announcement.attachment_name || 'aviso.pdf' });
-      if (error) throw error;
-      return data.signedUrl;
+      // O login é verificado em cada leitura; nenhum link de acesso fica sobrando para reutilizar.
+      const { data, error } = await supabase.storage.from('avisos').download(announcement.attachment_path!);
+      if (error || !data) throw error ?? new Error('Anexo não encontrado');
+      return data;
     },
   });
+  useEffect(() => {
+    if (!blob) return setUrl(undefined);
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [blob]);
   if (!announcement.attachment_path) return null;
   return (
     <div className="space-y-2 pt-2">
@@ -38,7 +43,7 @@ export function AnnouncementAttachment({ announcement }: { announcement: Announc
           <Button variant="outline" size="sm" className="max-w-full" onClick={() => setViewing(true)}>
             <FileText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">Ver PDF: {announcement.attachment_name}</span>
           </Button>
-          {url && <Button variant="ghost" size="sm" asChild><a href={url}><Download className="mr-2 h-4 w-4" />Baixar</a></Button>}
+          {url && <Button variant="ghost" size="sm" asChild><a href={url} download={announcement.attachment_name || 'aviso.pdf'}><Download className="mr-2 h-4 w-4" />Baixar</a></Button>}
         </div>
       )}
       {!isImage && (

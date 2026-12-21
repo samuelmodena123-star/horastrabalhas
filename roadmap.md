@@ -21,3 +21,4 @@
 - [ ] Tema claro/escuro
 - [x] Telas de Atestados na Administração e Meus atestados no Registrar integradas
 - [x] Nome e ícone do app ("Ponto Fiscal", logo MA Setor Fiscal)
+- [ ] Concluir os 29 achados de segurança restantes; depende da reconciliação do histórico de migrações do banco, que atualmente bloqueia novas regras.

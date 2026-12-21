@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
   const { data: me } = await admin.from('profiles').select('name, approval_status, active').eq('user_id', user.id).maybeSingle();
   const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', user.id);
   const isAdmin = (roles ?? []).some(r => r.role === 'admin');
-  if (!isAdmin && (me?.approval_status !== 'aprovado' || !me?.active)) return json({ error: 'Cadastro não aprovado.' }, 403);
+  // O papel de administrador não mantém acesso depois que a conta é desativada ou perde a aprovação.
+  if (me?.approval_status !== 'aprovado' || !me?.active) return json({ error: 'Cadastro não aprovado.' }, 403);
 
   const body = await req.json().catch(() => ({}));
 
