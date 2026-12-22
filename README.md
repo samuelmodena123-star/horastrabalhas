@@ -474,10 +474,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0027 | Escala da equipe traz a função de cada pessoa (para o filtro Analistas / Assistentes) |
 | 0028 | Jornada de 42h (fim da escala 6x1) a partir de 16/12/2026, com histórico: os dias anteriores continuam com 44h |
 | 0029 | Férias: tabela `vacations`, botão **Lançar férias** (marca os dias, tira da escala e manda o aviso “Boas férias!” à pessoa) e **cancelar férias** |
+| 0030 | Feriados automáticos: nacionais, de Rondônia (04/01 e 18/06) e de Porto Velho (24/01 e 02/10), de 2025 a 2035. Feriado vira folga na escala; pontos facultativos vêm desligados; a gestão ajusta em **Administração → Feriados** |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0028, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0029.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0028, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0030.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 

@@ -193,6 +193,33 @@ export type Database = {
           },
         ]
       }
+      holidays: {
+        Row: {
+          active: boolean
+          date: string
+          name: string
+          scope: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          active?: boolean
+          date: string
+          name: string
+          scope?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          date?: string
+          name?: string
+          scope?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       hour_bank_adjustments: {
         Row: {
           created_at: string
@@ -940,6 +967,7 @@ export type Database = {
         }
         Returns: Json
       }
+      seed_holidays: { Args: { p_year: number }; Returns: number }
       resolve_schedule_days: {
         Args: { p_from: string; p_to: string; p_users: string[] }
         Returns: {

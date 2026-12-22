@@ -15,6 +15,7 @@ import { buildMirrorRows, mirrorTotals } from '@/utils/mirrorUtils';
 import { calculatePayrollHours } from '@/utils/payrollHours';
 import { describeAdjustment, useBankAdjustments, useHourBankAt, useHourBankBefore } from '@/hooks/useHourBank';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { useHolidays } from '@/hooks/useHolidays';
 import { PayrollPeriodSelector } from './PayrollPeriodSelector';
 import { RhMirrorCheck } from './RhMirrorCheck';
 import { CalendarCheck2, TrendingUp, TrendingDown, CheckCircle2, Lock, Info } from 'lucide-react';
@@ -50,6 +51,8 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
   const { profile, user } = useAuth();
   // Escala do colaborador no período (define a jornada esperada de cada dia).
   const { forUser } = useScheduleDays(start, end);
+  // Nome do feriado no dia (a escala já não cobra horas nele).
+  const { byDate: holidays } = useHolidays(start, end);
   const schedule = forUser(user?.id);
   // PDF e Excel só são carregados ao exportar, para a tela abrir mais rápido.
   const exportIndividual = async (kind: 'pdf' | 'excel') => {
@@ -260,9 +263,13 @@ export function TimeMirror({ records, initialPeriod, employeeName, compensation 
                     </Badge>
                   ) : row.beforeStart ? (
                     <span className="text-xs text-muted-foreground">Antes do início</span>
+                  ) : holidays.get(row.date) ? (
+                    <Badge variant="secondary" className={cn("text-xs", DAY_TYPE_COLORS.holiday)} title={holidays.get(row.date)!.name}>
+                      Feriado · {holidays.get(row.date)!.name}
+                    </Badge>
                   ) : row.isFuture ? (
                     <span className="text-xs text-muted-foreground">—</span>
-                  ) : isWeekend ? (
+                  ) : isWeekend || row.expected === 0 ? (
                     <span className="text-xs text-muted-foreground">Folga</span>
                   ) : (
                     <Badge variant="outline" className="text-xs text-destructive border-destructive/30">

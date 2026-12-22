@@ -1,6 +1,6 @@
 import { TimeRecord } from '@/types/timeRecord';
 import { getDayOfWeek } from './timeUtils';
-import { expectedMinutesOn, isBeforeTrackingStart, ScheduleLookup } from './schedule';
+import { expectedMinutesOn, isBeforeTrackingStart, regularMinutesOn, ScheduleLookup } from './schedule';
 
 const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -11,7 +11,8 @@ function weekMinutesBefore(sunday: string, compensation: boolean, schedule?: Sch
   for (let i = 6; i >= 1; i--) {
     const d = new Date(day);
     d.setDate(day.getDate() - i);
-    total += expectedMinutesOn(isoDate(d), compensation, schedule);
+    // Feriado na semana não diminui o DSR: conta a jornada que o dia teria.
+    total += regularMinutesOn(isoDate(d), compensation, schedule);
   }
   return total;
 }
@@ -40,10 +41,11 @@ export function calculatePayrollHours(records: TimeRecord[], start: string, end:
     const weekday = getDayOfWeek(date);
     const record = records.find(r => r.date === date);
     const expected = expectedMinutesOn(date, compensation, schedule);
-    const holiday = record?.dayType === 'holiday' || record?.dayType === 'holiday_work';
+    // Feriado marcado no ponto ou feriado do calendário (0030), que a escala já trata como folga.
+    const holiday = record?.dayType === 'holiday' || record?.dayType === 'holiday_work' || schedule?.(date)?.source === 'feriado';
     // Domingo e feriado na mesma data não duplicam o descanso.
     if (weekday === 0) rest += weekMinutesBefore(date, compensation, schedule) / 6;
-    else if (holiday) rest += expected;
+    else if (holiday) rest += regularMinutesOn(date, compensation, schedule);
     const worked = Math.max(0, record?.totalMinutes || 0);
     if (record?.dayType === 'compensation') compensated += expected;
     if (record?.dayType === 'holiday_work') holiday100 += worked;

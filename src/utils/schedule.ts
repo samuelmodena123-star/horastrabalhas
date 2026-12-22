@@ -15,8 +15,10 @@ export interface DaySchedule {
   /**
    * De onde veio: ajuste do dia, escala da semana, escala padrão, regra antiga (sem escala)
    * ou "antes do início da contagem" (dia anterior à criação da conta: não conta horas).
+   * "feriado": seria dia de trabalho, mas é feriado ligado (0030); os horários da escala continuam
+   * na linha só para o cálculo do repouso remunerado.
    */
-  source: 'ajuste' | 'semana' | 'padrao' | 'regra_geral' | 'antes_do_inicio';
+  source: 'ajuste' | 'semana' | 'padrao' | 'regra_geral' | 'antes_do_inicio' | 'feriado';
 }
 
 /**
@@ -35,6 +37,20 @@ export const STANDARD_ENTRY = '08:00';
 export function expectedMinutesOn(date: string, compensation = false, schedule?: ScheduleLookup): number {
   const day = schedule?.(date);
   if (day) return day.expectedMinutes;
+  const weekday = getDayOfWeek(date);
+  if (weekday === 0) return 0;
+  return getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation, date);
+}
+
+/**
+ * Jornada "de costume" da data, ignorando o feriado: num feriado o banco devolve 0 esperado,
+ * mas o repouso remunerado do feriado (e o DSR da semana) usa a jornada que o dia teria.
+ * Com escala, vem dos horários do dia; sem escala (regra geral), da jornada geral da data.
+ */
+export function regularMinutesOn(date: string, compensation = false, schedule?: ScheduleLookup): number {
+  const day = schedule?.(date);
+  if (day?.source !== 'feriado') return expectedMinutesOn(date, compensation, schedule);
+  if (day.entry1) return scheduledDayMinutes({ ...day, works: true });
   const weekday = getDayOfWeek(date);
   if (weekday === 0) return 0;
   return getExpectedMinutesForDay(weekday === 6 ? 'saturday' : 'work', compensation, date);
@@ -76,7 +92,7 @@ export function toDaySchedule(row: {
     entry1: row.entry1, exit1: row.exit1, entry2: row.entry2, exit2: row.exit2,
     expectedMinutes: row.expected_minutes,
     punches: row.punches === 2 ? 2 : 4,
-    source: (['ajuste', 'semana', 'padrao', 'regra_geral', 'antes_do_inicio'] as const).find(s => s === row.source) ?? 'regra_geral',
+    source: (['ajuste', 'semana', 'padrao', 'regra_geral', 'antes_do_inicio', 'feriado'] as const).find(s => s === row.source) ?? 'regra_geral',
   };
 }
 
@@ -130,6 +146,7 @@ export function mondayOf(date: string): string {
 export function dayLabel(day: { date: string; works: boolean; source: string }): string | undefined {
   if (day.source === 'ajuste') return 'Ajuste do dia';
   if (day.source === 'antes_do_inicio') return 'Antes do início';
+  if (day.source === 'feriado') return 'Feriado';
   if (day.source !== 'semana') return undefined;
   const weekday = new Date(day.date + 'T00:00:00').getDay();
   if (weekday === 6 && day.works) return 'Plantão';

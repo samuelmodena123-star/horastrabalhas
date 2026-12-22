@@ -14,6 +14,8 @@ export interface MirrorRow {
   isFuture: boolean;
   /** Antes do início da contagem (criação da conta): aparece, mas não entra nos totais. */
   beforeStart: boolean;
+  /** Feriado do calendário que a escala tratou como folga (0030). */
+  holiday?: boolean;
 }
 
 const iso = (d: Date) =>
@@ -35,9 +37,10 @@ export function buildMirrorRows(
     const worked = record?.totalMinutes || 0;
     const isFuture = date > today;
     const beforeStart = isBeforeTrackingStart(date, schedule);
+    const holiday = schedule?.(date)?.source === 'feriado';
     list.push({
       date, weekday, record, expected: beforeStart ? 0 : expected, worked,
-      balance: isFuture || beforeStart ? 0 : worked - expected, isFuture, beforeStart,
+      balance: isFuture || beforeStart ? 0 : worked - expected, isFuture, beforeStart, holiday,
     });
     cursor.setDate(cursor.getDate() + 1);
   }
@@ -73,7 +76,7 @@ export function fmtDateBR(d: string) {
 export function mirrorRowToCells(r: MirrorRow): string[] {
   const rec = r.record;
   const tipo = rec ? DAY_TYPE_LABELS[rec.dayType]
-    : r.beforeStart ? 'Antes do início' : r.isFuture ? '' : r.expected === 0 ? 'Folga' : 'Sem registro';
+    : r.beforeStart ? 'Antes do início' : r.holiday ? 'Feriado' : r.isFuture ? '' : r.expected === 0 ? 'Folga' : 'Sem registro';
   return [
     `${WEEKDAYS[r.weekday]} ${fmtDateBR(r.date).slice(0, 5)}`,
     tipo,
