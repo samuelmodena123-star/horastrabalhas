@@ -9,6 +9,7 @@ import { DayType, TimeRecord } from '@/types/timeRecord';
 import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime } from '@/utils/timeUtils';
 import { expectedMinutesOn, punchesOn } from '@/utils/schedule';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
+import { useHolidays } from '@/hooks/useHolidays';
 import { useAuth } from '@/hooks/useAuth';
 import { RecordHistory } from './RecordHistory';
 import { AdjustmentRequest } from './AdjustmentRequest';
@@ -52,6 +53,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
   const { forUser } = useScheduleDays(selectedDate, selectedDate);
   const schedule = forUser(user?.id);
   const daySchedule = schedule?.(selectedDate);
+  const holiday = useHolidays(selectedDate, selectedDate).byDate.get(selectedDate);
   const fields = punchFields(dayType, punchesOn(selectedDate, schedule));
   const next = fields.find(field => !existingRecord?.[field]);
   const today = selectedDate === getPunchToday(new Date(now));
@@ -97,7 +99,13 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
           {/* Só o admin escolhe o tipo do dia (atestado, feriado...). O banco também bloqueia isso para funcionários. */}
           <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving || !isAdmin} readOnly={!isAdmin} />{!isAdmin && <p className="text-xs text-muted-foreground">Feriado, férias, atestado e compensação são lançados pelo administrador.</p>}</div>
-          {daySchedule && !daySchedule.works && (dayType === 'work' || dayType === 'saturday') && (
+          {holiday && (
+            <p className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm">
+              <strong>Feriado: {holiday.name}.</strong>{' '}
+              {daySchedule?.works ? 'Você está de plantão pela escala.' : 'Não precisa bater ponto. Se trabalhar, as horas contam como extra.'}
+            </p>
+          )}
+          {!holiday && daySchedule && !daySchedule.works && (dayType === 'work' || dayType === 'saturday') && (
             <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">Folga pela escala. Se você trabalhar hoje, as horas contam como extra.</p>
           )}
           {daySchedule?.works && daySchedule.entry1 && (

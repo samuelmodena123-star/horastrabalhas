@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { calculatePayrollHours } from './payrollHours';
 import { calculateWorkedMinutes, setWorkSchedule, setWorkweekHistory } from './timeUtils';
 import { TimeRecord } from '@/types/timeRecord';
+import type { DaySchedule, ScheduleLookup } from './schedule';
 
 afterEach(() => { setWorkSchedule(2640, 240); setWorkweekHistory([]); });
 const record = (date: string, dayType: TimeRecord['dayType'], totalMinutes: number): TimeRecord => ({ id: date, date, dayType, totalMinutes });
@@ -35,3 +36,29 @@ describe('horas por categoria', () => {
     expect(calculatePayrollHours([], '2026-12-27', '2026-12-27', '2026-12-27').rest).toBe(420);
   });
 });
+
+// Escala vinda do banco com o Natal (sexta 25/12/2026) como feriado do calendário (0030).
+const day = (date: string, over: Partial<DaySchedule> = {}): DaySchedule => ({
+  userId: 'u', date, works: true, entry1: '08:00', exit1: '12:00', entry2: '13:36', exit2: '18:00',
+  expectedMinutes: 504, punches: 4, source: 'padrao', ...over,
+});
+const weekWithChristmas: ScheduleLookup = date => {
+  const weekday = new Date(date + 'T00:00:00').getDay();
+  if (weekday === 0 || weekday === 6) return day(date, { works: false, entry1: null, exit1: null, entry2: null, exit2: null, expectedMinutes: 0 });
+  if (date === '2026-12-25') return day(date, { works: false, expectedMinutes: 0, source: 'feriado' });
+  return day(date);
+};
+
+describe('feriado do calendário', () => {
+  it('feriado sem ponto lançado conta como repouso remunerado com a jornada do dia', () => {
+    expect(calculatePayrollHours([], '2026-12-25', '2026-12-25', '2026-12-25', false, weekWithChristmas).rest).toBe(504);
+  });
+  it('feriado na semana não diminui o DSR do domingo (42h ÷ 6 = 7h)', () => {
+    expect(calculatePayrollHours([], '2026-12-27', '2026-12-27', '2026-12-27', false, weekWithChristmas).rest).toBe(420);
+  });
+  it('trabalhou no feriado sem a gestão reclassificar: tudo vira extra', () => {
+    expect(calculatePayrollHours([record('2026-12-25', 'work', 240)], '2026-12-25', '2026-12-25', '2026-12-25', false, weekWithChristmas))
+      .toMatchObject({ normal: 0, overtime: 240, rest: 504 });
+  });
+});
+

@@ -22,6 +22,7 @@ import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
 import { MySchedule } from '@/components/MySchedule';
+import { LiveClock } from '@/components/LiveClock';
 import { PunchReminders } from '@/components/PunchReminders';
 import { usePunchReminders } from '@/hooks/usePunchReminders';
 import { getPunchToday } from '@/utils/punchRules';
@@ -153,6 +154,8 @@ const Index = () => {
 
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">
+                {/* Mesmo horário que o "Registrar agora" grava. */}
+                <LiveClock compact />
                 <div>
                   <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Selecionar Data

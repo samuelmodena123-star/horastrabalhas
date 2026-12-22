@@ -22,12 +22,12 @@ SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a
 SELECT pg_temp.confere('Gestão não lança fim antes do início', pg_temp.tentar($q$SELECT public.register_vacation('00000000-0000-0000-0000-00000000000b', '2027-01-10', '2027-01-04')$q$), 'BLOQUEOU');
 SELECT pg_temp.confere('Gestão não lança mais de 60 dias de uma vez', pg_temp.tentar($q$SELECT public.register_vacation('00000000-0000-0000-0000-00000000000b', '2027-01-01', '2027-03-15')$q$), 'BLOQUEOU');
 
--- 04/01 (segunda) a 17/01/2027 (domingo): 10 dias úteis.
+-- 04/01 (segunda) a 17/01/2027 (domingo): 10 dias úteis, mas 04/01 é feriado de Rondônia (0030): 9 viram férias.
 CREATE TEMP TABLE r AS SELECT public.register_vacation('00000000-0000-0000-0000-00000000000b', '2027-01-04', '2027-01-17', 'Férias de janeiro') AS j;
-SELECT pg_temp.confere('Marcou os 10 dias úteis como férias', (SELECT j ->> 'marked' FROM r), '10');
+SELECT pg_temp.confere('Marcou os 9 dias úteis (04/01 é feriado)', (SELECT j ->> 'marked' FROM r), '9');
 SELECT pg_temp.confere('Nenhum dia pulado', (SELECT j -> 'skipped' FROM r)::text, '[]');
 SELECT pg_temp.confere('Volta na segunda 18/01/2027', (SELECT j ->> 'back' FROM r), '2027-01-18');
-SELECT pg_temp.confere('Ponto: 10 dias com tipo Férias', (SELECT count(*) FROM public.time_records WHERE user_id = '00000000-0000-0000-0000-00000000000b' AND day_type = 'vacation')::text, '10');
+SELECT pg_temp.confere('Ponto: 9 dias com tipo Férias', (SELECT count(*) FROM public.time_records WHERE user_id = '00000000-0000-0000-0000-00000000000b' AND day_type = 'vacation')::text, '9');
 SELECT pg_temp.confere('Escala: os 14 dias viram folga (Férias)', (SELECT count(*) FROM public.schedule_overrides WHERE user_id = '00000000-0000-0000-0000-00000000000b' AND NOT works AND note = 'Férias')::text, '14');
 RESET ROLE;
 SELECT pg_temp.confere('Nas férias a escala não espera nenhuma hora', (SELECT sum(expected_minutes) FROM public.resolve_schedule_days(ARRAY['00000000-0000-0000-0000-00000000000b'::uuid], '2027-01-04', '2027-01-17'))::text, '0');
@@ -61,7 +61,7 @@ SELECT pg_temp.confere('Cancelar tira os dias de férias do ponto', (SELECT coun
 SELECT pg_temp.confere('Cancelar devolve a escala normal', (SELECT count(*) FROM public.schedule_overrides WHERE user_id = '00000000-0000-0000-0000-00000000000b')::text, '0');
 SELECT pg_temp.confere('Cancelar apaga a mensagem de boas férias', (SELECT count(*) FROM public.announcements WHERE target_user = '00000000-0000-0000-0000-00000000000b')::text, '0');
 RESET ROLE;
-SELECT pg_temp.confere('Escala volta a esperar as 10 jornadas', (SELECT count(*) FROM public.resolve_schedule_days(ARRAY['00000000-0000-0000-0000-00000000000b'::uuid], '2027-01-04', '2027-01-17') WHERE works)::text, '10');
+SELECT pg_temp.confere('Escala volta a esperar as 9 jornadas (sem o feriado)', (SELECT count(*) FROM public.resolve_schedule_days(ARRAY['00000000-0000-0000-0000-00000000000b'::uuid], '2027-01-04', '2027-01-17') WHERE works)::text, '9');
 SET ROLE authenticated;
 
 -- O silêncio vale só durante o lançamento: um ajuste comum depois continua avisando.

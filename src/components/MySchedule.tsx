@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import { dayLabel } from '@/utils/schedule';
 import { describeDbError } from '@/utils/dbErrors';
 import { useVacations, vacationOn } from '@/hooks/useVacations';
+import { useHolidays } from '@/hooks/useHolidays';
+import { holidaysBetween } from '@/utils/holidays';
 
 const addDays = (date: string, days: number) => {
   const d = new Date(date + 'T00:00:00');
@@ -38,6 +40,10 @@ export function MySchedule() {
   const { vacations } = useVacations();
   const nextVacation = vacations.filter(v => v.userId === user?.id && v.end >= today).sort((a, b) => a.start.localeCompare(b.start))[0];
 
+  // Feriados: o nome no dia e o próximo da lista (busca 3 meses, para o aviso valer mesmo longe).
+  const { holidays, byDate: holidayOn } = useHolidays(today, addDays(today, 90));
+  const nextHoliday = holidaysBetween(holidays, today, addDays(today, 90))[0];
+
   const generalOnly = upcoming.length > 0 && upcoming.every(d => d.source === 'regra_geral');
 
   return (
@@ -56,9 +62,17 @@ export function MySchedule() {
             {nextVacation.start <= today ? 'Você está de férias' : 'Suas férias'}: <span className="num">{fmtDateBR(nextVacation.start)} a {fmtDateBR(nextVacation.end)}</span>.
           </p>
         )}
+        {nextHoliday && (
+          <p className="text-xs text-muted-foreground">
+            Próximo feriado: <span className="num text-foreground">{WEEKDAYS[new Date(nextHoliday.date + 'T00:00:00').getDay()]} {fmtDateBR(nextHoliday.date).slice(0, 5)}</span> · {nextHoliday.name}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {upcoming.map(d => {
             const onVacation = !!vacationOn(vacations, user?.id, d.date);
+            const holiday = holidayOn.get(d.date);
+            // Feriado com plantão marcado pela gestão continua dia de trabalho: o selo avisa.
+            const label = onVacation ? undefined : holiday ? (d.works ? 'Plantão no feriado' : 'Feriado') : dayLabel(d);
             return (
             <div key={d.date} className={cn('rounded-md border p-2 text-xs', d.date === today && 'border-primary', !d.works && 'bg-muted/50')}>
               <div className="flex items-center justify-between font-medium">
@@ -74,8 +88,8 @@ export function MySchedule() {
                   ) : <div className="text-muted-foreground">Jornada geral</div>}
                   <div className="text-muted-foreground">{formatMinutesToTime(d.expectedMinutes)}</div>
                 </>
-              ) : <div className="text-muted-foreground">{onVacation ? 'Férias' : 'Folga'}</div>}
-              {!onVacation && dayLabel(d) && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{dayLabel(d)}</Badge>}
+              ) : <div className="text-muted-foreground">{onVacation ? 'Férias' : holiday ? holiday.name : 'Folga'}</div>}
+              {label && <Badge variant="secondary" className="mt-1 px-1 py-0 text-[10px]">{label}</Badge>}
             </div>
             );
           })}

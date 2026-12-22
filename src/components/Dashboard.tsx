@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LiveClock } from '@/components/LiveClock';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -118,13 +119,16 @@ export function Dashboard({ records }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">
-          Olá, {profile?.name?.split(' ')[0] || 'colaborador'}!
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento em {formatShortDate(end)}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">
+            Olá, {profile?.name?.split(' ')[0] || 'colaborador'}!
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento em {formatShortDate(end)}
+          </p>
+        </div>
+        <LiveClock />
       </div>
 
       <div className={`grid gap-4 sm:grid-cols-2 ${2 + Number(showRanking) + Number(showTasks) === 4 ? 'lg:grid-cols-4' : 2 + Number(showRanking) + Number(showTasks) === 3 ? 'lg:grid-cols-3' : ''}`}>
