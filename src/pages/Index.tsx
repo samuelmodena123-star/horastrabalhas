@@ -140,27 +140,30 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="dashboard" className="space-y-6 mt-0">
-            <AnnouncementsBoard />
-            <Dashboard key={revision} records={records} />
+            {/* O mural fica dentro do Início, logo abaixo de saldo e atrasos (o Dashboard decide a posição). */}
+            <Dashboard key={revision} records={records} board={<AnnouncementsBoard />} />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">
-            <AnnouncementsBoard />
-            <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} weekDate={week.start} />
-            <PunchReminders {...reminders} />
-            <PushToggle />
-            <MySchedule />
-            <ScheduleRequestPanel />
-
-            <div className="grid lg:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                {/* Mesmo horário que o "Registrar agora" grava. */}
-                <LiveClock compact />
-                <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
-                    Selecionar Data
-                  </label>
-                  <DatePicker date={selectedDate} onSelect={setSelectedDate} />
+            {/*
+              Ordem pensada para quem abre a aba para bater ponto:
+              1. relógio, data e batida (o que se faz todo dia) logo no topo;
+              2. ao lado (no celular, logo abaixo): meta da semana, escala e pedidos de folga;
+              3. depois o histórico do mês e os atestados;
+              4. por último, as preferências de aviso no celular, que se ligam uma vez só.
+              O mural não aparece aqui: está no Início, e o sininho avisa de qualquer tela.
+            */}
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+              <section className="space-y-4" aria-label="Registrar ponto">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  {/* Mesmo horário que o "Registrar agora" grava. */}
+                  <LiveClock compact />
+                  <div className="min-w-[14rem] flex-1 sm:max-w-xs">
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                      Selecionar Data
+                    </label>
+                    <DatePicker date={selectedDate} onSelect={setSelectedDate} />
+                  </div>
                 </div>
 
                 <TimeRecordForm
@@ -172,36 +175,48 @@ const Index = () => {
                   isAdmin={isAdmin}
                   compensation={profile?.saturday_compensation || false}
                 />
-              </div>
+              </section>
 
-              <div className="space-y-4">
-                <Card className="shadow-card">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center gap-3">
-                        <span>Registros do Período</span>
-                      </CardTitle>
-                    </div>
-                    <PayrollPeriodSelector
-                      year={viewMonth.year}
-                      month={viewMonth.month}
-                      onChange={(year, month) => setViewMonth({ year, month })}
-                    />
-                  </CardHeader>
-                  <CardContent>
-                    <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} />
-                    <div className="mt-6">
-                      <RecordsList
-                        records={monthRecords}
-                        onSelectDate={setSelectedDate}
-                        selectedDate={selectedDate}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
+              <div className="space-y-6">
+                <WeeklyProgress currentMinutes={weeklyTotal} targetMinutes={weeklyTarget} fromSchedule={usesSchedule} weekDate={week.start} />
+                <MySchedule narrow />
+                <ScheduleRequestPanel />
               </div>
             </div>
+
+            <Card className="shadow-card">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-3">
+                    <span>Registros do Período</span>
+                  </CardTitle>
+                </div>
+                <PayrollPeriodSelector
+                  year={viewMonth.year}
+                  month={viewMonth.month}
+                  onChange={(year, month) => setViewMonth({ year, month })}
+                />
+              </CardHeader>
+              <CardContent>
+                <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} />
+                <div className="mt-6">
+                  <RecordsList
+                    records={monthRecords}
+                    onSelectDate={date => { setSelectedDate(date); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    selectedDate={selectedDate}
+                  />
+                </div>
+              </CardContent>
+            </Card>
             <MedicalCertificates />
+
+            <section className="space-y-2" aria-label="Avisos no celular">
+              <h3 className="label-caps">Avisos no celular</h3>
+              <div className="grid gap-3 md:grid-cols-2">
+                <PunchReminders {...reminders} />
+                <PushToggle />
+              </div>
+            </section>
           </TabsContent>
 
           <TabsContent value="mirror" className="mt-0">

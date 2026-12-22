@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LiveClock } from '@/components/LiveClock';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,9 +34,11 @@ interface TaskRow {
 
 interface Props {
   records: TimeRecord[];
+  /** Mural de avisos: vai logo abaixo de saldo e atrasos. */
+  board?: ReactNode;
 }
 
-export function Dashboard({ records }: Props) {
+export function Dashboard({ records, board }: Props) {
   const { user, profile, isAdmin } = useAuth();
   const { employees } = useEmployees();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
@@ -183,7 +185,10 @@ export function Dashboard({ records }: Props) {
         </Card>}
       </div>
 
-      {/* Escala da equipe logo abaixo dos números: é o que todos consultam ao abrir o app. */}
+      {/* Mural depois dos números: o "Olá" e o relógio abrem a tela, os avisos vêm em seguida. */}
+      {board}
+
+      {/* Escala da equipe: é o que todos consultam ao abrir o app. */}
       <TeamSchedule />
 
       {showRanking && <Card className="shadow-card">

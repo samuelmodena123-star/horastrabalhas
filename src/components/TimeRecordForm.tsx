@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TimeInput } from './TimeInput';
 import { DayTypeSelector } from './DayTypeSelector';
-import { DayType, TimeRecord } from '@/types/timeRecord';
+import { DayType, TimeRecord, DAY_TYPE_LABELS } from '@/types/timeRecord';
 import { formatDate, isSaturday, isSunday, calculateWorkedMinutes, formatMinutesToTime } from '@/utils/timeUtils';
 import { expectedMinutesOn, punchesOn } from '@/utils/schedule';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
@@ -98,7 +98,10 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
       <CardContent>
         <form onSubmit={e => { e.preventDefault(); void persist(values); }} className="space-y-5">
           {/* Só o admin escolhe o tipo do dia (atestado, feriado...). O banco também bloqueia isso para funcionários. */}
-          <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving || !isAdmin} readOnly={!isAdmin} />{!isAdmin && <p className="text-xs text-muted-foreground">Feriado, férias, atestado e compensação são lançados pelo administrador.</p>}</div>
+          {/* Para quem não é gestão o tipo do dia é só informação: uma linha, em vez dos botões. */}
+          {isAdmin
+            ? <div className="space-y-3"><Label>Tipo do Dia</Label><DayTypeSelector value={dayType} onChange={value => { setDayType(value); setValues({}); }} isSaturday={saturday} disabled={saving} /></div>
+            : <p className="text-sm text-muted-foreground">Tipo do dia: <strong className="text-foreground">{DAY_TYPE_LABELS[dayType]}</strong>. Feriado, férias, atestado e compensação são lançados pela gestão.</p>}
           {holiday && (
             <p className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm">
               <strong>Feriado: {holiday.name}.</strong>{' '}
@@ -116,6 +119,8 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
               <p>{next ? <>Próxima batida: <strong>{labels[next]}</strong></> : 'Todas as batidas do dia foram registradas.'}</p>
               {!isAdmin && <p className="text-xs text-muted-foreground">Correção por {punchEditToleranceMinutes} minutos após salvar cada batida. Depois, apenas o administrador. Horário: UTC−4.</p>}
             </div>
+            {/* A ação do dia a dia logo abaixo de "Próxima batida", antes dos campos de horário. */}
+            {next && !locked && <Button type="button" size="lg" className="w-full gap-2" disabled={saving} onClick={() => { const updated = { ...values, [next]: getPunchTime() }; setValues(updated); void persist(updated); }}><Clock className="h-4 w-4" />Registrar agora · {labels[next]}</Button>}
             <div className={cn('grid gap-4', fields.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2')}>
               {fields.map(field => <div key={field} className="space-y-1"><TimeInput label={labels[field]} value={values[field] || ''} onChange={value => setValues(previous => ({ ...previous, [field]: value }))} disabled={saving || !editable(field)} />
                 {existingRecord?.[field] && <p className={cn('text-xs', editable(field) ? 'text-primary' : 'text-muted-foreground')}>{editable(field) ? 'Correção liberada' : 'Horário protegido'}</p>}
@@ -127,7 +132,6 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
               <div className={cn('flex justify-between font-semibold', balance >= 0 ? 'text-success' : 'text-destructive')}><span>{dayType === 'holiday_work' ? 'Feriado trabalhado · 100%' : balance >= 0 ? 'Saldo positivo / extras' : 'Saldo negativo / faltantes'}</span><span className="num">{balance >= 0 ? '+' : '−'}{formatMinutesToTime(Math.abs(balance))}</span></div>
               {!complete && <p className="text-xs text-muted-foreground">Saldo parcial: considera somente os períodos encerrados, sem contar o tempo em andamento.</p>}
             </div>
-            {next && !locked && <Button type="button" variant="outline" className="w-full gap-2" disabled={saving} onClick={() => { const updated = { ...values, [next]: getPunchTime() }; setValues(updated); void persist(updated); }}><Clock className="h-4 w-4" />Registrar agora · {labels[next]}</Button>}
           </> : <p className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">Não é necessário registrar horários para este tipo de dia.</p>}
           <div className="space-y-2"><Label htmlFor="record-observation">Observação (opcional)</Label><Textarea id="record-observation" value={observation} onChange={e => setObservation(e.target.value)} placeholder="Adicione uma observação se necessário..." rows={2} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
           {locked ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />{!today ? 'Somente o administrador pode alterar outros dias.' : 'Horários protegidos. Solicite alterações ao administrador.'}</p> : <Button type="submit" disabled={saving || (!!existingRecord && !hasChanges)} className="w-full gap-2"><Save className="h-4 w-4" />{saving ? 'Salvando...' : existingRecord ? 'Salvar batida / correção' : 'Salvar Registro'}</Button>}

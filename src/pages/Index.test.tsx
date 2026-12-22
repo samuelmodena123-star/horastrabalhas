@@ -76,7 +76,9 @@ describe('registro de ponto', () => {
   it('só o administrador escolhe feriado, férias ou atestado', async () => {
     renderIndex();
     await openRegister();
-    expect(await screen.findByRole('button', { name: 'Dia Útil' })).toBeTruthy();
+    // Para o colaborador o tipo do dia é só uma linha de informação, sem botões.
+    expect(await screen.findByText('Dia Útil')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dia Útil' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Feriado trabalhado/ })).toBeNull();
     cleanup();
     db.isAdmin = true;
