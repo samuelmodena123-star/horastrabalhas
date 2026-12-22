@@ -25,7 +25,8 @@ const addDays = (date: string, days: number) => {
  * Aparece sempre: sem escala cadastrada, avisa que vale a jornada geral; se a busca falhar,
  * mostra o erro (antes o quadro sumia e parecia que a escala tinha desaparecido).
  */
-export function MySchedule() {
+/** `narrow`: em meia coluna (aba Registrar no computador), no máximo 4 dias por linha. */
+export function MySchedule({ narrow = false }: { narrow?: boolean }) {
   const { user } = useAuth();
   const today = getPunchToday();
   const until = addDays(today, 13);
@@ -67,7 +68,7 @@ export function MySchedule() {
             Próximo feriado: <span className="num text-foreground">{WEEKDAYS[new Date(nextHoliday.date + 'T00:00:00').getDay()]} {fmtDateBR(nextHoliday.date).slice(0, 5)}</span> · {nextHoliday.name}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <div className={cn('grid grid-cols-2 gap-2 sm:grid-cols-4', !narrow && 'lg:grid-cols-7')}>
           {upcoming.map(d => {
             const onVacation = !!vacationOn(vacations, user?.id, d.date);
             const holiday = holidayOn.get(d.date);
