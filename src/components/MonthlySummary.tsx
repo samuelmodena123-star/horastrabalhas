@@ -1,15 +1,18 @@
 import { TimeRecord } from '@/types/timeRecord';
 import { formatMinutesToTime } from '@/utils/timeUtils';
+import { countHolidayAndMedicalDays } from '@/utils/holidays';
 
 interface MonthlySummaryProps {
   records: TimeRecord[];
   totalMinutes: number;
+  /** Feriados automáticos do período em que a pessoa trabalharia (vêm da escala). */
+  holidayDates?: string[];
 }
 
-export function MonthlySummary({ records, totalMinutes }: MonthlySummaryProps) {
+export function MonthlySummary({ records, totalMinutes, holidayDates }: MonthlySummaryProps) {
   const workDays = records.filter(r => r.dayType === 'work' || r.dayType === 'saturday' || r.dayType === 'holiday_work').length;
-  const holidays = records.filter(r => r.dayType === 'holiday' || r.dayType === 'holiday_work').length;
-  const medicalDays = records.filter(r => r.dayType === 'medical').length;
+  // Antes contava só o que foi lançado à mão; feriado automático da escala ficava de fora.
+  const holidayAndMedical = countHolidayAndMedicalDays(records, holidayDates);
 
   const averageMinutes = workDays > 0 ? Math.round(totalMinutes / workDays) : 0;
 
@@ -19,7 +22,7 @@ export function MonthlySummary({ records, totalMinutes }: MonthlySummaryProps) {
     { label: 'Total', value: formatMinutesToTime(totalMinutes) },
     { label: 'Dias trabalhados', value: String(workDays) },
     { label: 'Média diária', value: formatMinutesToTime(averageMinutes) },
-    { label: 'Feriados e atestados', value: String(holidays + medicalDays) },
+    { label: 'Feriados e atestados', value: String(holidayAndMedical) },
   ];
 
   return (

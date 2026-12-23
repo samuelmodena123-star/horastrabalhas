@@ -24,3 +24,19 @@ export function activeByDate(list: Holiday[]): Map<string, Holiday> {
 export function holidaysBetween(list: Holiday[], from: string, to: string): Holiday[] {
   return list.filter(h => h.active && h.date >= from && h.date <= to).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/**
+ * Dias de "feriados e atestados" de um período, sem contar o mesmo dia duas vezes.
+ * Soma os dias lançados à mão (feriado, feriado trabalhado, atestado) e os feriados
+ * automáticos da escala (`holidayDates`: dias que seriam de trabalho mas caem em feriado).
+ */
+export function countHolidayAndMedicalDays(
+  records: { date: string; dayType: string }[],
+  holidayDates: string[] = [],
+): number {
+  const days = new Set(holidayDates);
+  for (const r of records) {
+    if (r.dayType === 'holiday' || r.dayType === 'holiday_work' || r.dayType === 'medical') days.add(r.date);
+  }
+  return days.size;
+}
