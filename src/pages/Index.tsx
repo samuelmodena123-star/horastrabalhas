@@ -104,7 +104,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
       
-      <main className="container max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <main className="container max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 py-6 space-y-6">
         <Tabs value={activeTab} onValueChange={changeTab} className="space-y-6">
           <TabsList className={`grid h-auto w-full grid-cols-2 ${tabColumns[validTabs.length]}`}>
             <TabsTrigger value="dashboard" className="gap-2">
@@ -160,7 +160,7 @@ const Index = () => {
                   <LiveClock compact />
                   <div className="min-w-[14rem] flex-1 sm:max-w-xs">
                     <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Selecionar Data
+                      Selecionar data
                     </label>
                     <DatePicker date={selectedDate} onSelect={setSelectedDate} />
                   </div>
@@ -188,7 +188,7 @@ const Index = () => {
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-3">
-                    <span>Registros do Período</span>
+                    <span>Registros do período</span>
                   </CardTitle>
                 </div>
                 <PayrollPeriodSelector

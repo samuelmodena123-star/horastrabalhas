@@ -61,14 +61,14 @@ export function AnnouncementsBoard() {
       <CardContent className="space-y-3">
         {loading ? <p className="text-sm text-muted-foreground">Carregando avisos...</p> : error ? <p className="text-sm text-destructive">Não foi possível carregar os avisos. <Button variant="link" size="sm" onClick={() => reload()}>Tentar novamente</Button></p> : (
           <>
-            {ordered.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{ordered.map(renderNotice)}</div>}
+            {ordered.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">{ordered.map(renderNotice)}</div>}
             {read.length > 0 && (
               <div>
                 <Button variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground" aria-expanded={showRead} onClick={() => setShowRead(v => !v)}>
                   <ChevronDown className={cn('h-4 w-4 transition-transform', showRead && 'rotate-180')} />
                   {showRead ? 'Esconder avisos lidos' : `Avisos lidos (${read.length})`}
                 </Button>
-                {showRead && <div className="mt-2 grid gap-3 sm:grid-cols-2">{read.map(renderNotice)}</div>}
+                {showRead && <div className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">{read.map(renderNotice)}</div>}
               </div>
             )}
           </>

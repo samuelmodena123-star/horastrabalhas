@@ -29,7 +29,7 @@ export function RecordsList({ records, onSelectDate, selectedDate }: RecordsList
           key={record.id}
           onClick={() => onSelectDate(record.date)}
           className={cn(
-            "w-full p-4 rounded-lg border transition-all duration-200 text-left",
+            "w-full p-4 lg:py-2.5 rounded-lg border transition-all duration-200 text-left",
             "hover:shadow-card-hover hover:border-primary/30",
             selectedDate === record.date 
               ? "border-primary bg-primary/5 shadow-card" 
@@ -44,7 +44,7 @@ export function RecordsList({ records, onSelectDate, selectedDate }: RecordsList
                 <div className="text-xs text-muted-foreground uppercase font-medium">
                   {WEEKDAYS[getDayOfWeek(record.date)]}
                 </div>
-                <div className="text-lg font-bold text-foreground">
+                <div className="text-lg lg:text-base font-bold text-foreground">
                   {formatShortDate(record.date)}
                 </div>
               </div>

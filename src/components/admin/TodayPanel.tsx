@@ -64,9 +64,9 @@ export function TodayPanel({ employees }: { employees: Employee[] }) {
         </Button>
       </div>
       {query.isError && <p className="text-sm text-destructive">{describeDbError(query.error)}</p>}
-      <div className="divide-y rounded-lg border">
+      <div className="grid gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-2">
         {people.map(({ e, record, status }) => (
-          <div key={e.user_id} className="flex items-center justify-between gap-2 p-2.5 text-sm">
+          <div key={e.user_id} className="flex items-center justify-between gap-2 bg-card p-2.5 text-sm">
             <div className="min-w-0">
               <div className="font-medium truncate">{e.name}</div>
               <div className="text-xs text-muted-foreground tabular-nums">
@@ -77,7 +77,9 @@ export function TodayPanel({ employees }: { employees: Employee[] }) {
             <Badge variant="outline" className={cn('shrink-0', TONE[status])}>{TODAY_LABELS[status]}</Badge>
           </div>
         ))}
-        {people.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">Nenhum colaborador ativo.</p>}
+        {/* Número ímpar de pessoas: completa a última linha para a grade não mostrar um buraco cinza. */}
+        {people.length % 2 === 1 && <div className="hidden bg-card lg:block" aria-hidden />}
+        {people.length === 0 && <p className="bg-card p-4 text-center text-sm text-muted-foreground lg:col-span-2">Nenhum colaborador ativo.</p>}
       </div>
     </div>
   );
