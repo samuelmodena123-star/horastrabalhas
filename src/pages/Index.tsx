@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { DatePicker } from '@/components/DatePicker';
@@ -10,7 +10,7 @@ import { MonthlySummary } from '@/components/MonthlySummary';
 import { TimeMirror } from '@/components/TimeMirror';
 import { useTimeRecords } from '@/hooks/useTimeRecords';
 import { useAuth } from '@/hooks/useAuth';
-import { getTodayDate, getPayrollPeriodForDate, getWeekBounds } from '@/utils/timeUtils';
+import { getTodayDate, getPayrollPeriod, getPayrollPeriodForDate, getWeekBounds } from '@/utils/timeUtils';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
 import { expectedMinutesOn } from '@/utils/schedule';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -90,6 +90,13 @@ const Index = () => {
     : undefined;
   const monthRecords = getRecordsForMonth(viewMonth.year, viewMonth.month, user?.id);
   const monthlyTotal = getMonthlyTotal(viewMonth.year, viewMonth.month, user?.id);
+  // Feriados automáticos do período escolhido: a escala do banco marca como "feriado" o dia
+  // que seria de trabalho (folga e dias antes do início da contagem não entram).
+  const viewPeriod = getPayrollPeriod(viewMonth.year, viewMonth.month);
+  const { days: viewDays } = useScheduleDays(viewPeriod.start, viewPeriod.end);
+  const viewHolidayDates = useMemo(() => viewDays
+    .filter(d => d.source === 'feriado' && d.date >= viewPeriod.start && d.date <= viewPeriod.end)
+    .map(d => d.date), [viewDays, viewPeriod.start, viewPeriod.end]);
 
   if (loading) {
     return (
@@ -198,7 +205,7 @@ const Index = () => {
                 />
               </CardHeader>
               <CardContent>
-                <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} />
+                <MonthlySummary records={monthRecords} totalMinutes={monthlyTotal} holidayDates={viewHolidayDates} />
                 <div className="mt-6">
                   <RecordsList
                     records={monthRecords}
