@@ -17,11 +17,14 @@ import { Employee, SECTOR_LABELS } from '@/hooks/useEmployees';
 import {
   formatMinutesToTime, getPayrollPeriod, getPayrollPeriodForDate,
   getTodayDate,
-  calculateWorkedMinutes,
+  calculateWorkedMinutes, formatShortDate, getDayOfWeek,
 } from '@/utils/timeUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
-import { buildMirrorRows } from '@/utils/mirrorUtils';
+import { buildMirrorRows, WEEKDAYS } from '@/utils/mirrorUtils';
+
+/** "Seg 23/11" em vez de "2026-11-23". */
+const shortDay = (date: string) => `${WEEKDAYS[getDayOfWeek(date)]} ${formatShortDate(date)}`;
 import { toast } from 'sonner';
 import {
   Search, Pencil, Trash2, Plus, ArrowLeft, ChevronRight, Clock,
@@ -141,7 +144,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Users className="h-4 w-4" /> Colaboradores ({filtered.length})
           </div>
-          <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+          <div className="grid gap-2 lg:grid-cols-2">
             {filtered.map(emp => {
               const positive = emp.balance >= 0;
               return (
@@ -217,14 +220,14 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
             </div>
           )}
 
-          <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+          <div className="grid gap-2 lg:grid-cols-2">
             {current?.records.length === 0 ? (
-              <p className="text-center text-muted-foreground py-6 text-sm">Nenhum registro neste período.</p>
+              <p className="text-center text-muted-foreground py-6 text-sm lg:col-span-2">Nenhum registro neste período.</p>
             ) : current?.records.map(record => (
               <div key={record.id} className="flex items-center justify-between p-3 rounded-lg border bg-card">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">{record.date}</span>
+                    <span className="num text-sm font-medium">{shortDay(record.date)}</span>
                     <Badge variant="secondary" className={`text-xs ${DAY_TYPE_COLORS[record.dayType]}`}>
                       {DAY_TYPE_LABELS[record.dayType]}
                     </Badge>
@@ -238,7 +241,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                 </div>
                 <div className="flex items-center gap-1">
                   {selected && <RecordHistory userId={selected.user_id} date={record.date} />}
-                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ponto de ${record.date}`} onClick={() => setEditing({ ...record })}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Editar ponto de ${shortDay(record.date)}`} onClick={() => setEditing({ ...record })}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
@@ -258,7 +261,7 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
       {/* Editar */}
       <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Editar Registro · {editing?.date}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Editar registro · {editing ? shortDay(editing.date) : ''}</DialogTitle></DialogHeader>
           {editing && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">

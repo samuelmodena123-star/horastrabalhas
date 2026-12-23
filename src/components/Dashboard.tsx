@@ -186,10 +186,14 @@ export function Dashboard({ records, board }: Props) {
       </div>
 
       {/* Mural depois dos números: o "Olá" e o relógio abrem a tela, os avisos vêm em seguida. */}
-      {board}
-
-      {/* Escala da equipe: é o que todos consultam ao abrir o app. */}
-      <TeamSchedule />
+      {/*
+        No PC largo, mural (3/5) e escala da equipe (2/5) lado a lado: os dois cabem na primeira tela.
+        Sem avisos o mural some (empty:hidden) e a escala ocupa a linha toda.
+      */}
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <div className="min-w-0 empty:hidden xl:flex-[3]">{board}</div>
+        <div className="min-w-0 xl:flex-[2]"><TeamSchedule /></div>
+      </div>
 
       {showRanking && <Card className="shadow-card">
         <CardHeader className="pb-3">

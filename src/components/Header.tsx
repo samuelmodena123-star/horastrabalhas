@@ -20,7 +20,7 @@ export function Header() {
 
   return (
     <header className="dark bg-black text-foreground border-b-2 border-primary sticky top-0 z-10 shadow-sm">
-      <div className="container max-w-6xl mx-auto px-4 py-4">
+      <div className="container max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src={logoSymbol} alt="MA Setor Fiscal" className="h-8 w-auto sm:h-10" />

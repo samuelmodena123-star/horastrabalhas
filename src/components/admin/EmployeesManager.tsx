@@ -147,16 +147,16 @@ export function EmployeesManager({ employees, error, reload }: Props) {
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="grid gap-2 lg:grid-cols-2">
         {error && (
-          <div className="text-center text-destructive py-4 text-sm space-y-2">
+          <div className="text-center text-destructive py-4 text-sm space-y-2 lg:col-span-2">
             <p>Não foi possível carregar os colaboradores. Os dados continuam salvos no banco.</p>
             <p className="text-xs">{error}</p>
             <Button size="sm" variant="outline" onClick={reload}>Tentar de novo</Button>
           </div>
         )}
         {!error && filtered.length === 0 && (
-          <p className="text-center text-muted-foreground py-6 text-sm">Nenhum colaborador encontrado.</p>
+          <p className="text-center text-muted-foreground py-6 text-sm lg:col-span-2">Nenhum colaborador encontrado.</p>
         )}
         {filtered.map(emp => (
           <div
