@@ -19,6 +19,7 @@ import { Employee, MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 import { toast } from 'sonner';
 import { Search, Pencil, Shield, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
 import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
+import { BirthdayAdminField } from '@/components/birthdays/BirthdayAdminField';
 import { HourBankAdjustments } from './HourBankAdjustments';
 
 interface Props {
@@ -264,6 +265,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 </div>
               )}
               <HourBankAdjustments userId={editing.user_id} />
+              <BirthdayAdminField userId={editing.user_id} />
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
                   <Label className="text-sm">Compensar sábado na semana</Label>

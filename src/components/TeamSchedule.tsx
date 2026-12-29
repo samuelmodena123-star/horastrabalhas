@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Users } from 'lucide-react';
+import { EyeOff, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,8 @@ const CHANGES_SHOWN = 5;
  * e as folgas/trocas da próxima semana. Assim o quadro fica do mesmo tamanho com 5 ou 20
  * pessoas. Mostra só nome e se trabalha, nada de horários.
  */
-export function TeamSchedule() {
+/** `onHide`: mostra o botão "Ocultar" (o Início deixa cada pessoa esconder a escala). */
+export function TeamSchedule({ onHide }: { onHide?: () => void } = {}) {
   const { user, profile } = useAuth();
   const today = getPunchToday();
   const until = addDays(today, 41);
@@ -56,15 +57,16 @@ export function TeamSchedule() {
   return (
     <Card className="shadow-card">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4" />Escala da equipe</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4" />Escala da equipe
+          {onHide && <Button variant="ghost" size="sm" className="ml-auto h-7 gap-1 px-2 text-xs font-normal text-muted-foreground" onClick={onHide}><EyeOff className="h-3.5 w-3.5" />Ocultar</Button>}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {query.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
         {query.error && <p className="text-sm text-destructive">Não foi possível carregar a escala da equipe. {describeDbError(query.error as { code?: string; message?: string })}</p>}
         {Array.isArray(query.data) && (
           <>
-            {/* Um botão por sábado; rola para o lado no celular em vez de quebrar em várias linhas. */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Sábados">
+            {/* Um botão por sábado; rola para o lado no celular, e no PC quebra a linha em vez de cortar. */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" role="group" aria-label="Sábados">
               {saturdays.map(date => (
                 <Button key={date} size="sm" variant={date === saturday ? 'default' : 'outline'}
                   className="h-7 shrink-0 px-2 text-xs" aria-pressed={date === saturday}

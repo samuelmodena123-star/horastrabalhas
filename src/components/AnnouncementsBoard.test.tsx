@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnnouncementsBoard } from './AnnouncementsBoard';
 
@@ -20,14 +20,13 @@ vi.mock('./AnnouncementAttachment', () => ({ AnnouncementAttachment: () => null 
 afterEach(() => { cleanup(); state.available = true; });
 
 describe('AnnouncementsBoard', () => {
-  it('mostra os novos (fixado primeiro) e guarda os lidos a um clique', () => {
+  it('mostra tudo: novos primeiro (fixado no topo) e depois os já lidos', () => {
     render(<AnnouncementsBoard />);
     expect(screen.getByText('2 novos')).toBeTruthy();
     const titles = screen.getAllByRole('article').map(a => a.querySelector('h3')?.textContent);
-    expect(titles).toEqual(['Escala de janeiro', 'Reunião']);
-    expect(screen.queryByText('Aviso antigo')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Avisos lidos (1)' }));
-    expect(screen.getByText('Aviso antigo')).toBeTruthy();
+    expect(titles).toEqual(['Escala de janeiro', 'Reunião', 'Aviso antigo']);
+    // Nada escondido atrás de um botão.
+    expect(screen.queryByRole('button', { name: /Avisos lidos/ })).toBeNull();
   });
 
   it('sem a leitura no banco, mostra tudo aberto', () => {

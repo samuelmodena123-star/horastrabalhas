@@ -24,6 +24,8 @@ const Auth = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [sector, setSector] = useState<string>('');
+  // Data de nascimento: vai junto no cadastro e o banco grava em "aniversários" (0031).
+  const [birthDate, setBirthDate] = useState('');
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
@@ -81,8 +83,13 @@ const Auth = () => {
       }
 
       if (mode === 'register') {
-        if (!name.trim() || !sector) {
+        if (!name.trim() || !sector || !birthDate) {
           toast.error('Preencha todos os campos');
+          setLoading(false);
+          return;
+        }
+        if (birthDate < '1900-01-01' || birthDate > new Date().toISOString().slice(0, 10)) {
+          toast.error('Confira a data de nascimento.');
           setLoading(false);
           return;
         }
@@ -91,7 +98,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            data: { name: name.trim(), sector },
+            data: { name: name.trim(), sector, birth_date: birthDate },
             emailRedirectTo: window.location.origin,
           },
         });
@@ -158,6 +165,20 @@ const Auth = () => {
                       <SelectItem value="analista_fiscal">Analista Fiscal</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="birth-date">Data de nascimento</Label>
+                  <Input
+                    id="birth-date"
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    min="1900-01-01"
+                    max={new Date().toISOString().slice(0, 10)}
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">Para a equipe lembrar do seu aniversário. Os colegas veem só o dia e o mês.</p>
                 </div>
               </>
             )}
