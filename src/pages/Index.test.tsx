@@ -7,8 +7,8 @@ import { isSunday } from '@/utils/timeUtils';
 import { TimeMirror } from '@/components/TimeMirror';
 import Index from './Index';
 
-const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], isAdmin: false, user: { id: 'u1', email: 'ana@example.com' } }));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: db.user, isAdmin: db.isAdmin, profile: { name: 'Ana' } }) }));
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], isAdmin: false, free: false, user: { id: 'u1', email: 'ana@example.com' } }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: db.user, isAdmin: db.isAdmin, profile: { name: 'Ana', hour_tracking: !db.free } }) }));
 vi.mock('@/hooks/usePayrollSettings', () => ({ usePayrollSettings: () => ({ revision: 0, punchEditToleranceMinutes: 15 }) }));
 vi.mock('@/components/Header', () => ({ Header: () => null }));
 vi.mock('@/integrations/supabase/client', () => {
@@ -43,7 +43,7 @@ const renderIndex = () => render(wrap(<Index />));
 const openRegister = async () => fireEvent.mouseDown(await screen.findByRole('tab', { name: /Registrar/ }), { button: 0 });
 const setNow = (iso: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(iso)); };
 
-beforeEach(() => { db.rows = []; db.isAdmin = false; setNow('2026-12-17T14:00:00Z'); });
+beforeEach(() => { db.rows = []; db.isAdmin = false; db.free = false; setNow('2026-12-17T14:00:00Z'); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('registro de ponto', () => {
@@ -85,6 +85,16 @@ describe('registro de ponto', () => {
     renderIndex();
     await openRegister();
     await waitFor(() => expect(screen.getByRole('button', { name: /Feriado trabalhado/ })).toBeTruthy());
+  });
+
+  it('ponto livre: sem Registrar, Espelho, batida nem saldo no Início', async () => {
+    db.free = true;
+    renderIndex();
+    expect(await screen.findByText('Ponto livre')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Registrar/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Espelho/ })).toBeNull();
+    expect(screen.queryByText('Saldo do período')).toBeNull();
+    expect(screen.queryByText('Jornada de hoje')).toBeNull();
   });
 
   it('o espelho usa o dia de Manaus depois das 20h', () => {

@@ -27,7 +27,7 @@ describe('useEmployees', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBeNull();
     expect(result.current.employees).toEqual([expect.objectContaining({ name: 'Ana', isAdmin: true, workScheduleId: null })]);
-    expect(db.profiles).toHaveBeenCalledTimes(2);
+    expect(db.profiles).toHaveBeenCalledTimes(3);
   });
 
   it('reports other errors instead of showing an empty list', async () => {

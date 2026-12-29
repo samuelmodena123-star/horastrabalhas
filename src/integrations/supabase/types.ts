@@ -345,6 +345,7 @@ export type Database = {
           active: boolean
           approval_status: string
           bank_opening_minutes: number
+          hour_tracking: boolean
           created_at: string
           id: string
           name: string
@@ -360,6 +361,7 @@ export type Database = {
           active?: boolean
           approval_status?: string
           bank_opening_minutes?: number
+          hour_tracking?: boolean
           created_at?: string
           id?: string
           name: string
@@ -374,6 +376,7 @@ export type Database = {
           active?: boolean
           approval_status?: string
           bank_opening_minutes?: number
+          hour_tracking?: boolean
           created_at?: string
           id?: string
           name?: string

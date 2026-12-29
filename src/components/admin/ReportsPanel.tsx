@@ -44,7 +44,8 @@ export function ReportsPanel({ employees, records }: Props) {
   const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
   // Só quem está ativo e já aprovado: cadastro aguardando aprovação não entra nos totais.
-  const rows = useMemo(() => employees.filter(e => e.active && e.approvalStatus === 'aprovado').map(e => {
+  // Ponto livre também fica de fora: não tem jornada a cobrar.
+  const rows = useMemo(() => employees.filter(e => e.active && e.approvalStatus === 'aprovado' && e.hourTracking !== false).map(e => {
     const own = records.filter(r => r.userId === e.user_id);
     const mine = tasks.filter(t => t.assigned_to === e.user_id);
     const done = mine.filter(t => t.status === 'concluida' || t.status === 'aprovada');

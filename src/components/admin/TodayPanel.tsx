@@ -40,7 +40,8 @@ export function TodayPanel({ employees }: { employees: Employee[] }) {
 
   const now = getPunchTime();
   const people = useMemo(() => employees
-    .filter(e => e.active && e.approvalStatus === 'aprovado')
+    // Ponto livre não bate ponto: não aparece como atrasado nem sem registro.
+    .filter(e => e.active && e.approvalStatus === 'aprovado' && e.hourTracking !== false)
     .map(e => {
       const record = query.data?.find(r => r.userId === e.user_id);
       return { e, record, status: todayStatus(forUser(e.user_id)?.(today), record, now) };

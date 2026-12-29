@@ -8,6 +8,8 @@ interface Profile {
   saturday_compensation?: boolean;
   approval_status?: string;
   active?: boolean;
+  /** false = ponto livre (gestão / cargo de confiança): não bate ponto nem tem saldo. Sem a 0032: ausente. */
+  hour_tracking?: boolean;
 }
 
 interface AuthContextType {
@@ -56,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setTimeout(async () => {
             const { data: profileData } = await supabase
               .from('profiles')
-              .select('name, sector, saturday_compensation, approval_status, active')
+              // '*' em vez da lista de colunas: com ou sem a migração 0032 (hour_tracking) a consulta funciona.
+              .select('*')
               .eq('user_id', nextUser.id)
               .single();
             setProfile(profileData);

@@ -56,7 +56,9 @@ export function Dashboard({ records, board, punch }: Props) {
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   // Módulos desligados pela gestão somem também do Início.
   const { modules } = usePayrollSettings();
-  const showRanking = modules?.ranking !== false;
+  // Ponto livre (0032): quem a gestão dispensou de bater ponto não tem saldo, atrasos nem nota.
+  const free = profile?.hour_tracking === false;
+  const showRanking = modules?.ranking !== false && !free;
   const showTasks = modules?.tasks !== false;
 
   const today = getTodayDate();
@@ -109,7 +111,9 @@ export function Dashboard({ records, board, punch }: Props) {
   const teamRanking = useMemo(() => {
     const names = new Map(employees.map(e => [e.user_id, e.name]));
     const comp = new Map(employees.map(e => [e.user_id, e.saturdayCompensation]));
-    const ids = Array.from(new Set(records.map(r => r.userId as string).filter(Boolean)));
+    // Quem tem ponto livre não entra na comparação da equipe.
+    const freeIds = new Set(employees.filter(e => e.hourTracking === false).map(e => e.user_id));
+    const ids = Array.from(new Set(records.map(r => r.userId as string).filter(id => id && !freeIds.has(id))));
     const list = ids.length > 0 ? ids : user ? [user.id] : [];
     return list
       .map(id => {
@@ -130,6 +134,8 @@ export function Dashboard({ records, board, punch }: Props) {
   }, [records, employees, start, end, today, user, profile, scheduleFor]);
 
   const positive = result.balanceMinutes >= 0;
+  // Quantos cartões de números aparecem (ponto livre troca saldo e atrasos por um cartão só).
+  const statCards = (free ? 1 : 2) + Number(showRanking) + Number(showTasks);
 
   return (
     <div className="space-y-6">
@@ -147,7 +153,7 @@ export function Dashboard({ records, board, punch }: Props) {
       {/* A batida vem logo depois do "Olá": é o que todo mundo faz ao abrir o app. */}
       {punch}
 
-      <div className={`grid gap-4 sm:grid-cols-2 ${2 + Number(showRanking) + Number(showTasks) === 4 ? 'lg:grid-cols-4' : 2 + Number(showRanking) + Number(showTasks) === 3 ? 'lg:grid-cols-3' : ''}`}>
+      <div className={`grid gap-4 sm:grid-cols-2 ${statCards === 4 ? 'lg:grid-cols-4' : statCards === 3 ? 'lg:grid-cols-3' : ''}`}>
         {showRanking && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
             <span className="label-caps">Classificação</span>
@@ -164,6 +170,18 @@ export function Dashboard({ records, board, punch }: Props) {
           </CardContent>
         </Card>}
 
+        {free ? (
+          <Card className="shadow-card">
+            <CardContent className="pt-6 space-y-2">
+              <span className="label-caps">Jornada</span>
+              <p className="text-xl font-semibold text-foreground">Ponto livre</p>
+              <p className="text-xs text-muted-foreground">
+                A gestão dispensou você de bater ponto: sem saldo de horas, atrasos ou lembretes.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
         <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
             <span className="label-caps">Saldo do período</span>
@@ -187,6 +205,8 @@ export function Dashboard({ records, board, punch }: Props) {
             </p>
           </CardContent>
         </Card>
+          </>
+        )}
 
         {showTasks && <Card className="shadow-card">
           <CardContent className="pt-6 space-y-2">
