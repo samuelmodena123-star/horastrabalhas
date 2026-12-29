@@ -7,7 +7,8 @@
 
 @layer base {
   :root {
-    --background: 0 0% 97%;
+    /* Tema claro: fundo um pouco mais escuro que o cartão (branco), para os blocos se destacarem. */
+    --background: 0 0% 94.5%;
     --foreground: 0 0% 8%;
 
     --card: 0 0% 100%;
@@ -17,27 +18,28 @@
     --popover-foreground: 0 0% 8%;
 
 
-    --secondary: 0 0% 95%;
+    --secondary: 0 0% 92%;
     --secondary-foreground: 0 0% 20%;
 
-    --muted: 0 0% 93%;
-    --muted-foreground: 0 0% 40%;
+    --muted: 0 0% 89.5%;
+    --muted-foreground: 0 0% 36%;
 
     --accent: 0 0% 12%;
     --accent-foreground: 0 0% 100%;
     --accent-text: 0 0% 30%;
 
-    --success: 142 71% 45%;
+    /* Verde, laranja e vermelho mais fechados no claro: o texto passa do contraste mínimo (4,5:1) sobre branco. */
+    --success: 142 72% 29%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 24 90% 45%;
+    --warning: 24 92% 38%;
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 88%;
-    --input: 0 0% 88%;
+    --border: 0 0% 84%;
+    --input: 0 0% 82%;
 
     /* Cantos mais retos: menos "bolha", mais cara de formulário de ponto. */
     --radius: 0.375rem;
@@ -98,11 +100,14 @@
   }
 }
 
-/* Paletas: --primary-text é a versão legível da cor sobre o fundo (o amarelo não contrasta com branco). */
+/* Paletas: --primary-text é a versão legível da cor sobre o fundo (o amarelo não contrasta com branco)
+   e --primary-line, a das bordas. --primary continua sendo a cor cheia dos botões. */
 @layer base {
   :root,
   [data-palette="amarelo"] {
     --primary: 47 100% 51%;
+    /* Linhas finas (borda do aviso fixado, dia de hoje, item do menu): amarelo puro some no branco. */
+    --primary-line: 40 100% 38%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 0 0% 12%;
     --ring: 47 100% 51%;
@@ -112,6 +117,7 @@
   [data-palette="amarelo"].dark,
   [data-palette="amarelo"] .dark {
     --primary: 47 100% 51%;
+    --primary-line: 47 100% 51%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 47 100% 51%;
     --ring: 47 100% 51%;
@@ -119,6 +125,7 @@
 
   [data-palette="azul"] {
     --primary: 205 90% 38%;
+    --primary-line: 205 90% 38%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 205 90% 38%;
     --ring: 205 90% 38%;
@@ -127,6 +134,7 @@
   [data-palette="azul"].dark,
   [data-palette="azul"] .dark {
     --primary: 205 90% 62%;
+    --primary-line: 205 90% 62%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 205 90% 62%;
     --ring: 205 90% 62%;
@@ -134,6 +142,7 @@
 
   [data-palette="verde"] {
     --primary: 152 70% 28%;
+    --primary-line: 152 70% 28%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 152 70% 28%;
     --ring: 152 70% 28%;
@@ -142,6 +151,7 @@
   [data-palette="verde"].dark,
   [data-palette="verde"] .dark {
     --primary: 152 55% 52%;
+    --primary-line: 152 55% 52%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 152 55% 52%;
     --ring: 152 55% 52%;
@@ -149,6 +159,7 @@
 
   [data-palette="roxo"] {
     --primary: 265 60% 50%;
+    --primary-line: 265 60% 50%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 265 60% 50%;
     --ring: 265 60% 50%;
@@ -157,6 +168,7 @@
   [data-palette="roxo"].dark,
   [data-palette="roxo"] .dark {
     --primary: 265 85% 76%;
+    --primary-line: 265 85% 76%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 265 85% 76%;
     --ring: 265 85% 76%;
@@ -164,6 +176,7 @@
 
   [data-palette="rosa"] {
     --primary: 330 70% 42%;
+    --primary-line: 330 70% 42%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 330 70% 42%;
     --ring: 330 70% 42%;
@@ -172,6 +185,7 @@
   [data-palette="rosa"].dark,
   [data-palette="rosa"] .dark {
     --primary: 330 85% 72%;
+    --primary-line: 330 85% 72%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 330 85% 72%;
     --ring: 330 85% 72%;
@@ -179,6 +193,7 @@
 
   [data-palette="grafite"] {
     --primary: 0 0% 25%;
+    --primary-line: 0 0% 25%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 0 0% 25%;
     --ring: 0 0% 25%;
@@ -187,6 +202,7 @@
   [data-palette="grafite"].dark,
   [data-palette="grafite"] .dark {
     --primary: 0 0% 85%;
+    --primary-line: 0 0% 85%;
     --primary-foreground: 0 0% 8%;
     --primary-text: 0 0% 85%;
     --ring: 0 0% 85%;

@@ -71,6 +71,10 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      // border-primary usa o tom de linha (no tema claro, o amarelo vira âmbar para aparecer no branco).
+      borderColor: {
+        primary: "hsl(var(--primary-line))",
+      },
       // text-primary/text-accent usam tons legíveis sobre o fundo; bg-* mantém a cor cheia.
       textColor: {
         primary: {
