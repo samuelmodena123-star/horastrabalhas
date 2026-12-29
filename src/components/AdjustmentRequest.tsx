@@ -69,7 +69,7 @@ export function AdjustmentRequest({ userId, date, record, fields }: { userId: st
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Pedir ajuste · {fmtDateBR(date)}</DialogTitle></DialogHeader>
-          <p className="text-xs text-muted-foreground">Informe os horários corretos. A gestão confere e, se aprovar, o ponto é corrigido automaticamente.</p>
+          <p className="text-xs text-muted-foreground">Informe os horários corretos. A gestão confere e, se aprovar, o ponto é corrigido automaticamente. Horário deixado em branco fica como está no ponto (a batida que você ainda vai fazer não se perde).</p>
           <div className="grid grid-cols-2 gap-3">
             {shown.map(f => (
               <TimeInput key={f} label={LABELS[f]} value={values[f] ?? ''} onChange={v => setValues(prev => ({ ...prev, [f]: v }))} />

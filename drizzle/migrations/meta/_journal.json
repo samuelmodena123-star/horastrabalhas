@@ -232,6 +232,13 @@
       "when": 1798135150055,
       "tag": "0032_hour_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798221550055,
+      "tag": "0033_adjustment_keep_punches",
+      "breakpoints": true
     }
   ]
 }
