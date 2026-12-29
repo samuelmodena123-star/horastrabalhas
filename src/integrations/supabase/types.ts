@@ -193,6 +193,30 @@ export type Database = {
           },
         ]
       }
+      birthdays: {
+        Row: {
+          birth_date: string
+          share_with_team: boolean
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          birth_date: string
+          share_with_team?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          birth_date?: string
+          share_with_team?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       holidays: {
         Row: {
           active: boolean
@@ -968,6 +992,11 @@ export type Database = {
         Returns: Json
       }
       seed_holidays: { Args: { p_year: number }; Returns: number }
+      publish_birthday_notices: { Args: Record<PropertyKey, never>; Returns: number }
+      upcoming_birthdays: {
+        Args: { p_from: string; p_to: string }
+        Returns: { birthday: string; is_me: boolean; name: string; user_id: string }[]
+      }
       resolve_schedule_days: {
         Args: { p_from: string; p_to: string; p_users: string[] }
         Returns: {

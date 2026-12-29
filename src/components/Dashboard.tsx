@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LiveClock } from '@/components/LiveClock';
+import { Button } from '@/components/ui/button';
+import { Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -21,6 +22,7 @@ import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 
 import { describeDbError } from '@/utils/dbErrors';
 import { TeamSchedule } from '@/components/TeamSchedule';
+import { BirthdaysCard } from '@/components/birthdays/BirthdaysCard';
 import { toast } from 'sonner';
 
 interface TaskRow {
@@ -36,9 +38,19 @@ interface Props {
   records: TimeRecord[];
   /** Mural de avisos: vai logo abaixo de saldo e atrasos. */
   board?: ReactNode;
+  /** Bater ponto direto do Início: vai logo abaixo do "Olá". */
+  punch?: ReactNode;
 }
 
-export function Dashboard({ records, board }: Props) {
+export function Dashboard({ records, board, punch }: Props) {
+  // Cada pessoa escolhe se quer a escala da equipe no Início. Fica guardado neste navegador.
+  const { user: me } = useAuth();
+  const teamKey = `ponto:escala-no-inicio:${me?.id ?? ''}`;
+  const [showTeam, setShowTeam] = useState(() => localStorage.getItem(teamKey) !== 'nao');
+  const toggleTeam = (show: boolean) => {
+    localStorage.setItem(teamKey, show ? 'sim' : 'nao');
+    setShowTeam(show);
+  };
   const { user, profile, isAdmin } = useAuth();
   const { employees } = useEmployees();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
@@ -130,8 +142,10 @@ export function Dashboard({ records, board }: Props) {
             Período de {formatShortDate(start)} a {formatShortDate(end)} · fechamento em {formatShortDate(end)}
           </p>
         </div>
-        <LiveClock />
       </div>
+
+      {/* A batida vem logo depois do "Olá": é o que todo mundo faz ao abrir o app. */}
+      {punch}
 
       <div className={`grid gap-4 sm:grid-cols-2 ${2 + Number(showRanking) + Number(showTasks) === 4 ? 'lg:grid-cols-4' : 2 + Number(showRanking) + Number(showTasks) === 3 ? 'lg:grid-cols-3' : ''}`}>
         {showRanking && <Card className="shadow-card">
@@ -192,8 +206,17 @@ export function Dashboard({ records, board }: Props) {
       */}
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <div className="min-w-0 empty:hidden xl:flex-[3]">{board}</div>
-        <div className="min-w-0 xl:flex-[2]"><TeamSchedule /></div>
+        {/* Coluna da direita: aniversariantes e escala da equipe (cada um some quando não tem o que mostrar). */}
+        <div className="flex min-w-0 flex-col gap-6 empty:hidden xl:flex-[2]">
+          <BirthdaysCard />
+          {showTeam && <TeamSchedule onHide={() => toggleTeam(false)} />}
+        </div>
       </div>
+      {!showTeam && (
+        <Button variant="ghost" size="sm" className="-mt-3 gap-1.5 text-muted-foreground" onClick={() => toggleTeam(true)}>
+          <Users className="h-4 w-4" />Mostrar a escala da equipe no Início
+        </Button>
+      )}
 
       {showRanking && <Card className="shadow-card">
         <CardHeader className="pb-3">

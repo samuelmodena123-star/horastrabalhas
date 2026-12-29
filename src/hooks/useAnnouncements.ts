@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getTodayDate } from '@/utils/timeUtils';
@@ -44,7 +45,7 @@ export const ANNOUNCEMENT_COLORS: Record<AnnouncementType, string> = {
 };
 
 export function useAnnouncements(includeExpired = false) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const today = getTodayDate();
   const query = useQuery({
@@ -123,5 +124,12 @@ export function useAnnouncements(includeExpired = false) {
     if (error) { toast.error('Erro ao atualizar aviso'); return; }
     await reload();
   };
-  return { announcements: query.data ?? [], loading: query.isLoading, error: query.error, reload, create, remove, togglePin };
+  // O aviso "Aniversário de Fulano" vai para todos, mas o próprio Fulano já recebe a felicitação dele:
+  // não precisa ver o aviso sobre si mesmo.
+  const ownBirthdayTitle = profile?.name ? `Aniversário de ${profile.name.trim()}` : null;
+  const announcements = useMemo(
+    () => (query.data ?? []).filter(a => !(a.type === 'aniversario' && a.audience === 'todos' && a.title === ownBirthdayTitle)),
+    [query.data, ownBirthdayTitle],
+  );
+  return { announcements, loading: query.isLoading, error: query.error, reload, create, remove, togglePin };
 }

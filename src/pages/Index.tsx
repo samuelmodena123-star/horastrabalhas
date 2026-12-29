@@ -20,6 +20,9 @@ import { TasksPanel } from '@/components/TasksPanel';
 import { RankingPanel } from '@/components/RankingPanel';
 import { AnnouncementsBoard } from '@/components/AnnouncementsBoard';
 import { Dashboard } from '@/components/Dashboard';
+import { QuickPunch } from '@/components/QuickPunch';
+import { BirthdayPrompt } from '@/components/birthdays/BirthdayPrompt';
+import { usePublishBirthdayNotices } from '@/hooks/useBirthdays';
 import { MedicalCertificates } from '@/components/MedicalCertificates';
 import { MySchedule } from '@/components/MySchedule';
 import { LiveClock } from '@/components/LiveClock';
@@ -29,6 +32,7 @@ import { getPunchToday } from '@/utils/punchRules';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
 import { PushToggle } from '@/components/PushToggle';
 import { ScheduleRequestPanel } from '@/components/ScheduleRequestPanel';
+import { cn } from '@/lib/utils';
 
 // O painel do admin só é baixado por quem é admin, e só quando abre a aba.
 const AdminPanel = lazy(() => import('@/components/AdminPanel').then(m => ({ default: m.AdminPanel })));
@@ -49,6 +53,17 @@ const Index = () => {
   const validTabs = ['dashboard', 'register', 'mirror', ...(showTasks ? ['tasks'] : []), ...(showRanking ? ['ranking'] : []), ...(isAdmin ? ['admin'] : [])];
   // O Tailwind só gera classes escritas por extenso, por isso a tabela em vez de `sm:grid-cols-${n}`.
   const tabColumns: Record<number, string> = { 3: 'sm:grid-cols-3 max-w-2xl', 4: 'sm:grid-cols-4 max-w-3xl', 5: 'sm:grid-cols-5 max-w-4xl', 6: 'sm:grid-cols-6 max-w-5xl' };
+  // Itens do menu, na ordem em que aparecem (Tarefas e Ranking só se a gestão deixou ligados).
+  const navItems = [
+    { value: 'dashboard', label: 'Início', Icon: LayoutDashboard },
+    { value: 'register', label: 'Registrar', Icon: ClipboardList },
+    { value: 'mirror', label: 'Espelho de Ponto', Icon: FileText },
+    ...(showTasks ? [{ value: 'tasks', label: 'Tarefas', Icon: Trophy }] : []),
+    ...(showRanking ? [{ value: 'ranking', label: 'Ranking', Icon: Medal }] : []),
+    ...(isAdmin ? [{ value: 'admin', label: 'Administração', Icon: Shield }] : []),
+  ];
+  // No menu lateral: texto alinhado à esquerda; o item aberto ganha fundo cinza e uma faixa amarela.
+  const navTrigger = 'gap-2 lg:justify-start lg:rounded-md lg:border-l-2 lg:border-transparent lg:px-3 lg:py-2 lg:data-[state=active]:border-primary lg:data-[state=active]:bg-muted lg:data-[state=active]:shadow-none';
   const requestedTab = searchParams.get('aba');
   const activeTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : 'dashboard';
   const changeTab = (tab: string) => {
@@ -70,6 +85,9 @@ const Index = () => {
     getMonthlyTotal,
     fetchRecords,
   } = useTimeRecords();
+
+  // Avisos de aniversário do dia: o banco cria na primeira abertura do app (não repete).
+  usePublishBirthdayNotices();
 
   // Lembretes ficam ativos em qualquer aba (o hook mora aqui, não dentro de uma aba).
   const reminders = usePunchReminders(records);
@@ -110,45 +128,45 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <main className="container max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 py-6 space-y-6">
-        <Tabs value={activeTab} onValueChange={changeTab} className="space-y-6">
-          <TabsList className={`grid h-auto w-full grid-cols-2 ${tabColumns[validTabs.length]}`}>
-            <TabsTrigger value="dashboard" className="gap-2">
-              <LayoutDashboard className="h-4 w-4" />
-              Início
-            </TabsTrigger>
-            <TabsTrigger value="register" className="gap-2">
-              <ClipboardList className="h-4 w-4" />
-              Registrar
-            </TabsTrigger>
-            <TabsTrigger value="mirror" className="gap-2">
-              <FileText className="h-4 w-4" />
-              Espelho de Ponto
-            </TabsTrigger>
-            {showTasks && (
-              <TabsTrigger value="tasks" className="gap-2">
-                <Trophy className="h-4 w-4" />
-                Tarefas
-              </TabsTrigger>
-            )}
-            {showRanking && (
-              <TabsTrigger value="ranking" className="gap-2">
-                <Medal className="h-4 w-4" />
-                Ranking
-              </TabsTrigger>
-            )}
-            {isAdmin && (
-              <TabsTrigger value="admin" className="gap-2">
-                <Shield className="h-4 w-4" />
-                Administração
-              </TabsTrigger>
-            )}
-          </TabsList>
+      {/* Quem já tinha conta antes dos aniversários informa a data uma vez. */}
+      <BirthdayPrompt />
 
+      <main className="container max-w-6xl 2xl:max-w-[1400px] mx-auto px-4 py-6 space-y-6">
+        {/*
+          No PC (lg+), as abas viram um menu lateral fixo à esquerda; no celular continuam em cima.
+          É o mesmo componente de abas: só muda o layout por CSS, então nada de navegação muda.
+          Na Administração, que já tem o próprio menu, o lateral encolhe para só os ícones
+          (em monitor grande, a partir de 1536 px, há espaço para os dois com texto).
+        */}
+        <Tabs
+          value={activeTab}
+          onValueChange={changeTab}
+          className={cn(
+            'space-y-6 lg:grid lg:items-start lg:gap-8 lg:space-y-0',
+            activeTab === 'admin' ? 'lg:grid-cols-[3.25rem_minmax(0,1fr)] 2xl:grid-cols-[12rem_minmax(0,1fr)]' : 'lg:grid-cols-[12rem_minmax(0,1fr)]',
+          )}
+        >
+          <nav aria-label="Menu principal" className="lg:sticky lg:top-28">
+          <TabsList className={`grid h-auto w-full grid-cols-2 ${tabColumns[validTabs.length]} lg:flex lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1 lg:bg-transparent lg:p-0`}>
+            {navItems.map(({ value, label, Icon }) => (
+              <TabsTrigger key={value} value={value} title={label} className={navTrigger}>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className={activeTab === 'admin' ? 'lg:sr-only 2xl:not-sr-only' : undefined}>{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          </nav>
+
+          {/* min-w-0: sem isso uma tabela larga empurraria a coluna do conteúdo para fora da tela. */}
+          <div className="min-w-0">
           <TabsContent value="dashboard" className="space-y-6 mt-0">
-            {/* O mural fica dentro do Início, logo abaixo de saldo e atrasos (o Dashboard decide a posição). */}
-            <Dashboard key={revision} records={records} board={<AnnouncementsBoard />} />
+            {/* Início: batida logo abaixo do "Olá"; o mural vem depois de saldo e atrasos (o Dashboard decide a posição). */}
+            <Dashboard
+              key={revision}
+              records={records}
+              board={<AnnouncementsBoard />}
+              punch={<QuickPunch record={getRecordByDateForCurrentUser(today)} onSave={addRecord} onUpdate={updateRecord} onOpenRegister={() => { setSelectedDate(today); changeTab('register'); }} />}
+            />
           </TabsContent>
 
           <TabsContent value="register" className="space-y-6 mt-0">
@@ -260,6 +278,7 @@ const Index = () => {
               </Suspense>
             </TabsContent>
           )}
+          </div>
         </Tabs>
       </main>
     </div>
