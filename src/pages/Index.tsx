@@ -50,14 +50,18 @@ const Index = () => {
   const { revision, modules } = usePayrollSettings();
   const showTasks = modules?.tasks !== false;
   const showRanking = modules?.ranking !== false;
-  const validTabs = ['dashboard', 'register', 'mirror', ...(showTasks ? ['tasks'] : []), ...(showRanking ? ['ranking'] : []), ...(isAdmin ? ['admin'] : [])];
+  // Ponto livre (0032): a gestão dispensou a pessoa de bater ponto; Registrar e Espelho saem do menu.
+  const free = profile?.hour_tracking === false;
+  const validTabs = ['dashboard', ...(free ? [] : ['register', 'mirror']), ...(showTasks ? ['tasks'] : []), ...(showRanking ? ['ranking'] : []), ...(isAdmin ? ['admin'] : [])];
   // O Tailwind só gera classes escritas por extenso, por isso a tabela em vez de `sm:grid-cols-${n}`.
   const tabColumns: Record<number, string> = { 3: 'sm:grid-cols-3 max-w-2xl', 4: 'sm:grid-cols-4 max-w-3xl', 5: 'sm:grid-cols-5 max-w-4xl', 6: 'sm:grid-cols-6 max-w-5xl' };
   // Itens do menu, na ordem em que aparecem (Tarefas e Ranking só se a gestão deixou ligados).
   const navItems = [
     { value: 'dashboard', label: 'Início', Icon: LayoutDashboard },
-    { value: 'register', label: 'Registrar', Icon: ClipboardList },
-    { value: 'mirror', label: 'Espelho de Ponto', Icon: FileText },
+    ...(free ? [] : [
+      { value: 'register', label: 'Registrar', Icon: ClipboardList },
+      { value: 'mirror', label: 'Espelho de Ponto', Icon: FileText },
+    ]),
     ...(showTasks ? [{ value: 'tasks', label: 'Tarefas', Icon: Trophy }] : []),
     ...(showRanking ? [{ value: 'ranking', label: 'Ranking', Icon: Medal }] : []),
     ...(isAdmin ? [{ value: 'admin', label: 'Administração', Icon: Shield }] : []),
@@ -165,7 +169,7 @@ const Index = () => {
               key={revision}
               records={records}
               board={<AnnouncementsBoard />}
-              punch={<QuickPunch record={getRecordByDateForCurrentUser(today)} onSave={addRecord} onUpdate={updateRecord} onOpenRegister={() => { setSelectedDate(today); changeTab('register'); }} />}
+              punch={free ? undefined : <QuickPunch record={getRecordByDateForCurrentUser(today)} onSave={addRecord} onUpdate={updateRecord} onOpenRegister={() => { setSelectedDate(today); changeTab('register'); }} />}
             />
           </TabsContent>
 

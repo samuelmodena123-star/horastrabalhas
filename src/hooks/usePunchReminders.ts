@@ -22,7 +22,9 @@ async function notify(message: string, tag: string) {
  * Sem servidor de push, o celular não acorda o app fechado: por isso a tela explica isso.
  */
 export function usePunchReminders(records: TimeRecord[]) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // Ponto livre não bate ponto: nada de lembrete.
+  const free = profile?.hour_tracking === false;
   const today = getPunchToday();
   const { forUser } = useScheduleDays(today, today);
   const [enabled, setEnabled] = useState(() => supported && localStorage.getItem(KEY) === '1' && Notification.permission === 'granted');
@@ -39,7 +41,7 @@ export function usePunchReminders(records: TimeRecord[]) {
   }, [enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || free) return;
     const [h, m] = getPunchTime().split(':').map(Number);
     const now = h * 60 + m;
     const reminder = nextReminder(day, record, now);
@@ -51,7 +53,7 @@ export function usePunchReminders(records: TimeRecord[]) {
       void notify(reminder.message, tag);
     }, Math.max(0, reminder.atMinutes - now) * 60_000);
     return () => window.clearTimeout(timer);
-  }, [enabled, day, record, today, tick]);
+  }, [enabled, free, day, record, today, tick]);
 
   const enable = useCallback(async () => {
     if (!supported) return false;

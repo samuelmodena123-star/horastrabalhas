@@ -225,6 +225,13 @@
       "when": 1798048750055,
       "tag": "0031_birthdays",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798135150055,
+      "tag": "0032_hour_tracking",
+      "breakpoints": true
     }
   ]
 }

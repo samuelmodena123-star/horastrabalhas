@@ -75,6 +75,8 @@ export function EmployeesManager({ employees, error, reload }: Props) {
         // Só envia o início da contagem se o banco já tiver a coluna (migração 0018).
         ...(editing.trackingStart ? { tracking_start: editing.trackingStart } : {}),
         ...(editing.bankOpeningMinutes !== null ? { bank_opening_minutes: editing.bankOpeningMinutes } : {}),
+        // Controle de jornada: só se o banco já tiver a coluna (migração 0032).
+        ...(editing.hourTracking !== null ? { hour_tracking: editing.hourTracking } : {}),
       })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(describeDbError(error));
@@ -172,6 +174,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 {emp.isAdmin && <Badge variant="default" className="text-xs">Admin</Badge>}
                 {!emp.active && <Badge variant="outline" className="text-xs">Inativo</Badge>}
                 {emp.saturdayCompensation && <Badge variant="secondary" className="text-xs">Compensa sábado</Badge>}
+                {emp.hourTracking === false && <Badge variant="outline" className="text-xs">Ponto livre</Badge>}
               </div>
               <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
             </div>
@@ -240,6 +243,18 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 <Label className="text-sm">Acesso ativo</Label>
                 <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />
               </div>
+              {editing.hourTracking !== null && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div>
+                    <Label className="text-sm" htmlFor="hour-tracking">Controlar jornada (bate ponto)</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Desligado = ponto livre: não precisa bater ponto, não tem saldo, atraso nem ranking.
+                      Para a gestão e cargos de confiança. Religando, a contagem volta.
+                    </p>
+                  </div>
+                  <Switch id="hour-tracking" checked={editing.hourTracking} onCheckedChange={v => setEditing({ ...editing, hourTracking: v })} />
+                </div>
+              )}
               {editing.trackingStart !== null && (
                 <div className="space-y-1.5">
                   <Label className="text-xs" htmlFor="tracking-start">Início da contagem das horas</Label>

@@ -16,6 +16,8 @@ export interface Employee {
   /** Saldo inicial do banco de horas, em minutos. null = banco sem a migração 0019. */
   bankOpeningMinutes: number | null;
   approvalStatus: string;
+  /** Controle de jornada: false = ponto livre (não bate ponto, sem saldo). null = banco sem a 0032. */
+  hourTracking: boolean | null;
 }
 
 export const SECTOR_LABELS: Record<string, string> = {
@@ -29,10 +31,13 @@ export const MANAGER_SECTOR = 'gestor';
 
 const BASE_COLUMNS = 'user_id, name, sector, active, saturday_compensation, approval_status';
 
+/** Ponto livre: a gestão desligou o controle de jornada (não bate ponto, não tem saldo nem atraso). */
+export const isFreeSchedule = (e: Pick<Employee, 'hourTracking'>) => e.hourTracking === false;
+
 /** Coluna inexistente (banco sem a migração 0011 ou 0018): Postgres 42703 ou cache do PostgREST PGRST204. */
 function isMissingColumn(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
-  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id|tracking_start|bank_opening_minutes/.test(err.message ?? '');
+  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id|tracking_start|bank_opening_minutes|hour_tracking/.test(err.message ?? '');
 }
 
 type ProfileRow = {
@@ -45,6 +50,7 @@ type ProfileRow = {
   work_schedule_id?: string | null;
   tracking_start?: string | null;
   bank_opening_minutes?: number | null;
+  hour_tracking?: boolean | null;
 };
 
 export function useEmployees() {
@@ -54,7 +60,11 @@ export function useEmployees() {
 
   const load = useCallback(async () => {
     const fetchProfiles = async () => {
-      const full = await supabase.from('profiles').select(`${BASE_COLUMNS}, work_schedule_id, tracking_start, bank_opening_minutes`).order('name');
+      const columns = `${BASE_COLUMNS}, work_schedule_id, tracking_start, bank_opening_minutes`;
+      const withTracking = await supabase.from('profiles').select(`${columns}, hour_tracking`).order('name');
+      // Banco sem a 0032: tenta sem o controle de jornada; sem a 0011/0018, só com as colunas básicas.
+      if (!isMissingColumn(withTracking.error)) return withTracking;
+      const full = await supabase.from('profiles').select(columns).order('name');
       // Se o banco ainda não tem a coluna da escala padrão, lista sem ela em vez de mostrar tudo vazio.
       if (isMissingColumn(full.error)) return supabase.from('profiles').select(BASE_COLUMNS).order('name');
       return full;
@@ -83,6 +93,7 @@ export function useEmployees() {
         trackingStart: e.tracking_start ?? null,
         bankOpeningMinutes: e.bank_opening_minutes ?? null,
         approvalStatus: e.approval_status || 'pendente',
+        hourTracking: e.hour_tracking ?? null,
       })),
     );
     setLoading(false);

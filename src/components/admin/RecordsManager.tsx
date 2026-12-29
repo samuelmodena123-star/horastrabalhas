@@ -165,13 +165,15 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
                         <div className="num text-sm font-semibold">
                           {formatMinutesToTime(emp.total)}
                         </div>
-                        <div className={`num text-xs flex items-center gap-1 justify-end ${
+                        {emp.hourTracking === false ? (
+                          <div className="text-xs text-muted-foreground">Ponto livre</div>
+                        ) : <div className={`num text-xs flex items-center gap-1 justify-end ${
                           emp.balance === 0 ? 'text-muted-foreground' : positive ? 'text-success' : 'text-destructive'
                         }`}>
                           {emp.balance === 0 ? <CheckCircle2 className="h-3 w-3" />
                             : positive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                           {positive ? '+' : '-'}{formatMinutesToTime(Math.abs(emp.balance))}
-                        </div>
+                        </div>}
                       </div>
                       <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                     </div>
