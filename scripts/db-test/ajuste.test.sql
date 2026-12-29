@@ -42,4 +42,23 @@ INSERT INTO public.adjustment_requests (id, user_id, date, entry1, reason) VALUE
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 SELECT public.review_adjustment('33333333-3333-3333-3333-333333333333', false, '  Sem comprovante ');
 SELECT pg_temp.confere('Recusa guarda a resposta e não mexe no ponto', (SELECT status || ' ' || review_note FROM public.adjustment_requests WHERE id = '33333333-3333-3333-3333-333333333333') || ' ' || (SELECT count(*) FROM public.time_records WHERE date = '2026-07-09'), 'recusado Sem comprovante 0');
+
+-- 0033: pedido feito no meio do dia não apaga a batida feita depois do pedido.
+RESET ROLE;
+SET session_replication_role = replica;
+INSERT INTO public.time_records (user_id, date, day_type, entry1, exit1, entry2, exit2, total_minutes) VALUES
+  ('00000000-0000-0000-0000-00000000000f', '2026-07-10', 'work', '08:30', '12:00', '13:00', NULL, 210);
+SET session_replication_role = DEFAULT;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+INSERT INTO public.adjustment_requests (id, user_id, date, entry1, exit1, entry2, reason) VALUES ('44444444-4444-4444-4444-444444444444', auth.uid(), '2026-07-10', '08:00', '12:00', '13:00', 'Entrada foi às 08:00');
+RESET ROLE;
+-- Depois do pedido, a pessoa bate a saída.
+SET session_replication_role = replica;
+UPDATE public.time_records SET exit2 = '17:00', total_minutes = 450 WHERE date = '2026-07-10';
+SET session_replication_role = DEFAULT;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+SELECT public.review_adjustment('44444444-4444-4444-4444-444444444444', true);
+SELECT pg_temp.confere('Aprovar corrige a entrada e mantém a saída batida depois', (SELECT entry1 || ' ' || exit2 || ' ' || total_minutes FROM public.time_records WHERE date = '2026-07-10'), '08:00 17:00 480');
 RESET ROLE;

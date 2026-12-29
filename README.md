@@ -477,10 +477,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0030 | Feriados automáticos: nacionais, de Rondônia (04/01 e 18/06) e de Porto Velho (24/01 e 02/10), de 2025 a 2035. Feriado vira folga na escala; pontos facultativos vêm desligados; a gestão ajusta em **Administração → Feriados** |
 | 0031 | Aniversários: data de nascimento no cadastro (e pedida uma vez a quem já tem conta), felicitação para o aniversariante, aviso à equipe no dia (só se a pessoa deixar), lembrete à gestão 3 dias antes e lista de aniversariantes do mês. Colegas veem só dia e mês |
 | 0032 | Ponto livre: a gestão desliga o controle de jornada de quem não bate ponto (gestão, cargos de confiança). A pessoa fica sem batida, saldo, atrasos, lembretes e ranking; o banco de horas dela fica zerado. Religando, a contagem volta |
+| 0033 | Pedido de ajuste no meio do dia: horário em branco no pedido mantém o que está no ponto, então aprovar não apaga a batida feita depois do pedido |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0032, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0032.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0033, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0033.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 

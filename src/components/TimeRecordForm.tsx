@@ -59,6 +59,9 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
   const today = selectedDate === getPunchToday(new Date(now));
   const editable = (field: PunchField) => isAdmin || (today && (existingRecord?.[field] ? canCorrectPunch(existingRecord, field, punchEditToleranceMinutes, now) : field === next));
   const locked = !isAdmin && (!today || (existingRecord && !fields.some(editable)));
+  // Dia de hoje com alguma batida já protegida (passaram os minutos de correção), mas ainda com
+  // batida livre: a pessoa continua batendo normalmente e também pode pedir ajuste das protegidas.
+  const partlyProtected = !isAdmin && today && !!existingRecord && fields.some(field => !!existingRecord[field] && !editable(field));
   const worked = calculateWorkedMinutes({ ...values, dayType });
   const expected = dayType === 'work' || dayType === 'saturday' ? expectedMinutesOn(selectedDate, compensation, schedule) : 0;
   const balance = worked - expected;
@@ -135,7 +138,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
           </> : <p className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">Não é necessário registrar horários para este tipo de dia.</p>}
           <div className="space-y-2"><Label htmlFor="record-observation">Observação (opcional)</Label><Textarea id="record-observation" value={observation} onChange={e => setObservation(e.target.value)} placeholder="Adicione uma observação se necessário..." rows={2} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
           {locked ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />{!today ? 'Somente o administrador pode alterar outros dias.' : 'Horários protegidos. Solicite alterações ao administrador.'}</p> : <Button type="submit" disabled={saving || (!!existingRecord && !hasChanges)} className="w-full gap-2"><Save className="h-4 w-4" />{saving ? 'Salvando...' : existingRecord ? 'Salvar batida / correção' : 'Salvar Registro'}</Button>}
-          {locked && !isAdmin && user && selectedDate <= getPunchToday(new Date(now)) && <AdjustmentRequest userId={user.id} date={selectedDate} record={existingRecord} fields={fields} />}
+          {(locked || partlyProtected) && !isAdmin && user && selectedDate <= getPunchToday(new Date(now)) && <AdjustmentRequest userId={user.id} date={selectedDate} record={existingRecord} fields={fields} />}
           {existingRecord && isAdmin && <Button type="button" variant="destructive" disabled={saving} onClick={() => onDelete(existingRecord.id)} className="gap-2"><Trash2 className="h-4 w-4" />Excluir</Button>}
         </form>
       </CardContent>
