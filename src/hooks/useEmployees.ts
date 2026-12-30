@@ -20,6 +20,9 @@ export interface Employee {
   hourTracking: boolean | null;
   /** Gestor(a) de uma função: código da função; null = gestão geral. undefined = banco sem a 0034. */
   managesSector?: string | null;
+  /** Abrangência da gestão (0035): funções e pessoas avulsas; vazias = quadro geral. undefined = banco sem a 0035. */
+  managesSectors?: string[];
+  managesUsers?: string[];
 }
 
 export const SECTOR_LABELS: Record<string, string> = {
@@ -54,6 +57,8 @@ type ProfileRow = {
   bank_opening_minutes?: number | null;
   hour_tracking?: boolean | null;
   manages_sector?: string | null;
+  manages_sectors?: string[] | null;
+  manages_users?: string[] | null;
 };
 
 export function useEmployees() {
@@ -64,7 +69,9 @@ export function useEmployees() {
   const load = useCallback(async () => {
     const fetchProfiles = async () => {
       const columns = `${BASE_COLUMNS}, work_schedule_id, tracking_start, bank_opening_minutes`;
-      // Banco sem a 0034: tenta sem "gestor(a) de"; os passos seguintes são para bancos mais antigos.
+      // Banco sem a 0035: tenta sem a abrangência; sem a 0034, sem "gestor(a) de"; e assim por diante.
+      const withScope = await supabase.from('profiles').select(`${columns}, hour_tracking, manages_sector, manages_sectors, manages_users`).order('name');
+      if (!isMissingColumn(withScope.error)) return withScope;
       const withManages = await supabase.from('profiles').select(`${columns}, hour_tracking, manages_sector`).order('name');
       if (!isMissingColumn(withManages.error)) return withManages;
       const withTracking = await supabase.from('profiles').select(`${columns}, hour_tracking`).order('name');
@@ -101,6 +108,8 @@ export function useEmployees() {
         approvalStatus: e.approval_status || 'pendente',
         hourTracking: e.hour_tracking ?? null,
         managesSector: 'manages_sector' in e ? e.manages_sector ?? null : undefined,
+        managesSectors: 'manages_sectors' in e ? e.manages_sectors ?? [] : undefined,
+        managesUsers: 'manages_users' in e ? e.manages_users ?? [] : undefined,
       })),
     );
     setLoading(false);

@@ -347,6 +347,8 @@ export type Database = {
           bank_opening_minutes: number
           hour_tracking: boolean
           manages_sector: string | null
+          manages_sectors: string[]
+          manages_users: string[]
           created_at: string
           id: string
           name: string
@@ -364,6 +366,8 @@ export type Database = {
           bank_opening_minutes?: number
           hour_tracking?: boolean
           manages_sector?: string | null
+          manages_sectors?: string[]
+          manages_users?: string[]
           created_at?: string
           id?: string
           name: string
@@ -380,6 +384,8 @@ export type Database = {
           bank_opening_minutes?: number
           hour_tracking?: boolean
           manages_sector?: string | null
+          manages_sectors?: string[]
+          manages_users?: string[]
           created_at?: string
           id?: string
           name?: string

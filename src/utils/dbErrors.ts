@@ -26,6 +26,7 @@ const MISSING_OBJECT_CODES = new Set([
 const MIGRATION_HINTS: [RegExp, string][] = [
   [/holiday/, '0030'],
   [/birthday/, '0031'],
+  [/manages_sectors|manages_users/, '0035'],
   [/sector_settings|create_sector|manages_sector|admin_user_emails/, '0034'],
   [/hour_tracking/, '0032'],
   [/vacation/, '0029'],
