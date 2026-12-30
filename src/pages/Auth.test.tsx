@@ -28,4 +28,19 @@ describe('Auth', () => {
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('Seu e-mail ainda não foi confirmado. Abra o link que enviamos ou fale com a gestão.'));
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
+
+  it('cadastro mostra as dicas de senha e a força enquanto digita', () => {
+    renderAuth();
+    fireEvent.click(screen.getByRole('button', { name: /Cadastre-se|Criar conta|Não tem conta/i }));
+    expect(screen.getByText('Força da senha')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'Cafe-Forte-2026' } });
+    expect(screen.getByText('Senha forte')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'text');
+  });
+
+  it('login não mostra as dicas', () => {
+    renderAuth();
+    expect(screen.queryByText('Força da senha')).not.toBeInTheDocument();
+  });
 });
