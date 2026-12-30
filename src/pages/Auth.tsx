@@ -94,7 +94,7 @@ const Auth = () => {
           return;
         }
 
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -104,9 +104,20 @@ const Auth = () => {
         });
 
         if (error) throw error;
-        toast.success('Cadastro enviado! Confirme seu e-mail e aguarde a aprovação do administrador.');
+        if (data.session) {
+          // Confirmação de e-mail desligada no Lovable Cloud: a conta já entra logada e cai na
+          // tela "Cadastro em análise" até a gestão aprovar.
+          toast.success('Cadastro enviado! Aguarde a aprovação da gestão.');
+          navigate('/');
+        } else {
+          // Confirmação ligada: o acesso só começa depois do link do e-mail (e da aprovação).
+          toast.success('Cadastro enviado! Confirme seu e-mail e aguarde a aprovação do administrador.');
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error?.code === 'email_not_confirmed' || /email not confirmed/i.test(error?.message ?? '')) {
+          throw new Error('Seu e-mail ainda não foi confirmado. Abra o link que enviamos ou fale com a gestão.');
+        }
         if (error) throw error;
         toast.success('Login realizado com sucesso!');
         navigate('/');
