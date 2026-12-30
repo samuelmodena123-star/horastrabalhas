@@ -19,6 +19,7 @@ import { FunctionsManager } from './admin/FunctionsManager';
 import { useAuth } from '@/hooks/useAuth';
 import { loadSectors, useSectors } from '@/hooks/useSectors';
 import { filterBySector, sectorFilterOptions, type SectorFilter } from '@/utils/sectorFilter';
+import { inScope, isGeneralScope, scopeOf } from '@/utils/managerScope';
 import { useAdjustments } from '@/hooks/useAdjustments';
 import { useScheduleRequests } from '@/hooks/useScheduleRequests';
 import { MedicalCertificates } from './MedicalCertificates';
@@ -40,11 +41,18 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
   useSectors();
   useEffect(() => { loadSectors(true); }, []);
   const [tab, setTab] = useState('today');
-  // Equipe: gestor(a) de uma função abre já filtrado na equipe dele; dá para trocar a qualquer hora.
-  const ownTeam = profile?.manages_sector || null;
-  const [team, setTeam] = useState<SectorFilter>(ownTeam || 'todos');
-  const teamOptions = sectorFilterOptions(employees, team === 'todos' ? undefined : team);
-  const teamEmployees = filterBySector(employees, team);
+  // Equipe: quem cuida de equipes ou pessoas específicas (0035) abre em "Minha equipe";
+  // o quadro geral abre em Todos. Dá para trocar a qualquer hora.
+  const myScope = scopeOf(profile);
+  const scoped = !isGeneralScope(myScope);
+  const MINE = '__minha_equipe';
+  const [team, setTeam] = useState<SectorFilter>(scoped ? MINE : 'todos');
+  const mine = employees.filter(e => inScope(myScope, e));
+  const teamOptions = [
+    ...(scoped ? [{ value: MINE, label: 'Minha equipe', count: mine.length }] : []),
+    ...sectorFilterOptions(employees, team === 'todos' || team === MINE ? undefined : team),
+  ];
+  const teamEmployees = team === MINE ? mine : filterBySector(employees, team);
   // O filtro vale nas telas que listam pessoas; nas outras (pedidos, mensagens, configurações) mostra tudo.
   const teamTabs = ['today', 'employees', 'records', 'reports', 'schedules'];
   const showTeamBar = teamTabs.includes(tab) && teamOptions.length > 2;
@@ -123,8 +131,8 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
                   {o.label} <span className="num opacity-70">{o.count}</span>
                 </Button>
               ))}
-              {ownTeam && team !== ownTeam && (
-                <button type="button" className="ml-1 text-xs text-muted-foreground underline" onClick={() => setTeam(ownTeam)}>
+              {scoped && team !== MINE && (
+                <button type="button" className="ml-1 text-xs text-muted-foreground underline" onClick={() => setTeam(MINE)}>
                   Voltar para a minha equipe
                 </button>
               )}
@@ -134,7 +142,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <TodayPanel employees={teamEmployees} />
           </TabsContent>
           <TabsContent value="employees" className="mt-0">
-            <EmployeesManager employees={teamEmployees} error={employeesError} reload={reload} />
+            <EmployeesManager employees={teamEmployees} allEmployees={employees} error={employeesError} reload={reload} />
           </TabsContent>
           <TabsContent value="records" className="mt-0">
             <RecordsManager

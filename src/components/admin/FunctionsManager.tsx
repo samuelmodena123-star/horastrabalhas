@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { describeDbError } from '@/utils/dbErrors';
 import { Employee, MANAGER_SECTOR } from '@/hooks/useEmployees';
+import { scopeOf } from '@/utils/managerScope';
 import { useSectors, type SectorInfo } from '@/hooks/useSectors';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
@@ -30,7 +31,9 @@ export function FunctionsManager({ employees, onChanged }: Props) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const people = (code: string) => employees.filter(e => e.sector === code && e.approvalStatus !== 'rejeitado');
-  const managers = (code: string) => employees.filter(e => e.sector === MANAGER_SECTOR && e.managesSector === code);
+  // Quem tem a função inteira na abrangência (0035) ou, sem ela, "gestor(a) de" da 0034.
+  const managers = (code: string) => employees.filter(e => (e.isAdmin || e.sector === MANAGER_SECTOR)
+    && scopeOf({ manages_sectors: e.managesSectors, manages_users: e.managesUsers, manages_sector: e.managesSector }).sectors.includes(code));
 
   const create = async () => {
     const label = newLabel.trim();
@@ -74,7 +77,7 @@ export function FunctionsManager({ employees, onChanged }: Props) {
         <h2 className="text-lg font-semibold">Funções</h2>
         <p className="text-sm text-muted-foreground">
           Funções do setor. Quem se cadastra escolhe uma das que aparecem no cadastro, e a gestão confere ao aprovar.
-          Para alguém ser gestor(a) de uma função, edite a pessoa em Colaboradores, escolha a função de gestão e depois de qual equipe.
+          Para dizer de quem cada gestor(a) cuida, edite a pessoa em Colaboradores e use "Cuida de".
         </p>
       </div>
 

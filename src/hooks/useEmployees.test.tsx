@@ -27,7 +27,7 @@ describe('useEmployees', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBeNull();
     expect(result.current.employees).toEqual([expect.objectContaining({ name: 'Ana', isAdmin: true, workScheduleId: null })]);
-    expect(db.profiles).toHaveBeenCalledTimes(4);
+    expect(db.profiles).toHaveBeenCalledTimes(5);
   });
 
   it('keeps the hour tracking column when only manages_sector (0034) is missing', async () => {
@@ -37,7 +37,25 @@ describe('useEmployees', () => {
     const { result } = renderHook(() => useEmployees());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.employees).toEqual([expect.objectContaining({ hourTracking: false, managesSector: undefined })]);
+    expect(db.profiles).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps manages_sector when only the scope lists (0035) are missing', async () => {
+    db.profiles.mockImplementation(async (cols: string) => cols.includes('manages_users')
+      ? { data: null, error: { code: '42703', message: 'column profiles.manages_users does not exist' } }
+      : { data: [{ ...ana, manages_sector: 'analista_fiscal' }], error: null });
+    const { result } = renderHook(() => useEmployees());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.employees).toEqual([expect.objectContaining({ managesSector: 'analista_fiscal', managesSectors: undefined })]);
     expect(db.profiles).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the scope lists (0035)', async () => {
+    db.profiles.mockResolvedValue({ data: [{ ...ana, manages_sector: null, manages_sectors: ['analista_fiscal', 'assistente_administrativo'], manages_users: ['u7'] }], error: null });
+    const { result } = renderHook(() => useEmployees());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.employees).toEqual([expect.objectContaining({ managesSectors: ['analista_fiscal', 'assistente_administrativo'], managesUsers: ['u7'] })]);
+    expect(db.profiles).toHaveBeenCalledTimes(1);
   });
 
   it('reports other errors instead of showing an empty list', async () => {

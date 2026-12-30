@@ -12,6 +12,9 @@ interface Profile {
   hour_tracking?: boolean;
   /** Gestor(a) de uma função (0034): a Administração abre filtrada nela. null = gestão geral. */
   manages_sector?: string | null;
+  /** Abrangência da gestão (0035): funções e pessoas avulsas. Vazias = quadro geral. */
+  manages_sectors?: string[];
+  manages_users?: string[];
 }
 
 interface AuthContextType {

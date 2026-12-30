@@ -22,15 +22,19 @@ import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
 import { BirthdayAdminField } from '@/components/birthdays/BirthdayAdminField';
 import { HourBankAdjustments } from './HourBankAdjustments';
 import { useSectors } from '@/hooks/useSectors';
+import { ManagerScopeDialog } from './ManagerScopeDialog';
+import { scopeLabel, scopeOf, type ManagerScope } from '@/utils/managerScope';
 
 interface Props {
   employees: Employee[];
   /** Erro ao carregar a lista (ex.: sem permissão); evita confundir com "lista vazia". */
   error?: string | null;
   reload: () => void;
+  /** Todos, sem o filtro de equipe da Administração (para escolher pessoas avulsas). */
+  allEmployees?: Employee[];
 }
 
-export function EmployeesManager({ employees, error, reload }: Props) {
+export function EmployeesManager({ employees, error, reload, allEmployees }: Props) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [editing, setEditingState] = useState<Employee | null>(null);
@@ -55,10 +59,38 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     return () => { alive = false; };
   }, [employees]);
 
-  /** Função como aparece na lista; gestor(a) de uma equipe mostra qual. */
+  // Abrangência da gestão (0035): undefined nas listas = banco ainda sem a migração.
+  const hasScope = (e: Employee) => e.managesSectors !== undefined;
+  const scopeOfEmp = (e: Employee): ManagerScope =>
+    scopeOf({ manages_sectors: e.managesSectors, manages_users: e.managesUsers, manages_sector: e.managesSector });
+  // Janela "de quem cuida": ao dar acesso de administrador (grant) ou ao editar (edit).
+  const [scopeAsk, setScopeAsk] = useState<{ person: Employee; mode: 'grant' | 'edit'; initial: ManagerScope } | null>(null);
+
+  /** Função como aparece na lista; quem é da gestão mostra de quem cuida. */
   const roleLabel = (e: Employee) => {
     const base = SECTOR_LABELS[e.sector] || e.sector;
+    if (hasScope(e) && (e.isAdmin || e.sector === MANAGER_SECTOR)) return `${base} · ${scopeLabel(scopeOfEmp(e))}`;
     return e.sector === MANAGER_SECTOR && e.managesSector ? `${base} · ${SECTOR_LABELS[e.managesSector] || e.managesSector}` : base;
+  };
+
+  const saveScope = (userId: string, scope: ManagerScope) =>
+    supabase.from('profiles').update({ manages_sectors: scope.sectors, manages_users: scope.users }).eq('user_id', userId);
+
+  const confirmScope = async (scope: ManagerScope) => {
+    if (!scopeAsk) return;
+    const { person, mode } = scopeAsk;
+    setScopeAsk(null);
+    if (mode === 'edit') {
+      // Só muda no formulário; grava junto com o resto ao clicar em Salvar.
+      setEditingState(prev => prev && prev.user_id === person.user_id ? { ...prev, managesSectors: scope.sectors, managesUsers: scope.users } : prev);
+      return;
+    }
+    const { error } = await supabase.from('user_roles').insert({ user_id: person.user_id, role: 'admin' });
+    if (error) return toast.error(describeDbError(error));
+    const saved = await saveScope(person.user_id, scope);
+    if (saved.error) toast.error(`Acesso dado, mas a equipe não foi salva: ${describeDbError(saved.error)}`);
+    else toast.success(`${person.name} agora é administrador · ${scopeLabel(scope)}`);
+    reload();
   };
 
   const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
@@ -98,8 +130,13 @@ export function EmployeesManager({ employees, error, reload }: Props) {
         ...(editing.bankOpeningMinutes !== null ? { bank_opening_minutes: editing.bankOpeningMinutes } : {}),
         // Controle de jornada: só se o banco já tiver a coluna (migração 0032).
         ...(editing.hourTracking !== null ? { hour_tracking: editing.hourTracking } : {}),
-        // Gestor(a) de qual equipe (0034); quem sai da gestão perde a equipe.
-        ...(editing.managesSector !== undefined ? { manages_sector: isManager ? editing.managesSector : null } : {}),
+        // Abrangência (0035); sem ela, "gestor(a) de" da 0034. Quem sai da gestão volta ao vazio.
+        ...(hasScope(editing)
+          ? {
+            manages_sectors: isManager || editing.isAdmin ? editing.managesSectors : [],
+            manages_users: isManager || editing.isAdmin ? editing.managesUsers : [],
+          }
+          : editing.managesSector !== undefined ? { manages_sector: isManager ? editing.managesSector : null } : {}),
       })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(describeDbError(error));
@@ -130,8 +167,11 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       const { error } = await supabase
         .from('user_roles').delete().eq('user_id', emp.user_id).eq('role', 'admin');
       if (error) return toast.error(describeDbError(error));
+      if (hasScope(emp)) await saveScope(emp.user_id, { sectors: [], users: [] });
       toast.success(`${emp.name} agora é usuário comum`);
     } else {
+      // Com a 0035, antes de dar o acesso pergunta de quem a pessoa vai cuidar.
+      if (hasScope(emp)) return setScopeAsk({ person: emp, mode: 'grant', initial: scopeOfEmp(emp) });
       const { error } = await supabase
         .from('user_roles').insert({ user_id: emp.user_id, role: 'admin' });
       if (error) return toast.error(describeDbError(error));
@@ -193,7 +233,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
             }`}
           >
             <div className="min-w-0">
-              <div className="font-medium truncate flex items-center gap-2">
+              <div className="font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
                 {emp.name}
                 {emp.isAdmin && <Badge variant="default" className="text-xs">Admin</Badge>}
                 {!emp.active && <Badge variant="outline" className="text-xs">Inativo</Badge>}
@@ -235,6 +275,17 @@ export function EmployeesManager({ employees, error, reload }: Props) {
         ))}
       </div>
 
+      <ManagerScopeDialog
+        person={scopeAsk?.person ?? null}
+        employees={allEmployees ?? employees}
+        sectors={sectors}
+        initial={scopeAsk?.initial ?? { sectors: [], users: [] }}
+        title={scopeAsk?.mode === 'grant' ? `Dar acesso de administrador a ${scopeAsk.person.name}` : 'De quem cuida'}
+        confirmLabel={scopeAsk?.mode === 'grant' ? 'Dar acesso' : 'Confirmar'}
+        onConfirm={confirmScope}
+        onCancel={() => setScopeAsk(null)}
+      />
+
       <DeleteEmployeeDialog
         employee={deleting}
         onClose={() => setDeleting(null)}
@@ -253,7 +304,17 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Setor</Label>
-                <Select value={editing.sector} onValueChange={v => setEditing({ ...editing, sector: v })}>
+                <Select
+                  value={editing.sector}
+                  onValueChange={v => {
+                    const next = { ...editing, sector: v };
+                    setEditing(next);
+                    // Virou da gestão agora: já pergunta de quem vai cuidar.
+                    if (v === MANAGER_SECTOR && editing.sector !== MANAGER_SECTOR && !editing.isAdmin && hasScope(editing)) {
+                      setScopeAsk({ person: next, mode: 'edit', initial: scopeOfEmp(editing) });
+                    }
+                  }}
+                >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {sectors.filter(s => s.active || s.sector === editing.sector).map(s => (
@@ -265,7 +326,22 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                   <p className="text-xs text-muted-foreground">Gestor(a) / Supervisor(a) tem todos os acessos do administrador enquanto estiver aprovado e ativo.</p>
                 )}
               </div>
-              {editing.sector === MANAGER_SECTOR && sectorsAvailable && editing.managesSector !== undefined && (
+              {hasScope(editing) && (editing.sector === MANAGER_SECTOR || editing.isAdmin) && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <Label className="text-sm">Cuida de</Label>
+                    <p className="text-sm">{scopeLabel(scopeOfEmp(editing))}</p>
+                    <p className="text-xs text-muted-foreground">A Administração dessa pessoa abre filtrada aqui. O acesso continua o de administrador.</p>
+                  </div>
+                  <Button
+                    size="sm" variant="outline"
+                    onClick={() => setScopeAsk({ person: editing, mode: 'edit', initial: scopeOfEmp(editing) })}
+                  >
+                    Alterar
+                  </Button>
+                </div>
+              )}
+              {!hasScope(editing) && editing.sector === MANAGER_SECTOR && sectorsAvailable && editing.managesSector !== undefined && (
                 <div className="space-y-1.5">
                   <Label className="text-xs">Gestor(a) de</Label>
                   <Select

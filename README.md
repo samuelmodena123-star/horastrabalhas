@@ -479,10 +479,11 @@ As migrations ficam em duas pastas e são aplicadas nesta ordem:
 | 0032 | Ponto livre: a gestão desliga o controle de jornada de quem não bate ponto (gestão, cargos de confiança). A pessoa fica sem batida, saldo, atrasos, lembretes e ranking; o banco de horas dela fica zerado. Religando, a contagem volta |
 | 0033 | Pedido de ajuste no meio do dia: horário em branco no pedido mantém o que está no ponto, então aprovar não apaga a batida feita depois do pedido |
 | 0034 | Funções criadas pela gestão (aba Funções), gestor de uma função (a Administração abre filtrada na equipe dele) e e-mail de login na lista de colaboradores |
+| 0035 | Abrangência da gestão: quadro geral, várias funções e/ou pessoas específicas (a "Minha equipe" de cada gestor) |
 
 **Ao publicar mudanças no Lovable Cloud, aplique as migrations novas no banco**, na ordem. Sem elas, as telas que dependem delas mostram erro ou ficam escondidas.
 
-Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0034, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0034.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
+Para aplicar de uma vez: abra **Lovable Cloud → Database → SQL editor**, cole o conteúdo de `aplicar_migracoes_0018_a_0022.sql` e rode. O script confere se as anteriores (até 0017) já estão aplicadas, roda tudo numa transação só e termina com uma linha de conferência em que todas as colunas devem vir `true`. Da 0023 à 0035, cada uma tem arquivo próprio: `aplicar_migracao_0023.sql` até `aplicar_migracao_0035.sql`. **A 0025 apaga a tabela de punições**: se quiser guardar alguma, exporte antes.
 
 ## Estrutura de pastas
 
