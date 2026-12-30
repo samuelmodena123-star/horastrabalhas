@@ -18,6 +18,8 @@ export interface Employee {
   approvalStatus: string;
   /** Controle de jornada: false = ponto livre (não bate ponto, sem saldo). null = banco sem a 0032. */
   hourTracking: boolean | null;
+  /** Gestor(a) de uma função: código da função; null = gestão geral. undefined = banco sem a 0034. */
+  managesSector?: string | null;
 }
 
 export const SECTOR_LABELS: Record<string, string> = {
@@ -37,7 +39,7 @@ export const isFreeSchedule = (e: Pick<Employee, 'hourTracking'>) => e.hourTrack
 /** Coluna inexistente (banco sem a migração 0011 ou 0018): Postgres 42703 ou cache do PostgREST PGRST204. */
 function isMissingColumn(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
-  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id|tracking_start|bank_opening_minutes|hour_tracking/.test(err.message ?? '');
+  return err.code === '42703' || err.code === 'PGRST204' || /work_schedule_id|tracking_start|bank_opening_minutes|hour_tracking|manages_sector/.test(err.message ?? '');
 }
 
 type ProfileRow = {
@@ -51,6 +53,7 @@ type ProfileRow = {
   tracking_start?: string | null;
   bank_opening_minutes?: number | null;
   hour_tracking?: boolean | null;
+  manages_sector?: string | null;
 };
 
 export function useEmployees() {
@@ -61,6 +64,9 @@ export function useEmployees() {
   const load = useCallback(async () => {
     const fetchProfiles = async () => {
       const columns = `${BASE_COLUMNS}, work_schedule_id, tracking_start, bank_opening_minutes`;
+      // Banco sem a 0034: tenta sem "gestor(a) de"; os passos seguintes são para bancos mais antigos.
+      const withManages = await supabase.from('profiles').select(`${columns}, hour_tracking, manages_sector`).order('name');
+      if (!isMissingColumn(withManages.error)) return withManages;
       const withTracking = await supabase.from('profiles').select(`${columns}, hour_tracking`).order('name');
       // Banco sem a 0032: tenta sem o controle de jornada; sem a 0011/0018, só com as colunas básicas.
       if (!isMissingColumn(withTracking.error)) return withTracking;
@@ -94,6 +100,7 @@ export function useEmployees() {
         bankOpeningMinutes: e.bank_opening_minutes ?? null,
         approvalStatus: e.approval_status || 'pendente',
         hourTracking: e.hour_tracking ?? null,
+        managesSector: 'manages_sector' in e ? e.manages_sector ?? null : undefined,
       })),
     );
     setLoading(false);

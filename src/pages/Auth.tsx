@@ -12,6 +12,7 @@ import logo from '@/assets/logo.png';
 import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
 import { PASSWORD_MIN, passwordErrorMessage } from '@/utils/passwordStrength';
 import { PasswordHints } from '@/components/auth/PasswordHints';
+import { signupSectors, useSectors } from '@/hooks/useSectors';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -24,6 +25,8 @@ const Auth = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  // Funções que aparecem no cadastro (a gestão cria e escolhe na aba Funções; sem a 0034, as duas de sempre).
+  const { sectors } = useSectors();
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [sector, setSector] = useState<string>('');
@@ -177,8 +180,9 @@ const Auth = () => {
                       <SelectValue placeholder="Selecione o setor" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="assistente_administrativo">Assistente Administrativo</SelectItem>
-                      <SelectItem value="analista_fiscal">Analista Fiscal</SelectItem>
+                      {signupSectors(sectors).map(s => (
+                        <SelectItem key={s.sector} value={s.sector}>{s.label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

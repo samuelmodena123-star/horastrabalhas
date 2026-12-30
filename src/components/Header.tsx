@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { LogOut, User, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -8,9 +9,14 @@ import { PalettePicker } from './PalettePicker';
 import { NotificationBell } from './NotificationBell';
 import logoSymbol from '@/assets/logo-symbol.png';
 import { SECTOR_LABELS as sectorLabels } from '@/hooks/useEmployees';
+import { loadSectors, useSectors } from '@/hooks/useSectors';
 
 export function Header() {
   const { profile, isAdmin, signOut } = useAuth();
+  // Nomes das funções: depois do login a lista é a completa (na tela de cadastro vinham só as do cadastro).
+  useSectors();
+  const loggedSector = profile?.sector;
+  useEffect(() => { if (loggedSector) loadSectors(true); }, [loggedSector]);
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -47,7 +53,9 @@ export function Header() {
                     <Badge variant="default" className="text-xs">Admin</Badge>
                   )}
                   <Badge variant="secondary" className="text-xs">
-                    {sectorLabels[profile.sector] || profile.sector}
+                    {profile.sector === 'gestor' && profile.manages_sector
+                      ? `Gestão · ${sectorLabels[profile.manages_sector] || profile.manages_sector}`
+                      : sectorLabels[profile.sector] || profile.sector}
                   </Badge>
                 </div>
               </div>

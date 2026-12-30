@@ -1,4 +1,4 @@
-import { MANAGER_SECTOR } from '@/hooks/useEmployees';
+import { MANAGER_SECTOR, SECTOR_LABELS } from '@/hooks/useEmployees';
 
 /** Filtro da tela de escalas: todos, ou só uma função (analista, assistente, gestão). */
 export type SectorFilter = 'todos' | string;
@@ -14,12 +14,17 @@ export function filterBySector<T extends { sector: string }>(people: T[], filter
   return filter === 'todos' ? people : people.filter(p => p.sector === filter);
 }
 
-/** Opções do filtro com a quantidade de cada função; funções sem ninguém não aparecem. */
-export function sectorFilterOptions(people: { sector: string }[]): { value: SectorFilter; label: string; count: number }[] {
-  const options = Object.keys(SECTOR_FILTER_LABELS).map(value => ({
-    value, label: SECTOR_FILTER_LABELS[value], count: filterBySector(people, value).length,
+/**
+ * Opções do filtro com a quantidade de cada função; funções sem ninguém não aparecem
+ * (menos `keep`, a equipe escolhida, que fica mesmo vazia). Funções criadas pela gestão
+ * (0034) entram depois das fixas, com o nome cadastrado.
+ */
+export function sectorFilterOptions(people: { sector: string }[], keep?: string): { value: SectorFilter; label: string; count: number }[] {
+  const values = [...new Set([...Object.keys(SECTOR_FILTER_LABELS), ...people.map(p => p.sector), ...(keep ? [keep] : [])])];
+  const options = values.map(value => ({
+    value, label: SECTOR_FILTER_LABELS[value] ?? SECTOR_LABELS[value] ?? value, count: filterBySector(people, value).length,
   }));
-  return options.filter(o => o.value === 'todos' || o.count > 0);
+  return options.filter(o => o.value === 'todos' || o.count > 0 || o.value === keep);
 }
 
 /**

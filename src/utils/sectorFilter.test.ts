@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bulkShiftTargets, filterBySector, sectorFilterOptions } from './sectorFilter';
+import { SECTOR_LABELS } from '@/hooks/useEmployees';
 
 const people = [
   { user_id: 'a', sector: 'analista_fiscal' },
@@ -12,6 +13,13 @@ describe('filtro por função', () => {
     expect(filterBySector(people, 'assistente_administrativo').map(p => p.user_id)).toEqual(['b', 'c']);
     expect(filterBySector(people, 'todos')).toHaveLength(3);
     expect(sectorFilterOptions(people).map(o => `${o.label} ${o.count}`)).toEqual(['Todos 3', 'Analistas 1', 'Assistentes 2']);
+  });
+
+  it('função criada pela gestão vira opção com o nome cadastrado; a equipe escolhida fica mesmo vazia', () => {
+    SECTOR_LABELS.estagiario = 'Estagiário';
+    const withNew = [...people, { user_id: 'd', sector: 'estagiario' }];
+    expect(sectorFilterOptions(withNew).map(o => `${o.label} ${o.count}`)).toEqual(['Todos 4', 'Analistas 1', 'Assistentes 2', 'Estagiário 1']);
+    expect(sectorFilterOptions(people, 'gestor').map(o => o.value)).toEqual(['todos', 'analista_fiscal', 'assistente_administrativo', 'gestor']);
   });
 
   it('plantão em grupo não mexe em quem já tem escala própria ou trabalha sábado', () => {

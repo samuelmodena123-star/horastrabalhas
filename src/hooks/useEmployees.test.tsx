@@ -27,7 +27,17 @@ describe('useEmployees', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBeNull();
     expect(result.current.employees).toEqual([expect.objectContaining({ name: 'Ana', isAdmin: true, workScheduleId: null })]);
-    expect(db.profiles).toHaveBeenCalledTimes(3);
+    expect(db.profiles).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the hour tracking column when only manages_sector (0034) is missing', async () => {
+    db.profiles.mockImplementation(async (cols: string) => cols.includes('manages_sector')
+      ? { data: null, error: { code: '42703', message: 'column profiles.manages_sector does not exist' } }
+      : { data: [{ ...ana, hour_tracking: false }], error: null });
+    const { result } = renderHook(() => useEmployees());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.employees).toEqual([expect.objectContaining({ hourTracking: false, managesSector: undefined })]);
+    expect(db.profiles).toHaveBeenCalledTimes(2);
   });
 
   it('reports other errors instead of showing an empty list', async () => {
