@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Database } from '@/integrations/supabase/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { Search, Pencil, Shield, ShieldOff, Trash2, UserCheck, UserX } from 'luc
 import { DeleteEmployeeDialog } from './DeleteEmployeeDialog';
 import { BirthdayAdminField } from '@/components/birthdays/BirthdayAdminField';
 import { HourBankAdjustments } from './HourBankAdjustments';
+import { useSectors } from '@/hooks/useSectors';
 
 interface Props {
   employees: Employee[];
@@ -40,12 +41,32 @@ export function EmployeesManager({ employees, error, reload }: Props) {
     setEditingState(emp);
   };
   const [deleting, setDeleting] = useState<Employee | null>(null);
+  const { sectors, available: sectorsAvailable } = useSectors();
+  // E-mail de login de cada pessoa (0034). Sem a migração, a lista segue sem e-mail.
+  const [emails, setEmails] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('admin_user_emails');
+        if (alive && !error && Array.isArray(data)) setEmails(new Map(data.map(r => [r.user_id, r.email])));
+      } catch { /* banco sem a 0034 */ }
+    })();
+    return () => { alive = false; };
+  }, [employees]);
+
+  /** Função como aparece na lista; gestor(a) de uma equipe mostra qual. */
+  const roleLabel = (e: Employee) => {
+    const base = SECTOR_LABELS[e.sector] || e.sector;
+    return e.sector === MANAGER_SECTOR && e.managesSector ? `${base} · ${SECTOR_LABELS[e.managesSector] || e.managesSector}` : base;
+  };
 
   const pending = employees.filter(e => e.approvalStatus === 'pendente' && !e.isAdmin);
   const filtered = employees.filter(e =>
     (e.approvalStatus === 'aprovado' || e.isAdmin) && (
     e.name.toLowerCase().includes(search.toLowerCase()) ||
-    (SECTOR_LABELS[e.sector] || e.sector).toLowerCase().includes(search.toLowerCase())),
+    roleLabel(e).toLowerCase().includes(search.toLowerCase()) ||
+    (emails.get(e.user_id) ?? '').toLowerCase().includes(search.toLowerCase())),
   );
 
   const setApproval = async (emp: Employee, status: 'aprovado' | 'rejeitado') => {
@@ -77,6 +98,8 @@ export function EmployeesManager({ employees, error, reload }: Props) {
         ...(editing.bankOpeningMinutes !== null ? { bank_opening_minutes: editing.bankOpeningMinutes } : {}),
         // Controle de jornada: só se o banco já tiver a coluna (migração 0032).
         ...(editing.hourTracking !== null ? { hour_tracking: editing.hourTracking } : {}),
+        // Gestor(a) de qual equipe (0034); quem sai da gestão perde a equipe.
+        ...(editing.managesSector !== undefined ? { manages_sector: isManager ? editing.managesSector : null } : {}),
       })
       .eq('user_id', editing.user_id);
     if (error) return toast.error(describeDbError(error));
@@ -122,7 +145,7 @@ export function EmployeesManager({ employees, error, reload }: Props) {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Buscar colaborador..."
+          placeholder="Buscar por nome, função ou e-mail..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="pl-9"
@@ -136,7 +159,8 @@ export function EmployeesManager({ employees, error, reload }: Props) {
             <div key={emp.user_id} className="flex items-center justify-between gap-3 p-2 rounded-md bg-card border">
               <div className="min-w-0">
                 <div className="font-medium truncate">{emp.name}</div>
-                <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
+                <div className="text-xs text-muted-foreground">{roleLabel(emp)}</div>
+                {emails.get(emp.user_id) && <div className="truncate text-xs text-muted-foreground">{emails.get(emp.user_id)}</div>}
               </div>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setApproval(emp, 'aprovado')}><UserCheck className="h-4 w-4" /> Aprovar</Button>
@@ -176,7 +200,8 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                 {emp.saturdayCompensation && <Badge variant="secondary" className="text-xs">Compensa sábado</Badge>}
                 {emp.hourTracking === false && <Badge variant="outline" className="text-xs">Ponto livre</Badge>}
               </div>
-              <div className="text-xs text-muted-foreground">{SECTOR_LABELS[emp.sector] || emp.sector}</div>
+              <div className="text-xs text-muted-foreground">{roleLabel(emp)}</div>
+              {emails.get(emp.user_id) && <div className="truncate text-xs text-muted-foreground">{emails.get(emp.user_id)}</div>}
             </div>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => setEditing({ ...emp })}>
@@ -224,14 +249,15 @@ export function EmployeesManager({ employees, error, reload }: Props) {
               <div className="space-y-1.5">
                 <Label className="text-xs">Nome</Label>
                 <Input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+                {emails.get(editing.user_id) && <p className="text-xs text-muted-foreground">E-mail de login: {emails.get(editing.user_id)}</p>}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Setor</Label>
                 <Select value={editing.sector} onValueChange={v => setEditing({ ...editing, sector: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {Object.entries(SECTOR_LABELS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    {sectors.filter(s => s.active || s.sector === editing.sector).map(s => (
+                      <SelectItem key={s.sector} value={s.sector}>{s.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -239,6 +265,26 @@ export function EmployeesManager({ employees, error, reload }: Props) {
                   <p className="text-xs text-muted-foreground">Gestor(a) / Supervisor(a) tem todos os acessos do administrador enquanto estiver aprovado e ativo.</p>
                 )}
               </div>
+              {editing.sector === MANAGER_SECTOR && sectorsAvailable && editing.managesSector !== undefined && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Gestor(a) de</Label>
+                  <Select
+                    value={editing.managesSector ?? 'geral'}
+                    onValueChange={v => setEditing({ ...editing, managesSector: v === 'geral' ? null : v })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="geral">Gestão geral (todas as equipes)</SelectItem>
+                      {sectors.filter(s => s.sector !== MANAGER_SECTOR && (s.active || s.sector === editing.managesSector)).map(s => (
+                        <SelectItem key={s.sector} value={s.sector}>{s.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    A Administração abre filtrada nessa equipe. O acesso continua o mesmo: dá para ver as outras equipes no filtro.
+                  </p>
+                </div>
+              )}
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <Label className="text-sm">Acesso ativo</Label>
                 <Switch checked={editing.active} onCheckedChange={v => setEditing({ ...editing, active: v })} />

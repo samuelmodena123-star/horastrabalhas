@@ -10,6 +10,8 @@ interface Profile {
   active?: boolean;
   /** false = ponto livre (gestão / cargo de confiança): não bate ponto nem tem saldo. Sem a 0032: ausente. */
   hour_tracking?: boolean;
+  /** Gestor(a) de uma função (0034): a Administração abre filtrada nela. null = gestão geral. */
+  manages_sector?: string | null;
 }
 
 interface AuthContextType {

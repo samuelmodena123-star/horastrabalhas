@@ -346,6 +346,7 @@ export type Database = {
           approval_status: string
           bank_opening_minutes: number
           hour_tracking: boolean
+          manages_sector: string | null
           created_at: string
           id: string
           name: string
@@ -362,6 +363,7 @@ export type Database = {
           approval_status?: string
           bank_opening_minutes?: number
           hour_tracking?: boolean
+          manages_sector?: string | null
           created_at?: string
           id?: string
           name: string
@@ -377,6 +379,7 @@ export type Database = {
           approval_status?: string
           bank_opening_minutes?: number
           hour_tracking?: boolean
+          manages_sector?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -648,6 +651,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sector_settings: {
+        Row: {
+          active: boolean
+          created_at: string
+          label: string
+          sector: string
+          signup: boolean
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          label: string
+          sector: string
+          signup?: boolean
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          label?: string
+          sector?: string
+          signup?: boolean
+          sort?: number
+        }
+        Relationships: []
       }
       tasks: {
         Row: {
@@ -936,6 +967,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_user_emails: {
+        Args: Record<PropertyKey, never>
+        Returns: { email: string; user_id: string }[]
+      }
       admin_delete_employee: {
         Args: { p_user_id: string }
         Returns: {
@@ -952,6 +987,10 @@ export type Database = {
           p_weekly: number
         }
         Returns: undefined
+      }
+      create_sector: {
+        Args: { p_label: string; p_signup?: boolean }
+        Returns: string
       }
       db_status: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {

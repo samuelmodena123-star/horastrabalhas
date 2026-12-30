@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TimeRecord } from '@/types/timeRecord';
 import { useEmployees } from '@/hooks/useEmployees';
@@ -13,11 +15,15 @@ import { AdjustmentsManager } from './admin/AdjustmentsManager';
 import { TodayPanel } from './admin/TodayPanel';
 import { VacationsManager } from './admin/VacationsManager';
 import { HolidaysManager } from './admin/HolidaysManager';
+import { FunctionsManager } from './admin/FunctionsManager';
+import { useAuth } from '@/hooks/useAuth';
+import { loadSectors, useSectors } from '@/hooks/useSectors';
+import { filterBySector, sectorFilterOptions, type SectorFilter } from '@/utils/sectorFilter';
 import { useAdjustments } from '@/hooks/useAdjustments';
 import { useScheduleRequests } from '@/hooks/useScheduleRequests';
 import { MedicalCertificates } from './MedicalCertificates';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun, Palmtree, CalendarDays } from 'lucide-react';
+import { Users, ClipboardList, Award, BarChart3, Megaphone, Stethoscope, Settings, CalendarClock, MessageSquarePlus, Sun, Palmtree, CalendarDays, Briefcase } from 'lucide-react';
 
 interface AdminPanelProps {
   records: TimeRecord[];
@@ -29,6 +35,19 @@ interface AdminPanelProps {
 export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanelProps) {
   const { employees, error: employeesError, reload } = useEmployees();
   const { revision, modules } = usePayrollSettings();
+  const { profile } = useAuth();
+  // Lista de funções completa (no cadastro, sem login, só vinham as do cadastro).
+  useSectors();
+  useEffect(() => { loadSectors(true); }, []);
+  const [tab, setTab] = useState('today');
+  // Equipe: gestor(a) de uma função abre já filtrado na equipe dele; dá para trocar a qualquer hora.
+  const ownTeam = profile?.manages_sector || null;
+  const [team, setTeam] = useState<SectorFilter>(ownTeam || 'todos');
+  const teamOptions = sectorFilterOptions(employees, team === 'todos' ? undefined : team);
+  const teamEmployees = filterBySector(employees, team);
+  // O filtro vale nas telas que listam pessoas; nas outras (pedidos, mensagens, configurações) mostra tudo.
+  const teamTabs = ['today', 'employees', 'records', 'reports', 'schedules'];
+  const showTeamBar = teamTabs.includes(tab) && teamOptions.length > 2;
   // Premiações dependem das tarefas: com o módulo de tarefas desligado, a aba some.
   const showRewards = modules?.tasks !== false;
   // Quantos pedidos de ajuste esperam resposta (aparece na aba).
@@ -44,7 +63,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
 
   return (
     <section aria-label="Administração">
-      <Tabs defaultValue="today" orientation="vertical" className="space-y-4 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+      <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="space-y-4 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <nav aria-label="Seções da administração" className="lg:self-stretch">
           <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-5 lg:sticky lg:top-4 lg:flex lg:flex-col lg:items-stretch lg:bg-transparent lg:p-0">
             <TabsTrigger value="today" className={trigger}>
@@ -84,22 +103,43 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
               <CalendarClock className="h-4 w-4" /> Escalas
               {pendingScheduleCount > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingScheduleCount}</Badge>}
             </TabsTrigger>
+            <TabsTrigger value="functions" className={trigger}>
+              <Briefcase className="h-4 w-4" /> Funções
+            </TabsTrigger>
             <TabsTrigger value="settings" className={trigger}>
               <Settings className="h-4 w-4" /> Configurações
             </TabsTrigger>
           </TabsList>
         </nav>
         <div className="min-w-0 rounded-lg border bg-card p-4 sm:p-6">
+          {showTeamBar && (
+            <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b pb-3" role="group" aria-label="Equipe">
+              <span className="label-caps mr-1">Equipe</span>
+              {teamOptions.map(o => (
+                <Button
+                  key={o.value} size="sm" variant={team === o.value ? 'default' : 'outline'}
+                  className="h-7 px-2.5 text-xs" aria-pressed={team === o.value} onClick={() => setTeam(o.value)}
+                >
+                  {o.label} <span className="num opacity-70">{o.count}</span>
+                </Button>
+              ))}
+              {ownTeam && team !== ownTeam && (
+                <button type="button" className="ml-1 text-xs text-muted-foreground underline" onClick={() => setTeam(ownTeam)}>
+                  Voltar para a minha equipe
+                </button>
+              )}
+            </div>
+          )}
           <TabsContent value="today" className="mt-0">
-            <TodayPanel employees={employees} />
+            <TodayPanel employees={teamEmployees} />
           </TabsContent>
           <TabsContent value="employees" className="mt-0">
-            <EmployeesManager employees={employees} error={employeesError} reload={reload} />
+            <EmployeesManager employees={teamEmployees} error={employeesError} reload={reload} />
           </TabsContent>
           <TabsContent value="records" className="mt-0">
             <RecordsManager
               key={revision}
-              employees={employees}
+              employees={teamEmployees}
               records={records}
               onUpdate={onUpdate}
               onDelete={onDelete}
@@ -118,7 +158,7 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <AnnouncementsManager employees={employees} />
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
-            <ReportsPanel key={revision} employees={employees} records={records} />
+            <ReportsPanel key={revision} employees={teamEmployees} records={records} />
           </TabsContent>
           <TabsContent value="certificates" className="mt-0">
             <MedicalCertificates admin employees={employees} onApproved={onReload} embedded />
@@ -130,7 +170,10 @@ export function AdminPanel({ records, onUpdate, onDelete, onReload }: AdminPanel
             <HolidaysManager />
           </TabsContent>
           <TabsContent value="schedules" className="mt-0">
-            <SchedulesManager employees={employees} reloadEmployees={reload} />
+            <SchedulesManager employees={teamEmployees} reloadEmployees={reload} />
+          </TabsContent>
+          <TabsContent value="functions" className="mt-0">
+            <FunctionsManager employees={employees} onChanged={reload} />
           </TabsContent>
           <TabsContent value="settings" className="mt-0">
             <SettingsManager />
