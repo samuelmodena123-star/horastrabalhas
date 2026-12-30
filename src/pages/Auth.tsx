@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { KeyRound, LogIn, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import logo from '@/assets/logo.png';
 import { INTERNAL_CONTROL_NOTICE } from '@/utils/internalControl';
+import { PASSWORD_MIN, passwordErrorMessage } from '@/utils/passwordStrength';
+import { PasswordHints } from '@/components/auth/PasswordHints';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -21,6 +23,7 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [sector, setSector] = useState<string>('');
@@ -71,6 +74,7 @@ const Auth = () => {
         }
 
         const { error } = await supabase.auth.updateUser({ password });
+        if (passwordErrorMessage(error)) throw new Error(passwordErrorMessage(error)!);
         if (error) throw error;
 
         await supabase.auth.signOut();
@@ -103,6 +107,7 @@ const Auth = () => {
           },
         });
 
+        if (passwordErrorMessage(error)) throw new Error(passwordErrorMessage(error)!);
         if (error) throw error;
         if (data.session) {
           // Confirmação de e-mail desligada no Lovable Cloud: a conta já entra logada e cai na
@@ -211,16 +216,28 @@ const Auth = () => {
 
             <div className="space-y-2">
               <Label htmlFor="password">{mode === 'reset' ? 'Nova senha' : 'Senha'}</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                required
-                minLength={6}
-                autoComplete={mode === 'reset' ? 'new-password' : 'current-password'}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'login' ? 'Sua senha' : `Mínimo ${PASSWORD_MIN} caracteres`}
+                  required
+                  minLength={PASSWORD_MIN}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode !== 'login' && <PasswordHints password={password} name={name} />}
             </div>
 
             {mode === 'reset' && (
@@ -228,12 +245,12 @@ const Auth = () => {
                 <Label htmlFor="confirm-password">Confirme a nova senha</Label>
                 <Input
                   id="confirm-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repita a nova senha"
                   required
-                  minLength={6}
+                  minLength={PASSWORD_MIN}
                   autoComplete="new-password"
                 />
               </div>
