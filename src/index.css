@@ -247,3 +247,72 @@
     background: linear-gradient(135deg, hsl(var(--success)) 0%, hsl(172 66% 50%) 100%);
   }
 }
+
+/* Tela de abertura: a mesma marcação aparece no index.html (antes do app baixar) e no
+   componente Splash (enquanto confere o login e as configurações). Por isso é CSS comum,
+   não classes do Tailwind: o index.html não passa pelo Tailwind. */
+@layer components {
+  .splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  /* Quadro preto como o cabeçalho: a logo tem fundo preto e fica igual nos dois temas. */
+  .splash-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 1.25rem;
+    background: #000;
+    border-bottom: 3px solid hsl(var(--primary));
+  }
+  .splash-tile img {
+    width: 4rem;
+    height: auto;
+  }
+  .splash-name {
+    font-weight: 700;
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+  }
+  .splash-bar {
+    position: relative;
+    width: 10rem;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: hsl(var(--muted));
+  }
+  /* --primary-line: no tema claro é o tom mais escuro da cor, que aparece sobre o cinza. */
+  .splash-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    border-radius: inherit;
+    background: hsl(var(--primary-line));
+    animation: splash-slide 1.2s ease-in-out infinite;
+  }
+  @keyframes splash-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
+  /* Quem pediu menos movimento no sistema vê a barra só pulsando. */
+  @media (prefers-reduced-motion: reduce) {
+    .splash-bar::after {
+      width: 100%;
+      animation: splash-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes splash-pulse {
+      50% { opacity: 0.35; }
+    }
+  }
+}

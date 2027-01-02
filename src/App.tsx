@@ -7,6 +7,7 @@ import { ThemeProvider } from "next-themes";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PaletteProvider } from "@/hooks/usePalette";
 import { PayrollSettingsProvider } from "@/hooks/usePayrollSettings";
+import { Splash } from "@/components/Splash";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -15,7 +16,7 @@ const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, loading, profile, isAdmin, signOut } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando...</div>;
+  if (loading) return <Splash label="Conferindo o login" />;
   if (!session) return <Navigate to="/auth" replace />;
   if (!isAdmin && profile && (profile.approval_status !== 'aprovado' || profile.active === false)) {
     const rejected = profile.approval_status === 'rejeitado' || profile.active === false;

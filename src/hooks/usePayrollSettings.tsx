@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, ReactNode 
 import { supabase } from '@/integrations/supabase/client';
 import { getPayrollClosingSetting, MONTH_END_CLOSING, setPayrollClosingDay, getWorkSchedule, setWorkSchedule, setWorkweekHistory, setPayrollClosingOverrides, getPayrollClosingOverrides, monthKey } from '@/utils/timeUtils';
 import { isPendingMigrationError } from '@/utils/dbErrors';
+import { Splash } from '@/components/Splash';
 import { Button } from '@/components/ui/button';
 
 interface PayrollSettingsContextValue {
@@ -176,7 +177,7 @@ export function PayrollSettingsProvider({ children }: { children: ReactNode }) {
     setModules({ ranking: data.module_ranking, tasks: data.module_tasks });
   }, []);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando configurações...</div>;
+  if (loading) return <Splash label="Carregando configurações" />;
   if (error) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
       <p>Não foi possível carregar as configurações da folha.</p>
