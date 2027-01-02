@@ -34,7 +34,7 @@ SELECT 'Ativar compensação de sábado no perfil:' || CASE WHEN saturday_compen
   FROM public.profiles WHERE user_id = auth.uid() \gx
 \echo '--- Funcionário (uso normal, deve PERMITIR) ---'
 RESET ROLE; UPDATE public.tasks SET points = 10, status = 'pendente'; DELETE FROM public.time_records; SET ROLE authenticated;
-SELECT 'Registrar 1ª batida de hoje (normal):  ' || public.tentar(format($q$INSERT INTO public.time_records (user_id, date, day_type, entry1) VALUES (auth.uid(), (now() AT TIME ZONE 'America/Manaus')::date, %L, '08:00')$q$, CASE WHEN extract(isodow FROM (now() AT TIME ZONE 'America/Manaus')::date) = 6 THEN 'saturday' ELSE 'work' END));
+SELECT 'Registrar 1ª batida de hoje (normal):  ' || public.tentar(format($q$INSERT INTO public.time_records (user_id, date, day_type, entry1) VALUES (auth.uid(), (now() AT TIME ZONE 'America/Manaus')::date, %L, to_char(now() AT TIME ZONE 'America/Manaus', 'HH24:MI'))$q$, CASE WHEN extract(isodow FROM (now() AT TIME ZONE 'America/Manaus')::date) = 6 THEN 'saturday' ELSE 'work' END));
 SELECT 'Iniciar a própria tarefa:              ' || public.tentar($q$UPDATE public.tasks SET status = 'em_andamento' WHERE id = '00000000-0000-0000-0000-000000000071'$q$);
 SELECT 'Mudar o próprio nome:                  ' || public.tentar($q$UPDATE public.profiles SET name = 'Novo Nome' WHERE user_id = auth.uid()$q$);
 SELECT 'Concluir a própria tarefa:             ' || public.tentar($q$UPDATE public.tasks SET status = 'concluida', completed_at = now() WHERE id = '00000000-0000-0000-0000-000000000071'$q$);

@@ -253,6 +253,13 @@
       "when": 1798394350055,
       "tag": "0035_manager_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798480750055,
+      "tag": "0036_security_review",
+      "breakpoints": true
     }
   ]
 }

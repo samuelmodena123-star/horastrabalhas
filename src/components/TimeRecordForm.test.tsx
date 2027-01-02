@@ -33,8 +33,8 @@ describe('TimeRecordForm', () => {
     expect(screen.getByRole('button', { name: 'Pedir ajuste deste dia' })).toBeTruthy();
   });
 
-  it('dia sem batida protegida não mostra o pedido de ajuste', () => {
+  it('hoje, mesmo sem batida protegida, mostra o pedido de ajuste (para quem esqueceu de bater)', () => {
     renderForm();
-    expect(screen.queryByRole('button', { name: 'Pedir ajuste deste dia' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pedir ajuste deste dia' })).toBeTruthy();
   });
 });
