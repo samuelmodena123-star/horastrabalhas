@@ -21,7 +21,7 @@ import {
 } from '@/utils/timeUtils';
 import { PayrollPeriodSelector } from '../PayrollPeriodSelector';
 import { useScheduleDays } from '@/hooks/useScheduleDays';
-import { buildMirrorRows, WEEKDAYS } from '@/utils/mirrorUtils';
+import { buildMirrorRows, mirrorTotals, WEEKDAYS } from '@/utils/mirrorUtils';
 
 /** "Seg 23/11" em vez de "2026-11-23". */
 const shortDay = (date: string) => `${WEEKDAYS[getDayOfWeek(date)]} ${formatShortDate(date)}`;
@@ -59,16 +59,17 @@ export function RecordsManager({ employees, records, onUpdate, onDelete, onReloa
   const [period, setPeriod] = useState(() => getPayrollPeriodForDate(getTodayDate()));
 
   const { start, end } = getPayrollPeriod(period.year, period.month);
+  const today = getTodayDate();
   // Esperado de cada colaborador no período, pela escala dele (sem escala: regra geral da jornada vigente).
   const { forUser: scheduleFor } = useScheduleDays(start, end, 'team');
 
   const stats = useMemo(() => employees.map(emp => {
     const own = records.filter(r => r.userId === emp.user_id && r.date >= start && r.date <= end);
-    const total = own.reduce((s, r) => s + r.totalMinutes, 0);
-    const expectedTotal = buildMirrorRows(own, start, end, end, emp.saturdayCompensation, scheduleFor(emp.user_id))
-      .reduce((s, row) => s + row.expected, 0);
-    return { ...emp, total, expectedTotal, balance: total - expectedTotal, records: own };
-  }), [employees, records, start, end, scheduleFor]);
+    // Mesma conta do Espelho: só cobra os dias até hoje e a partir do início da contagem.
+    // (Antes somava o esperado do período inteiro, inclusive os dias que ainda não chegaram.)
+    const t = mirrorTotals(buildMirrorRows(own, start, end, today, emp.saturdayCompensation, scheduleFor(emp.user_id)));
+    return { ...emp, total: t.worked, expectedTotal: t.expected, balance: t.balance, records: own };
+  }), [employees, records, start, end, today, scheduleFor]);
 
   const filtered = stats.filter(e =>
     e.name.toLowerCase().includes(search.toLowerCase()) ||

@@ -23,6 +23,7 @@ import { BirthdayAdminField } from '@/components/birthdays/BirthdayAdminField';
 import { HourBankAdjustments } from './HourBankAdjustments';
 import { useSectors } from '@/hooks/useSectors';
 import { ManagerScopeDialog } from './ManagerScopeDialog';
+import { TrackingStartAll } from './TrackingStartAll';
 import { scopeLabel, scopeOf, type ManagerScope } from '@/utils/managerScope';
 
 interface Props {
@@ -182,14 +183,17 @@ export function EmployeesManager({ employees, error, reload, allEmployees }: Pro
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por nome, função ou e-mail..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="pl-9"
-        />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, função ou e-mail..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <TrackingStartAll employees={employees} reload={reload} />
       </div>
 
       {pending.length > 0 && (
