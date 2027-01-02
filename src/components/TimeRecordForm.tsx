@@ -17,7 +17,7 @@ import { Calendar, Save, Trash2, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { usePayrollSettings } from '@/hooks/usePayrollSettings';
-import { canCorrectPunch, getPunchTime, getPunchToday, punchFields, PunchField, validatePunchSequence } from '@/utils/punchRules';
+import { canCorrectPunch, checkNewPunchesAreNow, getPunchTime, getPunchToday, punchFields, PunchField, validatePunchSequence } from '@/utils/punchRules';
 
 interface TimeRecordFormProps {
   selectedDate: string;
@@ -70,7 +70,8 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
 
   const persist = async (punches: Partial<TimeRecord>) => {
     if (saving || locked) return;
-    const error = validatePunchSequence(punches, fields);
+    // A gestão lança qualquer horário; o colaborador, batida nova só com a hora de agora (o banco confere o mesmo).
+    const error = validatePunchSequence(punches, fields) ?? (isAdmin ? undefined : checkNewPunchesAreNow(punches, existingRecord, fields));
     if (error) return toast.error(error);
     if (fields.length && !fields.some(field => punches[field])) return toast.error('Informe a primeira batida.');
     const record = {
@@ -120,7 +121,7 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
           {fields.length > 0 ? <>
             <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
               <p>{next ? <>Próxima batida: <strong>{labels[next]}</strong></> : 'Todas as batidas do dia foram registradas.'}</p>
-              {!isAdmin && <p className="text-xs text-muted-foreground">Correção por {punchEditToleranceMinutes} minutos após salvar cada batida. Depois, apenas o administrador. Horário: UTC−4.</p>}
+              {!isAdmin && <p className="text-xs text-muted-foreground">A batida nova usa a hora de agora. Correção por {punchEditToleranceMinutes} minutos após salvar cada batida; esqueceu de bater ou precisa de outro horário, use Solicitar ajuste. Horário: UTC−4.</p>}
             </div>
             {/* A ação do dia a dia logo abaixo de "Próxima batida", antes dos campos de horário. */}
             {next && !locked && <Button type="button" size="lg" className="w-full gap-2" disabled={saving} onClick={() => { const updated = { ...values, [next]: getPunchTime() }; setValues(updated); void persist(updated); }}><Clock className="h-4 w-4" />Registrar agora · {labels[next]}</Button>}
@@ -138,7 +139,8 @@ export function TimeRecordForm({ selectedDate, existingRecord, onSave, onUpdate,
           </> : <p className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">Não é necessário registrar horários para este tipo de dia.</p>}
           <div className="space-y-2"><Label htmlFor="record-observation">Observação (opcional)</Label><Textarea id="record-observation" value={observation} onChange={e => setObservation(e.target.value)} placeholder="Adicione uma observação se necessário..." rows={2} disabled={saving || (!isAdmin && (!!existingRecord || !today))} /></div>
           {locked ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lock className="h-4 w-4" />{!today ? 'Somente o administrador pode alterar outros dias.' : 'Horários protegidos. Solicite alterações ao administrador.'}</p> : <Button type="submit" disabled={saving || (!!existingRecord && !hasChanges)} className="w-full gap-2"><Save className="h-4 w-4" />{saving ? 'Salvando...' : existingRecord ? 'Salvar batida / correção' : 'Salvar Registro'}</Button>}
-          {(locked || partlyProtected) && !isAdmin && user && selectedDate <= getPunchToday(new Date(now)) && <AdjustmentRequest userId={user.id} date={selectedDate} record={existingRecord} fields={fields} />}
+          {/* 0036: batida nova só com a hora de agora, então quem esqueceu de bater hoje também precisa do pedido de ajuste. */}
+          {!isAdmin && user && selectedDate <= getPunchToday(new Date(now)) && <AdjustmentRequest userId={user.id} date={selectedDate} record={existingRecord} fields={fields} />}
           {existingRecord && isAdmin && <Button type="button" variant="destructive" disabled={saving} onClick={() => onDelete(existingRecord.id)} className="gap-2"><Trash2 className="h-4 w-4" />Excluir</Button>}
         </form>
       </CardContent>

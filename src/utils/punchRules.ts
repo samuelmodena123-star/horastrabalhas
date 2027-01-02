@@ -32,3 +32,23 @@ export function getPunchToday(now = new Date()): string {
 export function getPunchTime(now = new Date()): string {
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Manaus', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 }
+
+/** Folga, em minutos, para relógio de celular adiantado ou atrasado (a mesma do banco, migração 0036). */
+export const PUNCH_SLACK_MINUTES = 5;
+export const PUNCH_NOT_NOW_MESSAGE = 'O horário da batida precisa ser o de agora. Se esqueceu de bater, use Solicitar ajuste.';
+
+/**
+ * Batida nova do colaborador vale a hora de agora (o banco confere o mesmo; aqui só avisa antes de enviar).
+ * Devolve a mensagem de erro, ou undefined se estiver tudo certo.
+ */
+export function checkNewPunchesAreNow(values: Partial<TimeRecord>, existing: Partial<TimeRecord> | undefined,
+  fields: readonly PunchField[], now = new Date()): string | undefined {
+  const [h, m] = getPunchTime(now).split(':').map(Number);
+  const nowMin = h * 60 + m;
+  for (const field of fields) {
+    const value = values[field];
+    if (!value || existing?.[field]) continue;
+    const [vh, vm] = value.split(':').map(Number);
+    if (Math.abs(vh * 60 + vm - nowMin) > PUNCH_SLACK_MINUTES) return PUNCH_NOT_NOW_MESSAGE;
+  }
+}

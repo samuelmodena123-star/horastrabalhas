@@ -84,21 +84,25 @@ RESET ROLE;
 INSERT INTO public.schedule_overrides (user_id, date, works, entry1, exit1)
 VALUES ('00000000-0000-0000-0000-00000000000f', (now() AT TIME ZONE 'America/Manaus')::date, true, '08:00', '12:00');
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false) \g /dev/null
-SELECT public.tentar(format($q$INSERT INTO public.time_records (user_id, date, day_type, entry1) VALUES (auth.uid(), (now() AT TIME ZONE 'America/Manaus')::date, %L, '08:00')$q$,
+-- 0036: batida nova só com a hora de agora. As duas primeiras ficam em 00:00 (lançadas pela
+-- gestão, que pode qualquer horário), e o colaborador tenta a 3ª com o horário atual.
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false) \g /dev/null
+SELECT public.tentar(format($q$INSERT INTO public.time_records (user_id, date, day_type, entry1, exit1) VALUES ('00000000-0000-0000-0000-00000000000f', (now() AT TIME ZONE 'America/Manaus')::date, %L, '00:00', '00:00')$q$,
   CASE WHEN extract(isodow FROM (now() AT TIME ZONE 'America/Manaus')::date) = 6 THEN 'saturday' ELSE 'work' END)) \g /dev/null
-SELECT public.tentar($q$UPDATE public.time_records SET exit1 = '12:00' WHERE user_id = auth.uid()$q$) \g /dev/null
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false) \g /dev/null
 SELECT public.confere('Dia de 2 batidas: recusa a 3ª batida', public.tentar($q$
-  UPDATE public.time_records SET entry2 = '13:00' WHERE user_id = auth.uid()$q$), 'BLOQUEOU');
+  UPDATE public.time_records SET entry2 = to_char(now() AT TIME ZONE 'America/Manaus', 'HH24:MI') WHERE user_id = auth.uid()$q$), 'BLOQUEOU');
 RESET ROLE;
 UPDATE public.schedule_overrides SET entry2 = '13:36', exit2 = '18:00'
  WHERE user_id = '00000000-0000-0000-0000-00000000000f' AND date = (now() AT TIME ZONE 'America/Manaus')::date;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false) \g /dev/null
 SELECT public.confere('Dia de 4 batidas (ex.: sábado de plantão): aceita a 3ª', public.tentar($q$
-  UPDATE public.time_records SET entry2 = '13:36' WHERE user_id = auth.uid()$q$), 'PERMITIU');
-SELECT public.tentar($q$UPDATE public.time_records SET exit2 = '18:00' WHERE user_id = auth.uid()$q$) \g /dev/null
-SELECT public.confere('Total com almoço descontado: 8h24', total_minutes::text, '504') FROM public.time_records WHERE user_id = auth.uid();
+  UPDATE public.time_records SET entry2 = to_char(now() AT TIME ZONE 'America/Manaus', 'HH24:MI') WHERE user_id = auth.uid()$q$), 'PERMITIU');
+-- Total com almoço: horários lançados pela gestão.
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false) \g /dev/null
+SELECT public.tentar($q$UPDATE public.time_records SET entry1 = '08:00', exit1 = '12:00', entry2 = '13:36', exit2 = '18:00' WHERE user_id = '00000000-0000-0000-0000-00000000000f'$q$) \g /dev/null
+SELECT public.confere('Total com almoço descontado: 8h24', total_minutes::text, '504') FROM public.time_records WHERE user_id = '00000000-0000-0000-0000-00000000000f';
 
 \echo '--- Admin ---'
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false) \g /dev/null
