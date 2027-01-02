@@ -13,6 +13,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Ponto" />
 
+    <!-- Aplica tema (claro/escuro) e cor escolhidos antes de desenhar, para a abertura já vir certa. -->
+    <script>
+      try {
+        var d = document.documentElement;
+        if (localStorage.getItem('ponto-theme') === 'dark') d.classList.add('dark');
+        d.dataset.palette = localStorage.getItem('ponto-palette') || 'amarelo';
+      } catch (e) {}
+    </script>
+
     <meta property="og:title" content="Ponto Fiscal" />
     <meta property="og:description" content="Controle de ponto e jornada do Setor Fiscal" />
     <meta property="og:type" content="website" />
@@ -23,7 +32,14 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <!-- Abertura enquanto o app baixa; o React troca pelo conteúdo quando carrega. -->
+    <div id="root">
+      <div class="splash" role="status">
+        <div class="splash-tile"><img src="/logo-symbol.png" alt="" width="64" height="23" /></div>
+        <div class="splash-name">Ponto Fiscal</div>
+        <div class="splash-bar"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
