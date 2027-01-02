@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { describeFunctionError } from '@/utils/functionErrors';
 import { isPendingMigrationError } from '@/utils/dbErrors';
 import { normalizeRhMirror, RhMirror, rhMirrorFromDb, rhMirrorToDb } from '@/utils/rhMirror';
 
@@ -61,12 +62,18 @@ export async function shrinkPhoto(file: File, maxSide = 1800): Promise<string> {
 
 /** Envia a foto para a função `ler-espelho` (IA do Lovable Cloud) e valida o que voltou. */
 export async function readRhPhoto(file: File, period: { start: string; end: string }): Promise<RhMirror> {
-  const image = await shrinkPhoto(file);
+  // Formatos que o navegador não abre (ex.: HEIC do iPhone em alguns aparelhos) falham aqui.
+  const image = await shrinkPhoto(file).catch(() => {
+    throw new Error('Não consegui abrir essa foto. Tire de novo ou envie em JPG ou PNG.');
+  });
   const { data, error } = await supabase.functions.invoke('ler-espelho', { body: { image } });
   if (error) {
-    // A função devolve a mensagem em português no corpo da resposta.
-    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
-    throw new Error(body?.error ?? 'Não foi possível ler a foto. Verifique se a função ler-espelho está publicada.');
+    // A função devolve a mensagem em português no corpo; se quem respondeu foi o servidor
+    // (função não publicada, sessão vencida, tempo esgotado), o motivo vem do código da resposta.
+    const context = (error as { context?: unknown }).context;
+    const response = context instanceof Response ? context : undefined;
+    const body = response ? await response.clone().json().catch(() => null) : null;
+    throw new Error(describeFunctionError('ler-espelho', response?.status, body, (error as Error).name));
   }
   if (data?.error) throw new Error(data.error);
   return normalizeRhMirror(data?.mirror, period);
